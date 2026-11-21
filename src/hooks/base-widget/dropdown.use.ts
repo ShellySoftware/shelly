@@ -117,7 +117,7 @@ export const useDropdown = ({ align = "start", matchWidth = true }: DropdownOpti
 		setOpenUpward(upward);
 		setMenuStyle({
 			position: "fixed",
-			left,
+			...(isEndAligned && !matchWidth ? { right: Math.round(window.innerWidth - left - width) } : { left }),
 			...(matchWidth && { width }),
 			...(upward
 				? { bottom: Math.round(window.innerHeight - rect.top + gap) }
@@ -158,7 +158,7 @@ export const useDropdown = ({ align = "start", matchWidth = true }: DropdownOpti
 		if (!open) return;
 
 		const handleReposition = () => updatePosition();
-		const observer = new ResizeObserver(handleReposition);
+		const observer = new ResizeObserver(() => flushSync(updatePosition));
 		if (ref.current) observer.observe(ref.current);
 		if (menuRef.current) observer.observe(menuRef.current);
 		window.addEventListener("resize", handleReposition);

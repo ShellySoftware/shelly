@@ -1,0 +1,28 @@
+.code-editor-widget {
+	height: 100%;
+	overflow: hidden;
+	background-color: var(--base-color-bg-tertiary);
+	border: 1px solid var(--base-color-border-faint);
+	border-radius: var(--border-radius-12px);
+	transition: border-color var(--ease-out-02s);
+
+	&:focus-within {
+		border-color: var(--base-color-border-light);
+	}
+
+	&__hover {
+		max-width: 420px;
+		padding: var(--spacing-small) var(--spacing-medium);
+		font-size: 12px;
+		line-height: 1.5;
+
+		code {
+			font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+		}
+
+		p {
+			margin: var(--spacing-extra-small) 0 0;
+			color: var(--base-color-text-secondary);
+		}
+	}
+}

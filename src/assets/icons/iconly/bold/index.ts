@@ -1,4 +1,3 @@
-export * from "@/assets/icons/iconly/bold/icons/arrow-down-2.icon";
 export * from "@/assets/icons/iconly/bold/icons/arrow-left-2.icon";
 export * from "@/assets/icons/iconly/bold/icons/arrow-right-2.icon";
 export * from "@/assets/icons/iconly/bold/icons/camera.icon";
@@ -10,6 +9,8 @@ export * from "@/assets/icons/iconly/bold/icons/image.icon";
 export * from "@/assets/icons/iconly/bold/icons/login.icon";
 export * from "@/assets/icons/iconly/bold/icons/logout.icon";
 export * from "@/assets/icons/iconly/bold/icons/notification.icon";
+export * from "@/assets/icons/iconly/bold/icons/paper-plus.icon";
+export * from "@/assets/icons/iconly/bold/icons/paper.icon";
 export * from "@/assets/icons/iconly/bold/icons/search.icon";
 export * from "@/assets/icons/iconly/bold/icons/send.icon";
 export * from "@/assets/icons/iconly/bold/icons/shield-done.icon";

@@ -39,6 +39,11 @@
 		}
 	}
 
+	&--small &__option {
+		height: 26px;
+		padding: 0 var(--spacing-medium);
+	}
+
 	&__hint {
 		display: flex;
 		flex: 1;

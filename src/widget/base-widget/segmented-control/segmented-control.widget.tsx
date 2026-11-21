@@ -12,10 +12,11 @@ export interface SegmentedOption<TValue extends string> {
 	disabledHint?: string;
 }
 
-function SegmentedControlBase<TValue extends string>({ options, value, label, onChange }: {
+function SegmentedControlBase<TValue extends string>({ options, value, label, size = "standard", onChange }: {
 	options: SegmentedOption<TValue>[];
 	value: TValue;
 	label: string;
+	size?: "standard" | "small";
 	onChange: (value: TValue) => void;
 }) {
 	const activeIndex = options.findIndex(option => option.value === value);
@@ -40,7 +41,7 @@ function SegmentedControlBase<TValue extends string>({ options, value, label, on
 			ref={containerRef}
 			role="radiogroup"
 			aria-label={label}
-			className={segmentedControlStyles["segmented-control-widget"]}
+			className={clsx(segmentedControlStyles["segmented-control-widget"], { [segmentedControlStyles["segmented-control-widget--small"]]: size === "small" })}
 		>
 			{indicator && (
 				<motion.span
@@ -72,7 +73,7 @@ function SegmentedControlBase<TValue extends string>({ options, value, label, on
 						onKeyDown={event => handleKeyDown(event, index)}
 					>
 						<StyledTextWidget
-							size="s14"
+							size={size === "small" ? "s12" : "s14"}
 							weight="w600"
 							className={segmentedControlStyles["segmented-control-widget__label"]}
 						>

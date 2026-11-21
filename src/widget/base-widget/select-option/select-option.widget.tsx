@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown2Icon } from "@/assets/icons/iconly/bold";
+import { CheckIcon, ChevronDownIcon } from "@/assets/icons/custom";
 import selectOptionStyles from "./select-option.module.scss";
 import { useSelectOption } from "@/hooks/base-widget/select-option.use";
 import { SelectOptionWidgetProps } from "@/interfaces/base-widgets.interface";
@@ -55,7 +55,7 @@ export const SelectOptionWidget = React.memo<SelectOptionWidgetProps>(({
 						{selectedOption?.label ?? placeholder ?? t("common.select-placeholder")}
 					</StyledTextWidget>
 				)}
-				<ArrowDown2Icon
+				<ChevronDownIcon
 					size={18}
 					className={clsx(selectOptionStyles["select-option-widget__arrow"], {
 						[selectOptionStyles["select-option-widget__arrow--open"]]: open
@@ -103,6 +103,12 @@ export const SelectOptionWidget = React.memo<SelectOptionWidgetProps>(({
 								>
 									{option.label}
 								</StyledTextWidget>
+								{option.value === value && (
+									<CheckIcon
+										size={16}
+										className={selectOptionStyles["select-option-widget__check"]}
+									/>
+								)}
 							</li>
 						))}
 					</ul>

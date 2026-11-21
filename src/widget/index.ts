@@ -15,6 +15,7 @@ export * from "@/widget/base-widget/toggle-switch/toggle-switch.widget";
 export * from "@/widget/base-widget/tooltip/tooltip.widget";
 export * from "@/widget/base-widget/verification-code/verification-code.widget";
 export * from "@/widget/card/card.widget";
+export * from "@/widget/code-editor/code-editor.widget";
 export * from "@/widget/focus-ring/focus-ring.widget";
 export * from "@/widget/linear-progress/linear-progress.widget";
 export * from "@/widget/list/list.widget";
