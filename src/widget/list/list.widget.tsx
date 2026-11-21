@@ -13,17 +13,24 @@ export const ListItemWidget: React.FC<{
 	iconTone?: "accent" | "dark";
 	iconColor?: string;
 	iconTextColor?: string;
+	image?: string | null;
 	title: string;
 	text: string;
 	side: React.ReactNode;
-}> = ({ icon: Icon, iconTone = "accent", iconColor, iconTextColor = "#FFFFFF", title, text, side }) => (
+}> = ({ icon: Icon, iconTone = "accent", iconColor, iconTextColor = "#FFFFFF", image, title, text, side }) => (
 	<li className={listStyles["list-item-widget"]}>
 		<span
 			aria-hidden
 			className={clsx(listStyles["list-item-widget__icon"], { [listStyles["list-item-widget__icon--dark"]]: iconTone === "dark" })}
 			style={iconColor ? { backgroundColor: iconColor, color: iconTextColor } : undefined}
 		>
-			{typeof Icon === "string" ? (
+			{image ? (
+				<img
+					alt=""
+					src={image}
+					className={listStyles["list-item-widget__image"]}
+				/>
+			) : typeof Icon === "string" ? (
 				<StyledTextWidget
 					size="s10"
 					weight="w700"

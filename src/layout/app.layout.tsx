@@ -1,15 +1,19 @@
 import clsx from "clsx";
-import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import layoutStyles from "./layout.module.scss";
+import { useSlidingIndicator } from "@/hooks/base-widget/sliding-indicator.use";
 import { useWholePixelWidth } from "@/hooks/whole-pixel-width.use";
 import { useRealtime } from "@/context/realtime.context";
 import { sessionApi } from "@/api/session.api";
+import { settingsApi } from "@/api/settings.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
 import { Header } from "@/layout/header/header.parts";
 import { LogoLayout } from "@/layout/logo.layout";
 import { ScaleRouteWidget, TagWidget, TooltipWidget } from "@/widget";
+import { serverName } from "@/utils/server-name.util";
 import { session } from "@/utils/session.util";
 
 export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
@@ -18,6 +22,8 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 	const location = useLocation();
 	const navigationWidth = useWholePixelWidth<HTMLElement>(NAVIGATION.map(item => t(`navigation.${item.key}`)).join("|"));
 	const [isLost, setIsLost] = useState(false);
+	const activeIndex = NAVIGATION.findIndex(item => item.to !== null && (item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to)));
+	const { containerRef, itemsRef, indicator, transition } = useSlidingIndicator<HTMLElement, HTMLAnchorElement>(activeIndex, NAVIGATION.length);
 
 	useEffect(() => {
 		if (isConnected) {
@@ -27,6 +33,12 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 		const timer = setTimeout(() => setIsLost(true), 2000);
 		return () => clearTimeout(timer);
 	}, [isConnected]);
+	useMemo(() => serverName.open(server), [server]);
+
+	useEffect(() => {
+		void settingsApi.get().then(settings => serverName.set(settings.server.name)).catch(() => undefined);
+	}, [server]);
+
 	const signOut = () => {
 		void sessionApi.signOut().catch(() => undefined).finally(() => session.set(false));
 	}
@@ -34,19 +46,36 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 	return (
 		<div className={layoutStyles.app}>
 			<header className={layoutStyles.header}>
-				<LogoLayout />
-				<Header.Server
-					server={server}
-					onChangeServer={onChangeServer}
-				/>
+				<div className={layoutStyles.header__side}>
+					<LogoLayout />
+					<Header.Server
+						server={server}
+						onChangeServer={onChangeServer}
+					/>
+				</div>
 				<nav
-					ref={navigationWidth.ref}
+					ref={element => {
+						navigationWidth.ref.current = element;
+						containerRef.current = element;
+					}}
 					aria-label={t("navigation.label")}
 					className={layoutStyles.navigation}
 				>
-					{NAVIGATION.map(item => (item.to ? (
+					{indicator && (
+						<motion.span
+							aria-hidden
+							className={layoutStyles.navigation__indicator}
+							initial={false}
+							animate={indicator}
+							transition={transition}
+						/>
+					)}
+					{NAVIGATION.map((item, index) => (item.to ? (
 						<NavLink
 							key={item.key}
+							ref={element => {
+								itemsRef.current[index] = element;
+							}}
 							to={item.to}
 							end={item.to === "/"}
 							className={({ isActive }) => clsx(layoutStyles["navigation__link"], { [layoutStyles["navigation__link--active"]]: isActive })}
@@ -63,20 +92,22 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 						</span>
 					)))}
 				</nav>
-				{isLost && (
-					<TooltipWidget text={t("connection.lost-hint")}>
-						<TagWidget
-							tone="warning"
-							hasDot
-						>
-							{t("connection.lost")}
-						</TagWidget>
-					</TooltipWidget>
-				)}
-				<Header.Create />
-				<Header.Search />
-				<Header.Notifications />
-				<Header.Menu onSignOut={signOut} />
+				<div className={clsx(layoutStyles.header__side, layoutStyles["header__side--end"])}>
+					{isLost && (
+						<TooltipWidget text={t("connection.lost-hint")}>
+							<TagWidget
+								tone="warning"
+								hasDot
+							>
+								{t("connection.lost")}
+							</TagWidget>
+						</TooltipWidget>
+					)}
+					<Header.Create />
+					<Header.Search />
+					<Header.Notifications />
+					<Header.SignOut onSignOut={signOut} />
+				</div>
 			</header>
 			<ScaleRouteWidget key={location.pathname.split("/")[1]}>
 				<Outlet />

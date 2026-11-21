@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import React, { forwardRef, useId, useRef } from "react";
-import { DangerIcon, SearchIcon } from "@/assets/icons/iconly/bold";
-import { CloseIcon } from "@/assets/icons/custom";
+import { DangerIcon } from "@/assets/icons/iconly/bold";
+import { CloseIcon, LoupeIcon } from "@/assets/icons/custom";
 import inputStyles from "./input.module.scss";
 import { OWNS_ESCAPE_ATTRIBUTE } from "@/hooks/base-widget/escape-layer.use";
 import { useAutoHeight, useFocus, useInputErrorMessage } from "@/hooks/base-widget/input.use";
@@ -192,7 +192,7 @@ export const InputSearchWidget = React.memo<InputSearchWidgetProps>(({
 				[inputStyles["input-search-widget--radius-12px"]]: borderRadius === "12px"
 			}, className)}
 		>
-			<SearchIcon
+			<LoupeIcon
 				size={16}
 				className={inputStyles["input-search-widget__icon"]}
 			/>

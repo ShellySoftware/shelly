@@ -1,11 +1,13 @@
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import overviewStyles from "./overview.module.scss";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { useRevealOnce } from "@/hooks/reveal.use";
 import { overviewApi } from "@/api/overview.api";
 import { Overview as OverviewData } from "@/interfaces/overview.interface";
 import { Overview } from "@/routes/overview/overview.parts";
-import { ButtonWidget, NoticeWidget } from "@/widget";
+import { ButtonWidget, NoticeWidget, SkeletonRevealWidget } from "@/widget";
 
 const greetingKey = (): string => {
 	const hour = new Date().getHours();
@@ -14,11 +16,12 @@ const greetingKey = (): string => {
 
 export const OverviewRoute: React.FC = () => {
 	const { t } = useTranslation();
-	const [data, setData] = useState<OverviewData | null>(null);
+	const [data, setData] = useCachedState<OverviewData>("overview");
 	const load = useCallback(async () => {
 		setData(await overviewApi.get());
 	}, []);
 	const { status } = useRealtimeNode("overview", load);
+	const isRevealed = useRevealOnce("section", "overview", !!data);
 
 	return (
 		<main className={overviewStyles.overview}>
@@ -42,22 +45,26 @@ export const OverviewRoute: React.FC = () => {
 					{t("overview.failed")}
 				</NoticeWidget>
 			)}
-			{!data && status !== "error" && <Overview.Skeleton />}
-			{data && (
-				<>
-					<Overview.Stats data={data} />
-					<div className={overviewStyles.overview__grid}>
-						<Overview.Projects data={data} />
-						<Overview.Tasks data={data} />
-						<Overview.Storage data={data} />
-					</div>
-					<div className={overviewStyles.overview__grid}>
-						<Overview.Actions />
-						<Overview.Cpu data={data} />
-						<Overview.Files data={data} />
-					</div>
-				</>
-			)}
+			<SkeletonRevealWidget
+				ready={isRevealed && !!data}
+				skeleton={status === "error" ? null : <Overview.Skeleton />}
+			>
+				{data && (
+					<>
+						<Overview.Stats data={data} />
+						<div className={overviewStyles.overview__grid}>
+							<Overview.Projects data={data} />
+							<Overview.Tasks data={data} />
+							<Overview.Storage data={data} />
+						</div>
+						<div className={overviewStyles.overview__grid}>
+							<Overview.Actions />
+							<Overview.Load data={data} />
+							<Overview.Files data={data} />
+						</div>
+					</>
+				)}
+			</SkeletonRevealWidget>
 		</main>
 	);
 }

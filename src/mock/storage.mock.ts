@@ -1,4 +1,4 @@
-import { Disk, RemoteStorage, RemoteStorageForm, Snapshot, Storage } from "@/interfaces/storage.interface";
+import { Disk, DiskState, RemoteStorage, RemoteStorageForm, Snapshot, Storage, Vdev } from "@/interfaces/storage.interface";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -12,13 +12,18 @@ const day = (time: number): string => {
 }
 const hour = (time: number): string => `${day(time)}-${pad(new Date(time).getHours())}:00`;
 
-const disk = (id: string, model: string, device: string, serial: string, temperatureCelsius: number, powerOnHours: number): Disk => ({
+const disk = (
+	id: string, model: string, device: string, serial: string, temperatureCelsius: number, powerOnHours: number, state: DiskState = "online",
+	resilverPercent: number | null = null
+): Disk => ({
 	id,
 	model,
 	sizeBytes: 4 * TERABYTE,
 	device,
 	serial,
 	health: "healthy",
+	state,
+	resilverPercent,
 	temperatureCelsius,
 	powerOnHours,
 	reallocatedSectors: 0,
@@ -33,6 +38,27 @@ const disk = (id: string, model: string, device: string, serial: string, tempera
 	]
 });
 
+const SDA = () => disk("sda", "WD Red Plus 4 TB", "/dev/sda", "WX12…8F3", 34, 8412);
+const SDB = () => disk("sdb", "Seagate IronWolf 4 TB", "/dev/sdb", "ZW60…1KD", 31, 12);
+
+const LAYOUTS: Record<string, Vdev[]> = {
+	single: [{ id: "disk-0", kind: "single", disks: [SDA()] }],
+	mirror: [{ id: "mirror-0", kind: "mirror", disks: [SDA(), SDB()] }],
+	mirrors: [
+		{ id: "mirror-0", kind: "mirror", disks: [SDA(), SDB()] },
+		{
+			id: "mirror-1",
+			kind: "mirror",
+			disks: [disk("sdc", "WD Red Plus 4 TB", "/dev/sdc", "WX12…9A1", 36, 8401), disk("sdd", "Toshiba N300 4 TB", "/dev/sdd", "71B0…K2F", 33, 4, "resilvering", 42)]
+		}
+	],
+	raidz: [{
+		id: "raidz1-0",
+		kind: "raidz1",
+		disks: [SDA(), SDB(), disk("sdc", "WD Red Plus 4 TB", "/dev/sdc", "WX12…9A1", 36, 8401), disk("sdd", "Toshiba N300 4 TB", "/dev/sdd", "71B0…K2F", 0, 2204, "faulted")]
+	}]
+}
+
 export const snapshotMock = (now = Date.now()): Snapshot => {
 	const date = new Date(now);
 	return { name: `tank@manual-${day(now)}-${pad(date.getHours())}:${pad(date.getMinutes())}`, kind: "manual", keepsDays: null, createdAt: now }
@@ -40,10 +66,20 @@ export const snapshotMock = (now = Date.now()): Snapshot => {
 
 export const storageMock = (now = Date.now()): Storage => {
 	const lastHour = now - (now % HOUR);
+	const layout = (window as { __shellyMockPool?: string }).__shellyMockPool ?? "single";
+	const vdevs = LAYOUTS[layout] ?? LAYOUTS.single;
 	return {
-		pool: { name: "tank", state: "online", errors: 0, usedBytes: 2.58 * TERABYTE, totalBytes: 4 * TERABYTE, isMirrored: false, lastScrubAt: now - 3 * DAY },
-		disks: [disk("sda", "WD Red Plus 4 TB", "/dev/sda", "WX12…8F3", 34, 8412)],
-		freeDisks: [disk("sdb", "Seagate IronWolf 4 TB", "/dev/sdb", "ZW60…1KD", 31, 12)],
+		pool: {
+			name: "tank",
+			state: vdevs.some(vdev => vdev.disks.some(item => item.state === "faulted" || item.state === "offline")) ? "degraded" : "online",
+			errors: 0,
+			usedBytes: 2.58 * TERABYTE,
+			totalBytes: 4 * TERABYTE * (layout === "mirrors" ? 2 : layout === "raidz" ? 3 : 1),
+			isMirrored: vdevs.every(vdev => vdev.kind !== "single"),
+			lastScrubAt: now - 3 * DAY
+		},
+		vdevs,
+		freeDisks: [layout === "single" ? SDB() : disk("sde", "Seagate IronWolf 4 TB", "/dev/sde", "ZW61…7QP", 30, 2)],
 		snapshots: [
 			{ name: `tank@auto-${hour(lastHour)}`, kind: "hourly", keepsDays: 2, createdAt: lastHour },
 			{ name: `tank@auto-${hour(lastHour - HOUR)}`, kind: "hourly", keepsDays: 2, createdAt: lastHour - HOUR },

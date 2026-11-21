@@ -1,11 +1,12 @@
 import {
-	LogLevel, PermissionKind, ProjectDeploy, ProjectDomain, ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects
+	LogLevel, PermissionKind, Project, ProjectDeploy, ProjectDomain, ProjectEndpoint, ProjectFile, ProjectFileChange,
+	ProjectLog, ProjectPermission, Projects
 } from "@/interfaces/projects.interface";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const MINUTE = 60 * 1000;
-const SITE_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2F6BFF"/><path fill="#FFFFFF" d="M7 11a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg>')}`;
+export const SITE_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2F6BFF"/><path fill="#FFFFFF" d="M7 11a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg>')}`;
 
 const days = (count: number) => ({ en: `${count} ${count === 1 ? "day" : "days"}`, ru: `${count} ${count === 1 ? "день" : count < 5 ? "дня" : "дней"}` });
 
@@ -20,6 +21,12 @@ const permission = (kind: PermissionKind, target: string | null = null, isGrante
 const logs = (now: number, lines: [number, LogLevel, string][]): ProjectLog[] => lines.map(([minutesAgo, level, text], index) => ({
 	id: lines.length - index, time: now - minutesAgo * MINUTE, level, text
 }));
+
+export const projectMock = (id: string): Project => {
+	const found = projectsMock().projects.find(project => project.id === id);
+	if (!found) throw { status: 404, code: "not-found", details: {} };
+	return found;
+}
 
 export const domainMock = (name: string, now = Date.now()): ProjectDomain => {
 	if (name.includes("taken")) throw { status: 409, code: "domain-taken", details: {} };

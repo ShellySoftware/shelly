@@ -63,11 +63,17 @@
 	padding: 5px 9px;
 	font-size: 12px;
 	color: #FFFFFF;
-	cursor: default;
+	text-decoration: none;
 	background-color: rgba(255, 255, 255, 0.14);
 	border: 0;
 	border-radius: 7px;
 	opacity: 0.8;
+	transition: opacity var(--ease-out-02s), background-color var(--ease-out-02s);
+
+	&:hover {
+		background-color: rgba(255, 255, 255, 0.22);
+		opacity: 1;
+	}
 }
 
 .overview__terminal {
@@ -108,24 +114,35 @@
 	border-radius: 8px;
 }
 
-.overview__card-skeleton {
+.overview__note {
+	display: block;
+	line-height: 1.45;
+	color: var(--base-color-text-secondary);
+}
+
+.overview__remotes {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
-	min-height: 260px;
-	padding: 18px;
-	background-color: var(--base-color-bg-secondary);
-	border-radius: var(--border-radius-16px);
+	gap: var(--spacing-small);
+	padding-top: var(--spacing-medium);
+	border-top: 1px solid var(--base-color-border-faint);
 }
 
-.overview__skeleton-row {
-	width: 100%;
+.overview__remote {
+	display: grid;
+	grid-template-columns: 28px auto minmax(0, 1fr);
+	gap: var(--spacing-small);
+	align-items: center;
 }
 
-.overview__stat-skeleton {
-	height: 112px;
-	background-color: var(--base-color-bg-secondary);
-	border-radius: var(--border-radius-16px);
+.overview__remote-icon {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	color: var(--base-color-on-pill);
+	background-color: var(--base-color-pill);
+	border-radius: 8px;
 }
 
 @media (max-width: 1100px) {

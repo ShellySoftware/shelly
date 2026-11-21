@@ -2,6 +2,8 @@ import { Localized } from "@/interfaces/localized.interface";
 
 export type PoolState = "online" | "degraded" | "faulted";
 export type DiskHealth = "healthy" | "warning" | "failing";
+export type DiskState = "online" | "resilvering" | "replacing" | "faulted" | "offline";
+export type VdevKind = "single" | "mirror" | "raidz1" | "raidz2";
 export type SnapshotKind = "hourly" | "daily" | "weekly" | "manual";
 
 export interface SmartAttribute {
@@ -18,10 +20,18 @@ export interface Disk {
 	device: string;
 	serial: string;
 	health: DiskHealth;
+	state: DiskState;
+	resilverPercent: number | null;
 	temperatureCelsius: number;
 	powerOnHours: number;
 	reallocatedSectors: number;
 	attributes: SmartAttribute[];
+}
+
+export interface Vdev {
+	id: string;
+	kind: VdevKind;
+	disks: Disk[];
 }
 
 export interface Pool {
@@ -63,7 +73,7 @@ export interface RemoteStorageForm {
 
 export interface Storage {
 	pool: Pool;
-	disks: Disk[];
+	vdevs: Vdev[];
 	freeDisks: Disk[];
 	snapshots: Snapshot[];
 	remotes: RemoteStorage[];

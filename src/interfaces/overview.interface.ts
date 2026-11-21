@@ -1,4 +1,5 @@
 import { Localized } from "@/interfaces/localized.interface";
+import { VdevKind } from "@/interfaces/storage.interface";
 
 export type ProjectIcon = "folder" | "camera" | "bot" | "music";
 export type TaskKind = "snapshot" | "scrub" | "previews" | "cloud-copy";
@@ -20,6 +21,7 @@ export interface OverviewStats {
 export interface OverviewProject {
 	id: string;
 	icon: ProjectIcon;
+	logo: string | null;
 	name: Localized;
 	description: Localized;
 	isRunning: boolean;
@@ -39,8 +41,22 @@ export interface OverviewStorage {
 	usedBytes: number;
 	totalBytes: number;
 	diskCount: number;
-	isMirrored: boolean;
+	groupCount: number;
+	layout: VdevKind;
+	isDegraded: boolean;
 	byCategory: Record<FileCategory, number>;
+}
+
+export interface OverviewRemote {
+	name: string;
+	usedBytes: number;
+	objects: number;
+}
+
+export interface OverviewMemory {
+	usedBytes: number;
+	totalBytes: number;
+	week: { day: number; percent: number }[];
 }
 
 export interface OverviewFile {
@@ -57,6 +73,8 @@ export interface Overview {
 	projects: OverviewProject[];
 	tasks: OverviewTask[];
 	storage: OverviewStorage;
+	remotes: OverviewRemote[];
 	cpuWeek: { day: number; percent: number }[];
+	memory: OverviewMemory;
 	recentFiles: OverviewFile[];
 }

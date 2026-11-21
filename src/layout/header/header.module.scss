@@ -266,6 +266,14 @@
 	}
 }
 
+.search__image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: inherit;
+}
+
 .search__icon {
 	display: grid;
 	place-items: center;

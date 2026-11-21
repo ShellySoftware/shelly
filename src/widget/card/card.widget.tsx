@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import React from "react";
+import { Link } from "react-router-dom";
 import cardStyles from "./card.module.scss";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 
@@ -29,12 +30,23 @@ export const CardWidget: React.FC<{
 	</section>
 );
 
-export const ChipWidget: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-	<StyledTextWidget
-		size="s12"
-		weight="w400"
-		className={cardStyles["chip-widget"]}
-	>
-		{children}
-	</StyledTextWidget>
-);
+export const ChipWidget: React.FC<{ to?: string; children: React.ReactNode }> = ({ to, children }) => {
+	const chip = (
+		<StyledTextWidget
+			size="s12"
+			weight="w400"
+			className={clsx(cardStyles["chip-widget"], { [cardStyles["chip-widget--link"]]: !!to })}
+		>
+			{children}
+		</StyledTextWidget>
+	);
+
+	return to ? (
+		<Link
+			to={to}
+			className={cardStyles["chip-widget__link"]}
+		>
+			{chip}
+		</Link>
+	) : chip;
+}

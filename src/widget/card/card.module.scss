@@ -45,4 +45,16 @@
 	white-space: nowrap;
 	border: 1px solid var(--base-color-border-light);
 	border-radius: var(--border-radius-8px);
+	transition: color var(--ease-out-02s), border-color var(--ease-out-02s);
+
+	&--link:hover {
+		color: var(--base-color-text-primary);
+		border-color: var(--base-color-text-secondary);
+	}
+
+	&__link {
+		display: inline-flex;
+		text-decoration: none;
+		border-radius: var(--border-radius-8px);
+	}
 }

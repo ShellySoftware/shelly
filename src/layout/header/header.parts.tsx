@@ -1,30 +1,28 @@
 import clsx from "clsx";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { CameraIcon, CategoryIcon, DangerIcon, FolderIcon, LoginIcon, LogoutIcon, NotificationIcon, SearchIcon, SwapIcon, UploadIcon } from "@/assets/icons/iconly/bold";
-import { MenuIcon, MonitorIcon, MoonIcon, PlusIcon, SunIcon } from "@/assets/icons/custom";
+import { CategoryIcon, DangerIcon, LoginIcon, LogoutIcon, NotificationIcon, SearchIcon, SwapIcon, UploadIcon } from "@/assets/icons/iconly/bold";
+import { BoxIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import headerStyles from "./header.module.scss";
 import { useDropdown } from "@/hooks/base-widget/dropdown.use";
-import { Theme, useTheme } from "@/hooks/theme.use";
 import { notificationsApi } from "@/api/notifications.api";
 import { overviewApi } from "@/api/overview.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { NotificationKind, ShellyNotification } from "@/interfaces/notification.interface";
 import { Overview } from "@/interfaces/overview.interface";
-import { ButtonIconWidget, DropdownMenuWidget, InputSearchWidget, PopupWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
+import { ButtonIconWidget, ButtonWidget, DropdownMenuWidget, InputSearchWidget, PopupWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
-import { Language, setLanguage } from "@/utils/i18n.util";
+import { serverName } from "@/utils/server-name.util";
 
-const THEME_ICONS: Record<Theme, IconComponent> = { system: MonitorIcon, light: SunIcon, dark: MoonIcon }
-const NOTIFICATION_ICONS: Record<NotificationKind, IconComponent> = { snapshot: CameraIcon, disk: DangerIcon, project: FolderIcon, "sign-in": LoginIcon }
-const LANGUAGES: { code: Language; name: string }[] = [{ code: "en", name: "English" }, { code: "ru", name: "Русский" }];
+const NOTIFICATION_ICONS: Record<NotificationKind, IconComponent> = { snapshot: RestoreIcon, disk: DangerIcon, project: BoxIcon, "sign-in": LoginIcon }
 
 const Server: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
 	const { t } = useTranslation();
 	const host = server.replace(/^https?:\/\//, "");
+	const name = useSyncExternalStore(serverName.subscribe, serverName.get);
 
 	return (
 		<DropdownMenuWidget
@@ -38,7 +36,7 @@ const Server: React.FC<{ server: string; onChangeServer: () => void }> = ({ serv
 						weight="w500"
 						className={headerStyles.server__name}
 					>
-						{host}
+						{name ?? host}
 					</StyledTextWidget>
 				</span>
 			)}
@@ -65,7 +63,7 @@ Server.displayName = "Header.Server";
 
 const Create: React.FC = () => {
 	const { t } = useTranslation();
-	const soon = t("header.create.soon");
+	const navigate = useNavigate();
 
 	return (
 		<DropdownMenuWidget
@@ -84,9 +82,9 @@ const Create: React.FC = () => {
 				</span>
 			)}
 			items={[
-				{ label: t("header.create.project"), icon: FolderIcon, disabledHint: soon, onClick: () => undefined },
-				{ label: t("header.create.upload"), icon: UploadIcon, disabledHint: soon, onClick: () => undefined },
-				{ label: t("header.create.snapshot"), icon: CameraIcon, disabledHint: soon, onClick: () => undefined }
+				{ label: t("header.create.project"), icon: BoxIcon, disabledHint: t("header.create.soon"), onClick: () => undefined },
+				{ label: t("header.create.upload"), icon: UploadIcon, onClick: () => navigate("/files") },
+				{ label: t("header.create.snapshot"), icon: RestoreIcon, onClick: () => navigate("/storage") }
 			]}
 		/>
 	);
@@ -128,18 +126,18 @@ const Search: React.FC = () => {
 		return [
 			{
 				key: "sections",
-				items: NAVIGATION.map(item => ({ key: item.key, title: t(`navigation.${item.key}`), text: "", to: item.to, icon: CategoryIcon }))
+				items: NAVIGATION.map(item => ({ key: item.key, title: t(`navigation.${item.key}`), text: "", to: item.to, icon: CategoryIcon, image: null as string | null }))
 			},
 			{
 				key: "projects",
 				items: (overview?.projects ?? []).map(project => ({
-					key: project.id, title: pickLocalized(project.name, language), text: pickLocalized(project.description, language), to: `/projects/${project.id}`, icon: FolderIcon
+					key: project.id, title: pickLocalized(project.name, language), text: pickLocalized(project.description, language), to: `/projects/${project.id}`, icon: BoxIcon, image: project.logo
 				}))
 			},
 			{
 				key: "files",
 				items: (overview?.recentFiles ?? []).map(file => ({
-					key: file.id, title: file.name, text: formatRelative(file.modifiedAt, language), to: null, icon: UploadIcon
+					key: file.id, title: file.name, text: formatRelative(file.modifiedAt, language), to: "/files", icon: UploadIcon, image: null
 				}))
 			}
 		].map(group => ({ ...group, items: group.items.filter(item => matches(item.title) || matches(item.text)) })).filter(group => group.items.length > 0);
@@ -172,6 +170,7 @@ const Search: React.FC = () => {
 					className={headerStyles.search}
 				>
 					<InputSearchWidget
+						borderRadius="12px"
 						value={query}
 						placeholder={t("header.search.placeholder")}
 						clearLabel={t("header.search.clear")}
@@ -200,7 +199,7 @@ const Search: React.FC = () => {
 								>
 									{t(`header.search.${group.key}`)}
 								</StyledTextWidget>
-								{group.items.map(({ key, title, text, to, icon: Icon }) => (
+								{group.items.map(({ key, title, text, to, icon: Icon, image }) => (
 									<button
 										key={key}
 										type="button"
@@ -212,7 +211,13 @@ const Search: React.FC = () => {
 											aria-hidden
 											className={headerStyles.search__icon}
 										>
-											<Icon size={16} />
+											{image ? (
+												<img
+													alt=""
+													src={image}
+													className={headerStyles.search__image}
+												/>
+											) : <Icon size={16} />}
 										</span>
 										<span className={headerStyles.search__body}>
 											<StyledTextWidget
@@ -374,57 +379,56 @@ const Notifications: React.FC = () => {
 
 Notifications.displayName = "Header.Notifications";
 
-const Menu: React.FC<{ onSignOut: () => void }> = ({ onSignOut }) => {
-	const { t, i18n } = useTranslation();
-	const { theme, setTheme } = useTheme();
-	const themes: Theme[] = ["system", "light", "dark"];
+const SignOut: React.FC<{ onSignOut: () => void }> = ({ onSignOut }) => {
+	const { t } = useTranslation();
+	const [isConfirming, setIsConfirming] = useState(false);
 
 	return (
-		<DropdownMenuWidget
-			variant="plain"
-			label={t("header.menu.open")}
-			trigger={(
-				<span className={headerStyles.square}>
-					<MenuIcon size={20} />
-				</span>
-			)}
-			items={[
-				{
-					content: (
-						<StyledTextWidget
-							size="s12"
-							weight="w500"
-							className={headerStyles.menu__note}
-						>
-							{t("header.menu.theme")}
-						</StyledTextWidget>
-					)
-				},
-				...themes.map(option => ({
-					label: t(`header.menu.themes.${option}`), icon: THEME_ICONS[option], isChecked: theme === option, isKeptOpen: true, onClick: () => setTheme(option)
-				})),
-				{ divider: true as const },
-				{
-					content: (
-						<StyledTextWidget
-							size="s12"
-							weight="w500"
-							className={headerStyles.menu__note}
-						>
-							{t("header.menu.language")}
-						</StyledTextWidget>
-					)
-				},
-				...LANGUAGES.map(language => ({
-					label: language.name, isChecked: i18n.language === language.code, isKeptOpen: true, onClick: () => setLanguage(language.code)
-				})),
-				{ divider: true as const },
-				{ label: t("header.menu.sign-out"), icon: LogoutIcon, isDanger: true, onClick: onSignOut }
-			]}
-		/>
+		<>
+			<TooltipWidget text={t("header.sign-out.label")}>
+				<button
+					type="button"
+					aria-label={t("header.sign-out.label")}
+					className={headerStyles.square}
+					onClick={() => setIsConfirming(true)}
+				>
+					<LogoutIcon size={20} />
+				</button>
+			</TooltipWidget>
+			<PopupWidget
+				isOpen={isConfirming}
+				title={t("header.sign-out.title")}
+				closeLabel={t("header.sign-out.cancel")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("header.sign-out.cancel")}
+							onClick={() => setIsConfirming(false)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("header.sign-out.label")}
+							onClick={onSignOut}
+						/>
+					</>
+				)}
+				onClose={() => setIsConfirming(false)}
+			>
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={headerStyles.menu__note}
+				>
+					{t("header.sign-out.text")}
+				</StyledTextWidget>
+			</PopupWidget>
+		</>
 	);
 }
 
-Menu.displayName = "Header.Menu";
+SignOut.displayName = "Header.SignOut";
 
-export const Header = { Server, Create, Search, Notifications, Menu }
+export const Header = { Server, Create, Search, Notifications, SignOut }

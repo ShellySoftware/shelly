@@ -1,14 +1,15 @@
 import clsx from "clsx";
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { CameraIcon, DangerIcon } from "@/assets/icons/iconly/bold";
-import { CloudIcon, DiskIcon, PlusIcon } from "@/assets/icons/custom";
+import { DangerIcon } from "@/assets/icons/iconly/bold";
+import { CloudIcon, DiskIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import storageStyles from "./storage.module.scss";
 import { Disk as DiskData, Storage as StorageData, DiskHealth, PoolState, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget
+	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
+	SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
-import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
+import { formatBytes, formatPercent, formatRelative, pickLocalized } from "@/utils/format.util";
 
 const POOL_TONES: Record<PoolState, "success" | "warning"> = { online: "success", degraded: "warning", faulted: "warning" }
 const HEALTH_TONES: Record<DiskHealth, "success" | "warning"> = { healthy: "success", warning: "warning", failing: "warning" }
@@ -94,7 +95,14 @@ const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, ac
 					>
 						{disk.model}
 					</StyledTextWidget>
-					<TagWidget tone={HEALTH_TONES[disk.health]}>{t(`storage.disk.health.${disk.health}`)}</TagWidget>
+					{disk.state === "online" ? <TagWidget tone={HEALTH_TONES[disk.health]}>{t(`storage.disk.health.${disk.health}`)}</TagWidget> : (
+						<TagWidget
+							tone={disk.state === "offline" ? "neutral" : "warning"}
+							hasDot
+						>
+							{t(`storage.disk.states.${disk.state}`, { percent: formatPercent((disk.resilverPercent ?? 0) / 100, i18n.language) })}
+						</TagWidget>
+					)}
 				</span>
 				<StyledTextWidget
 					size="s12"
@@ -131,21 +139,35 @@ const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, ac
 
 Disk.displayName = "Storage.Disk";
 
-const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void }> = ({ data, onDetails }) => {
+const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void; onReplace: (disk: DiskData) => void; onRename: () => void }> = ({
+	data, onDetails, onReplace, onRename
+}) => {
 	const { t, i18n } = useTranslation();
-	const { pool, disks } = data;
+	const { pool, vdevs } = data;
+	const disks = vdevs.flatMap(vdev => vdev.disks);
+	const isGrouped = vdevs.length > 1 || vdevs[0]?.kind !== "single";
+	const isBusy = disks.some(disk => disk.state === "resilvering" || disk.state === "replacing");
 	const language = i18n.language;
 
 	return (
 		<CardWidget
 			title={t("storage.pool.title", { pool: pool.name })}
 			action={(
-				<TagWidget
-					tone={POOL_TONES[pool.state]}
-					hasDot
-				>
-					{t(`storage.pool.states.${pool.state}`)}
-				</TagWidget>
+				<span className={storageStyles.disk__actions}>
+					<TagWidget
+						tone={POOL_TONES[pool.state]}
+						hasDot
+					>
+						{t(`storage.pool.states.${pool.state}`)}
+					</TagWidget>
+					<ButtonWidget
+						variant="secondary"
+						size="small"
+						borderRadius="12px"
+						text={t("storage.rename.open")}
+						onClick={onRename}
+					/>
+				</span>
 			)}
 		>
 			<div className={storageStyles.facts}>
@@ -155,7 +177,7 @@ const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void }>
 				/>
 				<Fact
 					label={t("storage.pool.protection")}
-					value={pool.isMirrored ? t("storage.pool.mirror") : t("storage.pool.none", { count: disks.length })}
+					value={pool.isMirrored ? t(`storage.vdev.protection.${vdevs[0].kind}`, { count: vdevs.length }) : t("storage.pool.none", { count: disks.length })}
 					isWarning={!pool.isMirrored}
 				/>
 				<Fact
@@ -164,22 +186,68 @@ const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void }>
 				/>
 			</div>
 			<div className={storageStyles.disks}>
-				{disks.map(disk => (
-					<Disk
-						key={disk.id}
-						disk={disk}
-						action={(
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("storage.disk.details")}
-								onClick={() => onDetails(disk)}
-							/>
-						)}
-					/>
-				))}
-				{!pool.isMirrored && (
+				{vdevs.map((vdev, index) => {
+					const isDegraded = vdev.disks.some(disk => disk.state !== "online");
+					return (
+						<div
+							key={vdev.id}
+							className={storageStyles.vdev}
+						>
+							{isGrouped && (
+								<div className={storageStyles.vdev__header}>
+									<StyledTextWidget
+										size="s12"
+										weight="w500"
+										className={storageStyles.vdev__title}
+									>
+										{t(`storage.vdev.kinds.${vdev.kind}`, { number: index + 1, count: vdevs.length })}
+									</StyledTextWidget>
+									{isDegraded && (
+										<TagWidget
+											tone="warning"
+											isPlain
+											hasDot
+										>
+											{t("storage.vdev.degraded")}
+										</TagWidget>
+									)}
+								</div>
+							)}
+							{vdev.disks.map(disk => {
+								const replace = (
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("storage.disk.replace")}
+										isDisabled={isBusy && disk.state === "online"}
+										onClick={() => onReplace(disk)}
+									/>
+								);
+								return (
+									<Disk
+										key={disk.id}
+										disk={disk}
+										action={(
+											<span className={storageStyles.disk__actions}>
+												<ButtonWidget
+													variant="secondary"
+													size="small"
+													borderRadius="12px"
+													text={t("storage.disk.details")}
+													onClick={() => onDetails(disk)}
+												/>
+												{disk.state === "resilvering" || disk.state === "replacing" ? null
+													: isBusy && disk.state === "online" ? <TooltipWidget text={t("storage.disk.replace-busy")}>{replace}</TooltipWidget> : replace}
+											</span>
+										)}
+									/>
+								);
+							})}
+						</div>
+					);
+				})}
+				{!pool.isMirrored && !isBusy && (
 					<div className={clsx(storageStyles.disk, storageStyles["disk--empty"])}>
 						<span
 							aria-hidden
@@ -224,7 +292,7 @@ const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate
 					variant="primary"
 					size="small"
 					borderRadius="12px"
-					icon={CameraIcon}
+					icon={RestoreIcon}
 					text={t("storage.snapshots.create")}
 					isLoading={isCreating}
 					onClick={onCreate}
@@ -235,7 +303,7 @@ const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate
 				{snapshots.map(snapshot => (
 					<ListItemWidget
 						key={snapshot.name}
-						icon={CameraIcon}
+						icon={RestoreIcon}
 						iconTone={snapshot.kind === "manual" ? "accent" : "dark"}
 						title={snapshot.name}
 						text={[
@@ -340,13 +408,55 @@ const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDis
 Remotes.displayName = "Storage.Remotes";
 
 const Skeleton: React.FC = () => (
-	<div className={storageStyles.storage__grid}>
-		<SkeletonWidget height={360} />
-		<SkeletonWidget height={360} />
-		<div className={storageStyles.remotes}>
-			<SkeletonWidget height={180} />
+	<>
+		<SkeletonWidget
+			height={68}
+			rounded="12px"
+		/>
+		<div className={storageStyles.storage__grid}>
+			<CardWidget>
+				<SkeletonHeadingWidget action={150} />
+				<div className={storageStyles.facts}>
+					{[0, 1, 2].map(index => (
+						<SkeletonWidget
+							key={index}
+							height={62}
+							rounded="12px"
+						/>
+					))}
+				</div>
+				<SkeletonRowsWidget
+					rows={2}
+					icon={48}
+					side={104}
+					isBordered
+				/>
+			</CardWidget>
+			<CardWidget>
+				<SkeletonHeadingWidget
+					width={90}
+					action={150}
+				/>
+				<SkeletonRowsWidget
+					rows={4}
+					icon={34}
+					side={120}
+					gap={14}
+				/>
+			</CardWidget>
+			<CardWidget className={storageStyles.remotes}>
+				<SkeletonHeadingWidget
+					width={170}
+					action={130}
+				/>
+				<SkeletonRowsWidget
+					rows={1}
+					icon={34}
+					side={104}
+				/>
+			</CardWidget>
 		</div>
-	</div>
+	</>
 );
 
 Skeleton.displayName = "Storage.Skeleton";

@@ -1,13 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { CameraIcon, ChatIcon, FolderIcon, ImageIcon, SendIcon, ShieldDoneIcon, UploadIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
+import { CloudIcon, RestoreIcon } from "@/assets/icons/custom";
 import overviewStyles from "./overview.module.scss";
 import { FileCategory, Overview as OverviewData, ProjectIcon, TaskKind } from "@/interfaces/overview.interface";
-import { BarChartWidget, CardWidget, ChipWidget, ListItemWidget, ListWidget, SegmentsWidget, SkeletonWidget, StatWidget, TagWidget } from "@/widget";
+import {
+	BarChartWidget, CardWidget, ChipWidget, ListItemWidget, ListWidget, SegmentedControlWidget, SegmentsWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
+	SkeletonWidget, StatWidget, StyledTextWidget, TagWidget
+} from "@/widget";
 import { formatBytes, formatDays, formatPercent, formatRelative, formatWeekday, pickLocalized } from "@/utils/format.util";
 
 const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon } satisfies Record<ProjectIcon, unknown>;
-const TASK_ICONS = { snapshot: CameraIcon, scrub: ShieldDoneIcon, previews: ImageIcon, "cloud-copy": UploadIcon } satisfies Record<TaskKind, unknown>;
+const TASK_ICONS = { snapshot: RestoreIcon, scrub: ShieldDoneIcon, previews: ImageIcon, "cloud-copy": UploadIcon } satisfies Record<TaskKind, unknown>;
 const CATEGORY_COLORS: Record<FileCategory, string> = {
 	photos: "var(--base-color-category-photos)",
 	videos: "var(--base-color-category-videos)",
@@ -63,7 +68,7 @@ const Projects: React.FC<{ data: OverviewData }> = ({ data }) => {
 	return (
 		<CardWidget
 			title={t("overview.projects.title")}
-			action={<ChipWidget>{t("overview.all")}</ChipWidget>}
+			action={<ChipWidget to="/projects">{t("overview.all")}</ChipWidget>}
 		>
 			<ListWidget>
 				{data.projects.map(project => (
@@ -71,6 +76,7 @@ const Projects: React.FC<{ data: OverviewData }> = ({ data }) => {
 						key={project.id}
 						icon={PROJECT_ICONS[project.icon]}
 						iconTone="dark"
+						image={project.logo}
 						title={pickLocalized(project.name, i18n.language)}
 						text={pickLocalized(project.description, i18n.language)}
 						side={(
@@ -97,7 +103,7 @@ const Tasks: React.FC<{ data: OverviewData }> = ({ data }) => {
 	return (
 		<CardWidget
 			title={t("overview.tasks.title")}
-			action={<ChipWidget>{t("overview.all")}</ChipWidget>}
+			action={<ChipWidget to="/tasks">{t("overview.all")}</ChipWidget>}
 		>
 			<ListWidget>
 				{data.tasks.map(task => (
@@ -128,8 +134,12 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 		<CardWidget
 			title={t("overview.storage.title")}
 			action={(
-				<TagWidget tone={storage.isMirrored ? "success" : "warning"}>
-					{t(`overview.storage.${storage.isMirrored ? "mirrored" : "single"}`, { count: storage.diskCount })}
+				<TagWidget tone={storage.layout === "single" || storage.isDegraded ? "warning" : "success"}>
+					{[
+						storage.layout === "single" ? null : t(`overview.storage.layouts.${storage.layout}`, { count: storage.groupCount }),
+						t("overview.storage.disks", { count: storage.diskCount }),
+						storage.layout === "single" ? t("overview.storage.unprotected") : storage.isDegraded ? t("overview.storage.degraded") : null
+					].filter(Boolean).join(" · ")}
 				</TagWidget>
 			)}
 		>
@@ -151,6 +161,47 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 					color: CATEGORY_COLORS[category]
 				}))}
 			/>
+			{data.remotes.length > 0 && (
+				<div className={overviewStyles.overview__remotes}>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={overviewStyles.overview__note}
+					>
+						{t("overview.storage.remotes")}
+					</StyledTextWidget>
+					{data.remotes.map(remote => (
+						<div
+							key={remote.name}
+							className={overviewStyles.overview__remote}
+						>
+							<span
+								aria-hidden
+								className={overviewStyles["overview__remote-icon"]}
+							>
+								<CloudIcon size={16} />
+							</span>
+							<StyledTextWidget
+								size="s14"
+								weight="w500"
+							>
+								{remote.name}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={overviewStyles.overview__note}
+							>
+								{[
+									"R2",
+									formatBytes(remote.usedBytes, language),
+									t("overview.storage.objects", { count: remote.objects, formatted: new Intl.NumberFormat(language).format(remote.objects) })
+								].join(" · ")}
+							</StyledTextWidget>
+						</div>
+					))}
+				</div>
+			)}
 		</CardWidget>
 	);
 }
@@ -166,16 +217,14 @@ const Actions: React.FC = () => {
 			isDark
 		>
 			<div className={overviewStyles.overview__pills}>
-				{["snapshot", "check", "restart"].map(action => (
-					<button
+				{([["snapshot", "/storage"], ["check", "/storage"], ["restart", "/projects"]] as const).map(([action, to]) => (
+					<Link
 						key={action}
-						type="button"
-						title={t("navigation.soon")}
-						disabled
+						to={to}
 						className={overviewStyles.overview__pill}
 					>
 						{t(`overview.actions.${action}`)}
-					</button>
+					</Link>
 				))}
 			</div>
 			<div className={overviewStyles.overview__terminal}>
@@ -196,31 +245,54 @@ const Actions: React.FC = () => {
 
 Actions.displayName = "Overview.Actions";
 
-const Cpu: React.FC<{ data: OverviewData }> = ({ data }) => {
+const Load: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
-	const today = data.cpuWeek.length - 1;
-	const bars = data.cpuWeek.map(entry => {
+	const [metric, setMetric] = useState<"cpu" | "memory">("cpu");
+	const week = metric === "cpu" ? data.cpuWeek : data.memory.week;
+	const today = week.length - 1;
+	const bars = week.map(entry => {
 		const day = formatWeekday(entry.day, language);
-		return { label: day, value: entry.percent, tip: t("overview.cpu.tip", { day, percent: formatPercent(entry.percent / 100, language) }) }
+		return { label: day, value: entry.percent, tip: t("overview.load.tip", { day, percent: formatPercent(entry.percent / 100, language) }) }
 	});
 
 	return (
 		<CardWidget
-			title={t("overview.cpu.title")}
-			action={<ChipWidget>{t("overview.cpu.week")}</ChipWidget>}
+			title={t("overview.load.title")}
+			action={(
+				<SegmentedControlWidget
+					label={t("overview.load.metric")}
+					size="small"
+					options={[{ value: "cpu", label: t("overview.load.cpu") }, { value: "memory", label: t("overview.load.memory") }]}
+					value={metric}
+					onChange={setMetric}
+				/>
+			)}
 		>
 			<BarChartWidget
-				label={t("overview.cpu.title")}
+				label={t(`overview.load.${metric}`)}
 				bars={bars}
 				highlight={today}
 				axis={[100, 75, 50, 25, 0].map(value => formatPercent(value / 100, language))}
 			/>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={overviewStyles.overview__note}
+			>
+				{metric === "cpu"
+					? t("overview.load.now-cpu", { percent: formatPercent(week[today].percent / 100, language) })
+					: t("overview.load.now-memory", {
+						used: formatBytes(data.memory.usedBytes, language),
+						total: formatBytes(data.memory.totalBytes, language),
+						percent: formatPercent(data.memory.usedBytes / data.memory.totalBytes, language)
+					})}
+			</StyledTextWidget>
 		</CardWidget>
 	);
 }
 
-Cpu.displayName = "Overview.Cpu";
+Load.displayName = "Overview.Load";
 
 const Files: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t, i18n } = useTranslation();
@@ -229,7 +301,7 @@ const Files: React.FC<{ data: OverviewData }> = ({ data }) => {
 	return (
 		<CardWidget
 			title={t("overview.files.title")}
-			action={<ChipWidget>{t("overview.all")}</ChipWidget>}
+			action={<ChipWidget to="/files">{t("overview.all")}</ChipWidget>}
 		>
 			<ListWidget>
 				{data.recentFiles.map(file => (
@@ -253,26 +325,34 @@ Files.displayName = "Overview.Files";
 const Skeleton: React.FC = () => (
 	<>
 		<div className={overviewStyles.overview__stats}>
-			{[0, 1, 2, 3].map(index => <div key={index} className={overviewStyles["overview__stat-skeleton"]} />)}
+			{[0, 1, 2, 3].map(index => (
+				<CardWidget key={index}>
+					<SkeletonWidget
+						width={110}
+						height={12}
+					/>
+					<SkeletonWidget
+						width={90}
+						height={30}
+					/>
+					<SkeletonWidget
+						width="70%"
+						height={10}
+					/>
+				</CardWidget>
+			))}
 		</div>
 		<div className={overviewStyles.overview__grid}>
 			{[0, 1, 2].map(index => (
-				<div
-					key={index}
-					className={overviewStyles["overview__card-skeleton"]}
-				>
-					<SkeletonWidget
-						width={120}
-						height={18}
+				<CardWidget key={index}>
+					<SkeletonHeadingWidget action={index === 1 ? 0 : 90} />
+					<SkeletonRowsWidget
+						rows={4}
+						icon={34}
+						side={index === 2 ? 0 : 70}
+						gap={14}
 					/>
-					{[0, 1, 2, 3].map(row => (
-						<SkeletonWidget
-							key={row}
-							height={34}
-							className={overviewStyles["overview__skeleton-row"]}
-						/>
-					))}
-				</div>
+				</CardWidget>
 			))}
 		</div>
 	</>
@@ -280,4 +360,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Overview.Skeleton";
 
-export const Overview = { Stats, Projects, Tasks, Storage, Actions, Cpu, Files, Skeleton }
+export const Overview = { Stats, Projects, Tasks, Storage, Actions, Load, Files, Skeleton }

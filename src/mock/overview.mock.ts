@@ -1,11 +1,14 @@
 import { Overview } from "@/interfaces/overview.interface";
+import { SITE_LOGO } from "@/mock/projects.mock";
+import { storageMock } from "@/mock/storage.mock";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const TERABYTE = 1000 ** 4;
+const GIGABYTE = 1000 ** 3;
 
-export const overviewMock = (now = Date.now()): Overview => ({
+export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overview => ({
 	stats: {
 		usedBytes: 2.58 * TERABYTE,
 		totalBytes: 4 * TERABYTE,
@@ -24,10 +27,10 @@ export const overviewMock = (now = Date.now()): Overview => ({
 		uptime: [10, 14, 18, 22, 26, 28, 30, 34]
 	},
 	projects: [
-		{ id: "files", icon: "folder", name: { en: "Home storage", ru: "Домашнее хранение" }, description: { en: "12,840 files · tank/files", ru: "12 840 файлов · tank/files" }, isRunning: true },
-		{ id: "photos", icon: "camera", name: { en: "Phone photos", ru: "Фото с телефона" }, description: { en: "Picks up new photos every hour", ru: "Забирает новые фото каждый час" }, isRunning: true },
-		{ id: "bot", icon: "bot", name: { en: "Telegram bot", ru: "Telegram-бот" }, description: { en: "Sends server notifications", ru: "Присылает уведомления сервера" }, isRunning: true },
-		{ id: "music", icon: "music", name: { en: "Music", ru: "Музыка" }, description: { en: "Stopped by hand", ru: "Остановлен вручную" }, isRunning: false }
+		{ id: "files", icon: "folder", logo: SITE_LOGO, name: { en: "Home storage", ru: "Домашнее хранение" }, description: { en: "12,840 files · tank/files", ru: "12 840 файлов · tank/files" }, isRunning: true },
+		{ id: "photos", icon: "camera", logo: null, name: { en: "Phone photos", ru: "Фото с телефона" }, description: { en: "Picks up new photos every hour", ru: "Забирает новые фото каждый час" }, isRunning: true },
+		{ id: "bot", icon: "bot", logo: null, name: { en: "Telegram bot", ru: "Telegram-бот" }, description: { en: "Sends server notifications", ru: "Присылает уведомления сервера" }, isRunning: true },
+		{ id: "music", icon: "music", logo: null, name: { en: "Music", ru: "Музыка" }, description: { en: "Stopped by hand", ru: "Остановлен вручную" }, isRunning: false }
 	],
 	tasks: [
 		{ id: "snapshot", kind: "snapshot", schedule: "hourly", keepsDays: 2, isOk: true, lastRunAt: now - 12 * MINUTE },
@@ -39,11 +42,19 @@ export const overviewMock = (now = Date.now()): Overview => ({
 		pool: "tank",
 		usedBytes: 2.58 * TERABYTE,
 		totalBytes: 4 * TERABYTE,
-		diskCount: 1,
-		isMirrored: false,
+		diskCount: pool.vdevs.reduce((sum, vdev) => sum + vdev.disks.length, 0),
+		groupCount: pool.vdevs.length,
+		layout: pool.vdevs[0].kind,
+		isDegraded: pool.pool.state !== "online",
 		byCategory: { photos: 1.1 * TERABYTE, videos: 0.8 * TERABYTE, documents: 0.4 * TERABYTE, other: 0.28 * TERABYTE }
 	},
+	remotes: [{ name: "archive", usedBytes: 182 * GIGABYTE, objects: 48210 }],
 	cpuWeek: [48, 72, 36, 56, 62, 44, 94].map((percent, index) => ({ day: now - (6 - index) * DAY, percent })),
+	memory: {
+		usedBytes: 6.2 * GIGABYTE,
+		totalBytes: 16 * GIGABYTE,
+		week: [34, 38, 36, 41, 44, 37, 39].map((percent, index) => ({ day: now - (6 - index) * DAY, percent }))
+	},
 	recentFiles: [
 		{ id: "1", name: "IMG_2041.jpg", sizeBytes: 4.2e6, category: "photos", modifiedAt: now - 10 * MINUTE },
 		{ id: "2", name: "Lease agreement.pdf", sizeBytes: 1.1e6, category: "documents", modifiedAt: now - DAY },
