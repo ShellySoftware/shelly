@@ -1,0 +1,16 @@
+@mixin list-reveal {
+	animation: list-reveal var(--entry-duration, 0.25s) cubic-bezier(0.25, 0.8, 0.25, 1) var(--entry-delay, 0s) both;
+
+	@at-root {
+		@keyframes list-reveal {
+			from {
+				opacity: 0;
+				transform: translateY(14px) scale(0.97);
+			}
+
+			to {
+				opacity: 1;
+			}
+		}
+	}
+}

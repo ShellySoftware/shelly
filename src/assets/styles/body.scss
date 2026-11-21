@@ -1,0 +1,156 @@
+html, body {
+	min-height: 100%;
+	font-family: var(--font-family-body);
+	font-size: 16px;
+	font-style: normal;
+	font-weight: 400;
+	color: var(--base-color-text-primary);
+	background-color: var(--base-color-bg-primary);
+	transition: background-color var(--ease-out-02s), color var(--ease-out-02s);
+	-webkit-font-smoothing: antialiased;
+
+	* {
+		box-sizing: border-box;
+		padding: 0;
+		margin: 0;
+		text-decoration: none;
+		-webkit-appearance: none;
+		appearance: none;
+		outline: 0;
+		list-style: none;
+		border: 0;
+	}
+
+	input,
+	textarea {
+		font-family: inherit;
+		color: inherit;
+	}
+
+	button {
+		font-family: inherit;
+		font-size: inherit;
+		color: inherit;
+		background: none;
+	}
+
+	.text {
+		a {
+			color: var(--base-color-accent);
+			text-decoration: underline;
+			cursor: pointer;
+			transition: color var(--ease-out-02s);
+
+			&:hover {
+				color: var(--base-color-accent-light);
+			}
+
+			&:focus-visible {
+				border-radius: 2px;
+				box-shadow: var(--base-shadow-focus-ring);
+			}
+		}
+	}
+
+	.text-s64 {
+		font-size: 64px;
+		line-height: 72px;
+	}
+
+	.text-s52 {
+		font-size: 52px;
+		line-height: 60px;
+	}
+
+	.text-s44 {
+		font-size: 44px;
+		line-height: 50px;
+	}
+
+	.text-s32 {
+		font-size: 32px;
+		line-height: 40px;
+	}
+
+	.text-s28 {
+		font-size: 28px;
+		line-height: 34px;
+	}
+
+	.text-s24 {
+		font-size: 24px;
+		line-height: 30px;
+	}
+
+	.text-s20 {
+		font-size: 20px;
+		line-height: 26px;
+	}
+
+	.text-s18 {
+		font-size: 18px;
+		line-height: 24px;
+	}
+
+	.text-s16 {
+		font-size: 16px;
+		line-height: 22px;
+	}
+
+	.text-s14 {
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	.text-s12 {
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	.text-s10 {
+		font-size: 10px;
+		line-height: 14px;
+	}
+
+	.text-w800 {
+		font-weight: 800;
+	}
+
+	.text-w700 {
+		font-weight: 700;
+	}
+
+	.text-w600 {
+		font-weight: 600;
+	}
+
+	.text-w500 {
+		font-weight: 500;
+	}
+
+	.text-w400 {
+		font-weight: 400;
+	}
+
+	.text-accent {
+		color: var(--base-color-accent);
+	}
+
+	.text-accent-warm {
+		color: var(--base-color-accent-warm);
+	}
+}
+
+html, body {
+	height: 100%;
+	overflow: hidden;
+}
+
+#root {
+	height: 100%;
+}
+
+:root[data-menu-open] #root,
+:root[data-menu-open] [data-modal-overlay] {
+	pointer-events: none;
+}

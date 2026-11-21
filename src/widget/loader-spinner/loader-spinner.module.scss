@@ -1,0 +1,28 @@
+.loader-spinner-widget {
+	display: block;
+	flex-shrink: 0;
+	color: var(--loader-spinner-color, currentColor);
+
+	svg {
+		display: block;
+		overflow: visible;
+	}
+
+	&__circle {
+		stroke: currentColor;
+		stroke-linecap: round;
+		transform-box: view-box;
+		transform-origin: 50% 50%;
+		animation: loader-spinner-rotate 1s linear infinite;
+	}
+}
+
+@keyframes loader-spinner-rotate {
+	from {
+		transform: rotate(0deg);
+	}
+
+	to {
+		transform: rotate(360deg);
+	}
+}

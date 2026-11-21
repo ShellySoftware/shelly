@@ -1,0 +1,50 @@
+@use "sass:math";
+
+@function scale-with-panel($min, $max, $panel-min-width: 816px, $panel-max-width: 1200px) {
+	@return round(
+		down,
+		clamp(
+			$min,
+			calc($min + (100cqi - $panel-min-width) * math.div($max - $min, $panel-max-width - $panel-min-width)),
+			$max
+		),
+		1px
+	);
+}
+
+@mixin focus-ring {
+	&:focus-visible:not([data-focus-quiet]),
+	&:has(:focus-visible:not([data-focus-quiet])) {
+		box-shadow: var(--base-shadow-focus-ring);
+	}
+}
+@mixin scrollbar($track-margin: 20px) {
+	&::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+
+	&::-webkit-scrollbar-track {
+		margin: $track-margin 0;
+		background: transparent;
+	}
+
+	&::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.12);
+		background-clip: padding-box;
+		border: 3px solid transparent;
+		border-radius: var(--border-radius-8px);
+	}
+
+	&:hover::-webkit-scrollbar-thumb {
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.2);
+	}
+
+	&::-webkit-scrollbar-thumb:hover {
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.3);
+	}
+}

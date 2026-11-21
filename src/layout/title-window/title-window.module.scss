@@ -1,0 +1,53 @@
+@use "@/assets/styles/mixins" as *;
+
+.title-window-layout {
+	z-index: 1000;
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	height: var(--title-window-height);
+	padding-left: var(--spacing-medium);
+	user-select: none;
+	-webkit-user-select: none;
+
+	&__brand {
+		display: flex;
+		gap: var(--spacing-small);
+		align-items: center;
+		pointer-events: none;
+	}
+
+	&__logo {
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		color: var(--base-color-on-accent);
+		background-color: var(--base-color-accent);
+		border-radius: 6px;
+	}
+
+	&__controls {
+		display: flex;
+		align-items: stretch;
+		height: 100%;
+	}
+
+	& &__control {
+		width: 46px;
+		height: 100%;
+		color: var(--base-color-text-secondary);
+		border-radius: 0;
+
+		&:hover {
+			color: var(--base-color-text-primary);
+			background-color: rgba(var(--base-color-text-primary-rgb), 0.08);
+		}
+
+		&--close:hover {
+			color: #FFFFFF;
+			background-color: #E81123;
+		}
+	}
+}

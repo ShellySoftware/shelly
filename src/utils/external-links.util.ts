@@ -1,0 +1,1 @@
+export const SAFE_LINK_URI = /^(?:https?:|mailto:|tel:|\/(?![\/\\])|#|\?)/i;

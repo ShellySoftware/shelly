@@ -1,0 +1,80 @@
+import clsx from "clsx";
+import { Copy, Minus, Square, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import titleWindowStyles from "./title-window.module.scss";
+import { windowApi } from "@/api/window.api";
+import { NAUTILUS } from "@/layout/logo.layout";
+import { ButtonIconWidget, StyledTextWidget } from "@/widget";
+
+export const TitleWindowLayout: React.FC = () => {
+	const { t } = useTranslation();
+	const [isMaximized, setIsMaximized] = useState(false);
+
+	useEffect(() => windowApi.onMaximizeChange(setIsMaximized), []);
+
+	return (
+		<div
+			data-tauri-drag-region="deep"
+			className={titleWindowStyles["title-window-layout"]}
+			onDoubleClick={event => {
+				if (!(event.target as HTMLElement).closest("button")) void windowApi.toggleMaximize();
+			}}
+		>
+			<span className={titleWindowStyles["title-window-layout__brand"]}>
+				<span
+					aria-hidden
+					className={titleWindowStyles["title-window-layout__logo"]}
+				>
+					<svg
+						width="14"
+						height="14"
+						viewBox="0 0 64 64"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="6"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					>
+						{NAUTILUS.map(path => <path key={path} d={path} />)}
+					</svg>
+				</span>
+				<StyledTextWidget
+					size="s14"
+					weight="w600"
+				>
+					Shelly
+				</StyledTextWidget>
+			</span>
+			<div className={titleWindowStyles["title-window-layout__controls"]}>
+				<ButtonIconWidget
+					icon={Minus}
+					label={t("window.minimize")}
+					size={14}
+					tabIndex={-1}
+					hasPressAnimation={false}
+					className={titleWindowStyles["title-window-layout__control"]}
+					onClick={() => void windowApi.minimize()}
+				/>
+				<ButtonIconWidget
+					icon={isMaximized ? Copy : Square}
+					label={t(isMaximized ? "window.restore" : "window.maximize")}
+					size={isMaximized ? 12 : 13}
+					tabIndex={-1}
+					hasPressAnimation={false}
+					className={titleWindowStyles["title-window-layout__control"]}
+					onClick={() => void windowApi.toggleMaximize()}
+				/>
+				<ButtonIconWidget
+					icon={X}
+					label={t("window.close")}
+					size={15}
+					tabIndex={-1}
+					hasPressAnimation={false}
+					className={clsx(titleWindowStyles["title-window-layout__control"], titleWindowStyles["title-window-layout__control--close"])}
+					onClick={() => void windowApi.close()}
+				/>
+			</div>
+		</div>
+	);
+}

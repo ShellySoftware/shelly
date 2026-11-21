@@ -1,0 +1,136 @@
+@mixin light {
+	--base-color-bg-primary: #ECECEC;
+	--base-color-bg-primary-rgb: 236, 236, 236;
+	--base-color-bg-secondary: #FFFFFF;
+	--base-color-bg-secondary-rgb: 255, 255, 255;
+	--base-color-bg-tertiary: #F4F5F7;
+	--base-color-bg-tertiary-rgb: 244, 245, 247;
+	--base-color-bg-tertiary-hover: #EAEBEE;
+	--base-color-border-light: rgba(17, 17, 17, 0.12);
+	--base-color-border-faint: rgba(17, 17, 17, 0.07);
+	--base-color-text-primary: #111111;
+	--base-color-text-primary-rgb: 17, 17, 17;
+	--base-color-text-secondary: #6B6B70;
+	--base-color-text-secondary-rgb: 107, 107, 112;
+	--base-color-text-muted: #9A9AA0;
+	--base-color-text-muted-rgb: 154, 154, 160;
+	--base-color-accent: #FF1F1F;
+	--base-color-accent-rgb: 255, 31, 31;
+	--base-color-accent-mid: #FF4D4D;
+	--base-color-accent-light: #FF7A7A;
+	--base-color-accent-light-rgb: 255, 122, 122;
+	--base-color-accent-soft: #FFE5E5;
+	--base-color-on-accent: #FFFFFF;
+	--base-color-accent-warm: #F5B83D;
+	--base-color-accent-warm-rgb: 245, 184, 61;
+	--base-color-accent-warm-light: #FFD27A;
+	--base-color-on-accent-warm: #2A1C00;
+	--base-color-pill: #111111;
+	--base-color-on-pill: #FFFFFF;
+	--base-color-danger: #DC2626;
+	--base-color-danger-rgb: 220, 38, 38;
+	--base-color-success: #16A34A;
+	--base-color-success-rgb: 22, 163, 74;
+	--base-color-success-soft: #DCFCE7;
+	--base-color-warning: #B45309;
+	--base-color-warning-rgb: 180, 83, 9;
+	--base-color-warning-soft: #FEF3C7;
+	--base-color-skeleton: #F1F1F3;
+	--base-color-skeleton-shine: #E6E6E9;
+	--base-color-category-photos: #111111;
+	--base-color-category-photos-text: #FFFFFF;
+	--base-color-category-videos: #FF1F1F;
+	--base-color-category-documents: #22C55E;
+	--base-color-category-other: #2563EB;
+	--base-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+	--base-shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.12);
+	--base-shadow-popup: 0 16px 40px rgba(0, 0, 0, 0.16);
+	--base-shadow-card-hover: 0 6px 14px rgba(0, 0, 0, 0.1);
+}
+
+@mixin dark {
+	--base-color-bg-primary: #0D0D0F;
+	--base-color-bg-primary-rgb: 13, 13, 15;
+	--base-color-bg-secondary: #17171A;
+	--base-color-bg-secondary-rgb: 23, 23, 26;
+	--base-color-bg-tertiary: #202024;
+	--base-color-bg-tertiary-rgb: 32, 32, 36;
+	--base-color-bg-tertiary-hover: #2A2A2F;
+	--base-color-border-light: rgba(255, 255, 255, 0.12);
+	--base-color-border-faint: rgba(255, 255, 255, 0.06);
+	--base-color-text-primary: #F4F4F5;
+	--base-color-text-primary-rgb: 244, 244, 245;
+	--base-color-text-secondary: #A1A1AA;
+	--base-color-text-secondary-rgb: 161, 161, 170;
+	--base-color-text-muted: #71717A;
+	--base-color-text-muted-rgb: 113, 113, 122;
+	--base-color-accent: #FF3B3B;
+	--base-color-accent-rgb: 255, 59, 59;
+	--base-color-accent-mid: #FF5C5C;
+	--base-color-accent-light: #FF8585;
+	--base-color-accent-light-rgb: 255, 133, 133;
+	--base-color-accent-soft: rgba(255, 59, 59, 0.16);
+	--base-color-on-accent: #FFFFFF;
+	--base-color-accent-warm: #F5B83D;
+	--base-color-accent-warm-rgb: 245, 184, 61;
+	--base-color-accent-warm-light: #FFD27A;
+	--base-color-on-accent-warm: #2A1C00;
+	--base-color-pill: #F4F4F5;
+	--base-color-on-pill: #111111;
+	--base-color-danger: #F87171;
+	--base-color-danger-rgb: 248, 113, 113;
+	--base-color-success: #4ADE80;
+	--base-color-success-rgb: 74, 222, 128;
+	--base-color-success-soft: rgba(74, 222, 128, 0.14);
+	--base-color-warning: #FBBF24;
+	--base-color-warning-rgb: 251, 191, 36;
+	--base-color-warning-soft: rgba(251, 191, 36, 0.14);
+	--base-color-skeleton: #1C1C20;
+	--base-color-skeleton-shine: #26262B;
+	--base-color-category-photos: #E4E4E7;
+	--base-color-category-photos-text: #111111;
+	--base-color-category-videos: #FF3B3B;
+	--base-color-category-documents: #22C55E;
+	--base-color-category-other: #3B82F6;
+	--base-shadow-card: none;
+	--base-shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.5);
+	--base-shadow-popup: 0 16px 40px rgba(0, 0, 0, 0.55);
+	--base-shadow-card-hover: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+:root {
+	@include light;
+
+	--font-family-body: "Inter", system-ui, sans-serif;
+	--font-family-code: ui-monospace, "Cascadia Code", Consolas, monospace;
+	--base-gradient-accent: radial-gradient(ellipse at 50% 50%, var(--base-color-accent) 0%, var(--base-color-accent-mid) 50%, var(--base-color-accent-light) 100%);
+	--base-gradient-accent-warm: radial-gradient(ellipse at 50% 50%, var(--base-color-accent-warm) 0%, var(--base-color-accent-warm-light) 100%);
+	--base-shadow-focus-ring: 0 0 0 2px var(--base-color-bg-primary), 0 0 0 4px var(--base-color-accent-light);
+	--border-radius-4px: 4px;
+	--border-radius-8px: 8px;
+	--border-radius-10px: 10px;
+	--border-radius-12px: 12px;
+	--border-radius-16px: 16px;
+	--border-radius-pill: 40px;
+	--border-radius-round: 50%;
+	--title-window-height: 36px;
+	--spacing-extra-small: 4px;
+	--spacing-small: 8px;
+	--spacing-medium: 12px;
+	--spacing-large: 16px;
+	--spacing-extra-large: 24px;
+	--spacing-page: 32px;
+	--ease-out-02s: ease-out 0.2s;
+	--ease-out-strong-02s: cubic-bezier(0.23, 1, 0.32, 1) 0.2s;
+	--ease-in-out-strong-03s: cubic-bezier(0.77, 0, 0.175, 1) 0.3s;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		@include dark;
+	}
+}
+
+:root[data-theme="dark"] {
+	@include dark;
+}

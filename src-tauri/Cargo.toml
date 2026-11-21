@@ -1,0 +1,25 @@
+[package]
+name = "shelly"
+version = "0.0.1"
+description = "Shelly — home server"
+edition = "2021"
+
+[lib]
+name = "shelly_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2.5.0"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
