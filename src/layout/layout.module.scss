@@ -94,9 +94,14 @@
 }
 
 .app {
-	max-width: 1280px;
-	margin: 0 auto;
-	padding: var(--spacing-extra-large) var(--spacing-extra-large) var(--spacing-page);
+	width: 100%;
+	padding: var(--spacing-extra-large) var(--spacing-page) var(--spacing-page);
+
+	main {
+		width: 100%;
+		max-width: 1280px;
+		margin: 0 auto;
+	}
 }
 
 .header {
@@ -136,6 +141,18 @@
 	&--soon {
 		cursor: default;
 		opacity: 0.45;
+	}
+}
+
+@media (max-width: 1120px) {
+	.app {
+		padding-right: var(--spacing-extra-large);
+		padding-left: var(--spacing-extra-large);
+	}
+
+	.navigation__link {
+		padding: var(--spacing-small);
+		font-size: 14px;
 	}
 }
 

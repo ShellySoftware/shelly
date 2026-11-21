@@ -133,7 +133,7 @@ const Search: React.FC = () => {
 			{
 				key: "projects",
 				items: (overview?.projects ?? []).map(project => ({
-					key: project.id, title: pickLocalized(project.name, language), text: pickLocalized(project.description, language), to: null, icon: FolderIcon
+					key: project.id, title: pickLocalized(project.name, language), text: pickLocalized(project.description, language), to: `/projects/${project.id}`, icon: FolderIcon
 				}))
 			},
 			{

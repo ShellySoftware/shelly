@@ -6,6 +6,8 @@ import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
 import { initI18n } from "@/utils/i18n.util";
 import { trackPrimaryPress } from "@/utils/press-state.util";
+import { quietFocusAfterMouseEscape } from "@/utils/quiet-focus.util";
+import { trackTabFocus } from "@/utils/tab-focus.util";
 
 import "@/assets/styles/body.scss";
 import "@/assets/styles/root-base.scss";
@@ -14,6 +16,8 @@ applyStoredTheme();
 followSystemTheme();
 initI18n();
 trackPrimaryPress();
+quietFocusAfterMouseEscape();
+trackTabFocus();
 
 createRoot(document.getElementById("root")!).render(
 	<React.StrictMode>

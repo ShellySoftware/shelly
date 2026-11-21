@@ -48,7 +48,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 						<NavLink
 							key={item.key}
 							to={item.to}
-							end
+							end={item.to === "/"}
 							className={({ isActive }) => clsx(layoutStyles["navigation__link"], { [layoutStyles["navigation__link--active"]]: isActive })}
 						>
 							{t(`navigation.${item.key}`)}
@@ -78,7 +78,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 				<Header.Notifications />
 				<Header.Menu onSignOut={signOut} />
 			</header>
-			<ScaleRouteWidget key={location.pathname}>
+			<ScaleRouteWidget key={location.pathname.split("/")[1]}>
 				<Outlet />
 			</ScaleRouteWidget>
 		</div>
