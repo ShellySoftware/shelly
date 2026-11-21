@@ -1,0 +1,410 @@
+import clsx from "clsx";
+import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { CameraIcon, DangerIcon } from "@/assets/icons/iconly/bold";
+import { CloudIcon, DiskIcon, PlusIcon } from "@/assets/icons/custom";
+import storageStyles from "./storage.module.scss";
+import { Disk as DiskData, Storage as StorageData, DiskHealth, PoolState, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
+import {
+	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget
+} from "@/widget";
+import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
+
+const POOL_TONES: Record<PoolState, "success" | "warning"> = { online: "success", degraded: "warning", faulted: "warning" }
+const HEALTH_TONES: Record<DiskHealth, "success" | "warning"> = { healthy: "success", warning: "warning", failing: "warning" }
+
+const Banner: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
+	const { t } = useTranslation();
+
+	return (
+		<div className={storageStyles.banner}>
+			<span
+				aria-hidden
+				className={storageStyles.banner__icon}
+			>
+				<DangerIcon size={20} />
+			</span>
+			<span className={storageStyles.banner__body}>
+				<StyledTextWidget
+					size="s14"
+					weight="w600"
+				>
+					{t("storage.banner.title")}
+				</StyledTextWidget>
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={storageStyles.banner__text}
+				>
+					{t("storage.banner.text")}
+				</StyledTextWidget>
+			</span>
+			<ButtonWidget
+				variant="primary"
+				size="small"
+				borderRadius="12px"
+				icon={PlusIcon}
+				text={t("storage.banner.add")}
+				onClick={onAdd}
+			/>
+		</div>
+	);
+}
+
+Banner.displayName = "Storage.Banner";
+
+const Fact: React.FC<{ label: string; value: string; isWarning?: boolean }> = ({ label, value, isWarning = false }) => (
+	<div className={storageStyles.fact}>
+		<StyledTextWidget
+			size="s12"
+			weight="w400"
+			className={storageStyles.fact__label}
+		>
+			{label}
+		</StyledTextWidget>
+		<StyledTextWidget
+			size="s16"
+			weight="w600"
+			className={clsx({ [storageStyles["fact__value--warning"]]: isWarning })}
+		>
+			{value}
+		</StyledTextWidget>
+	</div>
+);
+
+Fact.displayName = "Storage.Fact";
+
+const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, action }) => {
+	const { t, i18n } = useTranslation();
+	const hours = new Intl.NumberFormat(i18n.language).format(disk.powerOnHours);
+
+	return (
+		<div className={storageStyles.disk}>
+			<span
+				aria-hidden
+				className={storageStyles.disk__icon}
+			>
+				<DiskIcon size={22} />
+			</span>
+			<span className={storageStyles.disk__body}>
+				<span className={storageStyles.disk__title}>
+					<StyledTextWidget
+						size="s14"
+						weight="w600"
+					>
+						{disk.model}
+					</StyledTextWidget>
+					<TagWidget tone={HEALTH_TONES[disk.health]}>{t(`storage.disk.health.${disk.health}`)}</TagWidget>
+				</span>
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={storageStyles.disk__text}
+				>
+					{t("storage.disk.info", { device: disk.device, serial: disk.serial, size: formatBytes(disk.sizeBytes, i18n.language) })}
+				</StyledTextWidget>
+				<span className={storageStyles.smart}>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+					>
+						{t("storage.disk.temperature")} <b>{disk.temperatureCelsius} °C</b>
+					</StyledTextWidget>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+					>
+						{t("storage.disk.hours")} <b>{t("storage.disk.hours-value", { hours })}</b>
+					</StyledTextWidget>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+					>
+						{t("storage.disk.reallocated")} <b>{disk.reallocatedSectors}</b>
+					</StyledTextWidget>
+				</span>
+			</span>
+			{action}
+		</div>
+	);
+}
+
+Disk.displayName = "Storage.Disk";
+
+const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void }> = ({ data, onDetails }) => {
+	const { t, i18n } = useTranslation();
+	const { pool, disks } = data;
+	const language = i18n.language;
+
+	return (
+		<CardWidget
+			title={t("storage.pool.title", { pool: pool.name })}
+			action={(
+				<TagWidget
+					tone={POOL_TONES[pool.state]}
+					hasDot
+				>
+					{t(`storage.pool.states.${pool.state}`)}
+				</TagWidget>
+			)}
+		>
+			<div className={storageStyles.facts}>
+				<Fact
+					label={t("storage.pool.used")}
+					value={t("storage.pool.used-value", { used: formatBytes(pool.usedBytes, language), total: formatBytes(pool.totalBytes, language) })}
+				/>
+				<Fact
+					label={t("storage.pool.protection")}
+					value={pool.isMirrored ? t("storage.pool.mirror") : t("storage.pool.none", { count: disks.length })}
+					isWarning={!pool.isMirrored}
+				/>
+				<Fact
+					label={t("storage.pool.scrub")}
+					value={formatRelative(pool.lastScrubAt, language)}
+				/>
+			</div>
+			<div className={storageStyles.disks}>
+				{disks.map(disk => (
+					<Disk
+						key={disk.id}
+						disk={disk}
+						action={(
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("storage.disk.details")}
+								onClick={() => onDetails(disk)}
+							/>
+						)}
+					/>
+				))}
+				{!pool.isMirrored && (
+					<div className={clsx(storageStyles.disk, storageStyles["disk--empty"])}>
+						<span
+							aria-hidden
+							className={storageStyles.disk__icon}
+						>
+							<PlusIcon size={20} />
+						</span>
+						<span className={storageStyles.disk__body}>
+							<StyledTextWidget
+								size="s14"
+								weight="w600"
+							>
+								{t("storage.disk.empty-title")}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={storageStyles.disk__text}
+							>
+								{t("storage.disk.empty-text")}
+							</StyledTextWidget>
+						</span>
+					</div>
+				)}
+			</div>
+		</CardWidget>
+	);
+}
+
+Pool.displayName = "Storage.Pool";
+
+const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate: () => void; onRestore: (snapshot: Snapshot) => void }> = ({
+	snapshots, isCreating, onCreate, onRestore
+}) => {
+	const { t, i18n } = useTranslation();
+
+	return (
+		<CardWidget
+			title={t("storage.snapshots.title")}
+			action={(
+				<ButtonWidget
+					variant="primary"
+					size="small"
+					borderRadius="12px"
+					icon={CameraIcon}
+					text={t("storage.snapshots.create")}
+					isLoading={isCreating}
+					onClick={onCreate}
+				/>
+			)}
+		>
+			<ListWidget>
+				{snapshots.map(snapshot => (
+					<ListItemWidget
+						key={snapshot.name}
+						icon={CameraIcon}
+						iconTone={snapshot.kind === "manual" ? "accent" : "dark"}
+						title={snapshot.name}
+						text={[
+							t(`storage.snapshots.kinds.${snapshot.kind}`),
+							snapshot.keepsDays === null ? t("storage.snapshots.forever") : t("storage.snapshots.keeps", { count: snapshot.keepsDays }),
+							formatRelative(snapshot.createdAt, i18n.language)
+						].join(" · ")}
+						side={(
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("storage.snapshots.restore")}
+								onClick={() => onRestore(snapshot)}
+							/>
+						)}
+					/>
+				))}
+			</ListWidget>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={storageStyles.note}
+			>
+				{t("storage.snapshots.note")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Snapshots.displayName = "Storage.Snapshots";
+
+const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDisconnect: (remote: RemoteStorage) => void }> = ({
+	remotes, onConnect, onDisconnect
+}) => {
+	const { t, i18n } = useTranslation();
+	const language = i18n.language;
+
+	return (
+		<CardWidget
+			title={t("storage.remotes.title")}
+			className={storageStyles.remotes}
+			action={(
+				<ButtonWidget
+					variant="secondary"
+					size="small"
+					borderRadius="12px"
+					icon={PlusIcon}
+					text={t("storage.remotes.connect")}
+					onClick={onConnect}
+				/>
+			)}
+		>
+			{remotes.length > 0 ? (
+				<ListWidget>
+					{remotes.map(remote => (
+						<ListItemWidget
+							key={remote.id}
+							icon={CloudIcon}
+							iconTone="dark"
+							title={remote.name}
+							text={[
+								t("storage.remotes.info", { bucket: remote.bucket }),
+								formatBytes(remote.usedBytes, language),
+								t("storage.remotes.objects", { count: remote.objects, formatted: new Intl.NumberFormat(language).format(remote.objects) }),
+								remote.projects.length > 0
+									? t("storage.remotes.used-by", { projects: remote.projects.map(project => pickLocalized(project, language)).join(", ") })
+									: t("storage.remotes.unused")
+							].join(" · ")}
+							side={(
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("storage.remotes.disconnect")}
+									onClick={() => onDisconnect(remote)}
+								/>
+							)}
+						/>
+					))}
+				</ListWidget>
+			) : (
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={storageStyles.popup__text}
+				>
+					{t("storage.remotes.empty")}
+				</StyledTextWidget>
+			)}
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={storageStyles.note}
+			>
+				{t("storage.remotes.note")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Remotes.displayName = "Storage.Remotes";
+
+const Skeleton: React.FC = () => (
+	<div className={storageStyles.storage__grid}>
+		<SkeletonWidget height={360} />
+		<SkeletonWidget height={360} />
+		<div className={storageStyles.remotes}>
+			<SkeletonWidget height={180} />
+		</div>
+	</div>
+);
+
+Skeleton.displayName = "Storage.Skeleton";
+
+const RemoteForm: React.FC<{
+	id: string;
+	form: RemoteStorageForm;
+	error: string | null;
+	onChange: (form: RemoteStorageForm) => void;
+	onSubmit: () => void;
+}> = ({ id, form, error, onChange, onSubmit }) => {
+	const { t } = useTranslation();
+	const nameRef = useRef<HTMLInputElement>(null);
+	const field = (name: keyof RemoteStorageForm, label: string, type = "text") => (
+		<InputFloatingWidget
+			ref={name === "name" ? nameRef : undefined}
+			type={type}
+			name={name}
+			placeholder={t(`storage.remotes.form.${label}`)}
+			value={form[name]}
+			onChange={event => onChange({ ...form, [name]: event.target.value })}
+		/>
+	);
+
+	useEffect(() => {
+		nameRef.current?.focus();
+	}, []);
+
+	return (
+		<form
+			id={id}
+			className={storageStyles.form}
+			onSubmit={event => {
+				event.preventDefault();
+				onSubmit();
+			}}
+		>
+			<div className={storageStyles.form__field}>
+				{field("name", "name")}
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={storageStyles.form__hint}
+				>
+					{t("storage.remotes.form.hint", { name: form.name.trim().toLowerCase().replace(/\s+/g, "-") || "archive" })}
+				</StyledTextWidget>
+			</div>
+			{field("account", "account")}
+			{field("bucket", "bucket")}
+			{field("accessKeyId", "access-key")}
+			{field("secretAccessKey", "secret-key", "password")}
+			<RevealWidget isOpen={!!error}>
+				<NoticeWidget>{error}</NoticeWidget>
+			</RevealWidget>
+		</form>
+	);
+}
+
+RemoteForm.displayName = "Storage.RemoteForm";
+
+export const Storage = { Banner, Fact, Disk, Pool, Snapshots, Remotes, Skeleton, RemoteForm }
