@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { TimeCircleIcon } from "@/assets/icons/iconly/bold";
 import tasksStyles from "./tasks.module.scss";
 import { Task, TaskRun } from "@/interfaces/tasks.interface";
-import { ButtonWidget, CardWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import {
+	ButtonWidget, CardWidget, SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget
+} from "@/widget";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 
 const formatDuration = (milliseconds: number, language: string): string => {
@@ -187,14 +189,34 @@ const Runs: React.FC<{ runs: TaskRun[] }> = ({ runs }) => {
 Runs.displayName = "Tasks.Runs";
 
 const Skeleton: React.FC = () => (
-	<CardWidget>
-		<div className={tasksStyles.tasks}>
-			<SkeletonWidget height={74} />
-			<SkeletonWidget height={74} />
-			<SkeletonWidget height={74} />
-			<SkeletonWidget height={74} />
+	<>
+		<div className={tasksStyles.summary}>
+			{[0, 1, 2].map(index => (
+				<div
+					key={index}
+					className={tasksStyles.summary__item}
+				>
+					<SkeletonWidget
+						width={110}
+						height={10}
+					/>
+					<SkeletonWidget
+						width={36}
+						height={28}
+					/>
+				</div>
+			))}
 		</div>
-	</CardWidget>
+		<CardWidget>
+			<SkeletonHeadingWidget action={300} />
+			<SkeletonRowsWidget
+				rows={5}
+				icon={48}
+				side={150}
+				isBordered
+			/>
+		</CardWidget>
+	</>
 );
 
 Skeleton.displayName = "Tasks.Skeleton";

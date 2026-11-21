@@ -1,9 +1,10 @@
 import { mocked } from "@/api/mock.api";
-import { ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, SettingValues } from "@/interfaces/projects.interface";
-import { deployMock, domainMock, projectsMock } from "@/mock/projects.mock";
+import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, SettingValues } from "@/interfaces/projects.interface";
+import { deployMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
 
 export const projectsApi = {
 	list: (): Promise<Projects> => mocked(() => projectsMock()),
+	get: (id: string): Promise<Project> => mocked(() => projectMock(id)),
 	save: (_id: string, values: SettingValues): Promise<SettingValues> => mocked(() => values, 700),
 	setRunning: (_id: string, isRunning: boolean): Promise<boolean> => mocked(() => isRunning, 900),
 	restart: (_id: string): Promise<number> => mocked(() => Date.now(), 1200),

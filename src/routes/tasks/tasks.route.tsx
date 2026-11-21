@@ -1,11 +1,13 @@
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import tasksStyles from "./tasks.module.scss";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { useRevealOnce } from "@/hooks/reveal.use";
 import { tasksApi } from "@/api/tasks.api";
 import { Task } from "@/interfaces/tasks.interface";
 import { Tasks } from "@/routes/tasks/tasks.parts";
-import { ButtonWidget, CardWidget, NoticeWidget, PopupWidget, SegmentedControlWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CardWidget, NoticeWidget, PopupWidget, SegmentedControlWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
 
 type Filter = "all" | "core" | "projects" | "failed";
@@ -14,7 +16,7 @@ const FILTERS: Filter[] = ["all", "core", "projects", "failed"];
 
 export const TasksRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
-	const [tasks, setTasks] = useState<Task[] | null>(null);
+	const [tasks, setTasks] = useCachedState<Task[]>("tasks");
 	const [filter, setFilter] = useState<Filter>("all");
 	const [running, setRunning] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
@@ -22,6 +24,7 @@ export const TasksRoute: React.FC = () => {
 		setTasks(await tasksApi.list());
 	}, []);
 	const { status } = useRealtimeNode("tasks", load);
+	const isRevealed = useRevealOnce("section", "tasks", !!tasks);
 	const update = (id: string, change: (task: Task) => Task) => setTasks(current => current && current.map(task => (task.id === id ? change(task) : task)));
 	const shown = (tasks ?? []).filter(task => (
 		filter === "all" || (filter === "core" && task.owner.kind === "core") || (filter === "projects" && task.owner.kind === "project")
@@ -71,49 +74,53 @@ export const TasksRoute: React.FC = () => {
 					{t("tasks.failed")}
 				</NoticeWidget>
 			)}
-			{!tasks && status !== "error" && <Tasks.Skeleton />}
-			{tasks && (
-				<>
-					<Tasks.Summary tasks={tasks} />
-					<CardWidget
-						title={t("tasks.list")}
-						action={(
-							<SegmentedControlWidget
-								label={t("tasks.filter")}
-								size="small"
-								options={FILTERS.map(value => ({ value, label: t(`tasks.filters.${value}`) }))}
-								value={filter}
-								onChange={setFilter}
-							/>
-						)}
-					>
-						{shown.length > 0 ? (
-							<Tasks.List
-								tasks={shown}
-								running={running}
-								onOpen={task => setOpened(task.id)}
-								onRun={task => void run(task).catch(() => undefined)}
-								onEnable={(task, isEnabled) => void setEnabled(task, isEnabled)}
-							/>
-						) : (
-							<StyledTextWidget
-								size="s14"
-								weight="w400"
-								className={tasksStyles.empty}
-							>
-								{t("tasks.empty")}
-							</StyledTextWidget>
-						)}
-						<StyledTextWidget
-							size="s12"
-							weight="w400"
-							className={tasksStyles.note}
+			<SkeletonRevealWidget
+				ready={isRevealed && !!tasks}
+				skeleton={status === "error" ? null : <Tasks.Skeleton />}
+			>
+				{tasks && (
+					<>
+						<Tasks.Summary tasks={tasks} />
+						<CardWidget
+							title={t("tasks.list")}
+							action={(
+								<SegmentedControlWidget
+									label={t("tasks.filter")}
+									size="small"
+									options={FILTERS.map(value => ({ value, label: t(`tasks.filters.${value}`) }))}
+									value={filter}
+									onChange={setFilter}
+								/>
+							)}
 						>
-							{t("tasks.note")}
-						</StyledTextWidget>
-					</CardWidget>
-				</>
-			)}
+							{shown.length > 0 ? (
+								<Tasks.List
+									tasks={shown}
+									running={running}
+									onOpen={task => setOpened(task.id)}
+									onRun={task => void run(task).catch(() => undefined)}
+									onEnable={(task, isEnabled) => void setEnabled(task, isEnabled)}
+								/>
+							) : (
+								<StyledTextWidget
+									size="s14"
+									weight="w400"
+									className={tasksStyles.empty}
+								>
+									{t("tasks.empty")}
+								</StyledTextWidget>
+							)}
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={tasksStyles.note}
+							>
+								{t("tasks.note")}
+							</StyledTextWidget>
+						</CardWidget>
+					</>
+				)}
+			</SkeletonRevealWidget>
 			<PopupWidget
 				isOpen={!!openedTask}
 				title={openedTask ? pickLocalized(openedTask.name, i18n.language) : ""}

@@ -20,7 +20,7 @@ const text = (en: string, ru: string): Localized => ({ en, ru });
 
 export const tasksMock = (now = Date.now()): Task[] => [
 	{
-		id: "core:snapshot-hourly", name: text("Hourly snapshot", "Снимок каждый час"), owner: { kind: "core" },
+		id: "core:snapshot-hourly", name: text("Hourly restore point", "Точка восстановления каждый час"), owner: { kind: "core" },
 		schedule: text("every hour", "каждый час"), scheduleSource: "1h", isEnabled: true, nextRunAt: now + 36 * MINUTE,
 		runs: runs(now, HOUR, 900, ["snapshot tank@auto created", "snapshot tank@auto created", "snapshot tank@auto created", "snapshot tank@auto created"])
 	},

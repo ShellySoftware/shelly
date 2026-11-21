@@ -44,7 +44,7 @@
 
 .entry {
 	display: grid;
-	grid-template-columns: 44px 28px minmax(0, 1fr) auto;
+	grid-template-columns: 68px 28px minmax(0, 1fr) auto;
 	gap: var(--spacing-medium);
 	align-items: center;
 	padding: var(--spacing-small);
@@ -60,6 +60,7 @@
 	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	font-size: 12px;
 	color: var(--base-color-text-secondary);
+	white-space: nowrap;
 }
 
 .entry__icon {
@@ -76,7 +77,8 @@
 		background-color: var(--base-color-success-soft);
 	}
 
-	&--error {
+	&--error,
+	&--failed {
 		color: var(--base-color-warning);
 		background-color: var(--base-color-warning-soft);
 	}

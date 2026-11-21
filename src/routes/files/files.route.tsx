@@ -3,12 +3,15 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { PlusIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { useRevealOnce } from "@/hooks/reveal.use";
 import { filesApi } from "@/api/files.api";
 import { FileEntry, FileShare, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import { Files } from "@/routes/files/files.parts";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, StyledTextWidget
+	ButtonWidget, CardWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
+	StyledTextWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 
@@ -19,9 +22,7 @@ const SHARE_DAYS = ["1", "7", "30"];
 export const FilesRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const [params, setParams] = useSearchParams();
-	const [volumes, setVolumes] = useState<FileVolume[] | null>(null);
-	const [entries, setEntries] = useState<FileEntry[] | null>(null);
-	const [trash, setTrash] = useState<TrashEntry[] | null>(null);
+	const [volumes, setVolumes] = useCachedState<FileVolume[]>("files");
 	const [reloads, setReloads] = useState(0);
 	const [selected, setSelected] = useState<string | null>(null);
 	const [query, setQuery] = useState("");
@@ -46,9 +47,12 @@ export const FilesRoute: React.FC = () => {
 		setVolumes(await filesApi.volumes());
 	}, []);
 	const { status } = useRealtimeNode("files", load);
+	const isRevealed = useRevealOnce("section", "files", !!volumes);
 	const volume = params.get("volume") ?? volumes?.[0]?.name ?? "";
 	const path = params.get("path") ?? "";
 	const isTrash = params.get("view") === "trash";
+	const [entries, setEntries] = useCachedState<FileEntry[]>(`files:${volume}:${path}`);
+	const [trash, setTrash] = useCachedState<TrashEntry[]>(`files-trash:${volume}`);
 
 	useEffect(() => {
 		if (!volume) return;
@@ -71,8 +75,6 @@ export const FilesRoute: React.FC = () => {
 	}, [naming]);
 
 	const open = (next: { volume?: string; path?: string; isTrash?: boolean }) => {
-		setEntries(null);
-		setTrash(null);
 		setParams({
 			volume: next.volume ?? volume,
 			...(next.path ? { path: next.path } : {}),
@@ -203,148 +205,154 @@ export const FilesRoute: React.FC = () => {
 					{t("files.failed")}
 				</NoticeWidget>
 			)}
-			{!volumes && status !== "error" && <Files.Skeleton />}
-			{volumes && (
-				<div className={filesStyles.files__grid}>
-					<Files.Places
-						volumes={volumes}
-						volume={volume}
-						isTrash={isTrash}
-						onOpen={(opened, trashOpened) => open({ volume: opened, isTrash: trashOpened })}
-					/>
-					<CardWidget className={isTrash ? filesStyles.files__wide : undefined}>
-						{isTrash ? (
-							<div className={filesStyles.toolbar}>
+			<SkeletonRevealWidget
+				ready={isRevealed && !!volumes}
+				skeleton={status === "error" ? null : <Files.Skeleton />}
+			>
+				{volumes && (
+					<div className={filesStyles.files__grid}>
+						<Files.Places
+							volumes={volumes}
+							volume={volume}
+							isTrash={isTrash}
+							onOpen={(opened, trashOpened) => open({ volume: opened, isTrash: trashOpened })}
+						/>
+						<CardWidget className={isTrash ? filesStyles.files__wide : undefined}>
+							{isTrash ? (
+								<div className={filesStyles.toolbar}>
+									<StyledTextWidget
+										as="h2"
+										size="s16"
+										weight="w600"
+										className={filesStyles.toolbar__title}
+									>
+										{t("files.trash.heading", { volume })}
+									</StyledTextWidget>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("files.trash.empty")}
+										isDisabled={!trash || trash.length === 0}
+										onClick={() => setIsConfirmingEmpty(true)}
+									/>
+								</div>
+							) : (
+								<div className={filesStyles.toolbar}>
+									<Files.Breadcrumbs
+										volume={volume}
+										path={path}
+										onOpen={opened => open({ path: opened })}
+									/>
+									<InputSearchWidget
+										borderRadius="12px"
+										size="small"
+										value={query}
+										placeholder={t("files.search")}
+										clearLabel={t("files.search-clear")}
+										className={filesStyles.toolbar__search}
+										onChange={setQuery}
+									/>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										icon={PlusIcon}
+										text={t("files.new-folder")}
+										onClick={() => {
+											setNameError(null);
+											setName("");
+											setNaming({ mode: "folder" });
+										}}
+									/>
+									<ButtonWidget
+										variant="primary"
+										size="small"
+										borderRadius="12px"
+										text={t("files.upload")}
+										isLoading={isUploading}
+										onClick={() => uploadRef.current?.click()}
+									/>
+									<input
+										ref={uploadRef}
+										hidden
+										multiple
+										type="file"
+										onChange={event => {
+											void upload(event.target.files);
+											event.target.value = "";
+										}}
+									/>
+								</div>
+							)}
+							<RevealWidget isOpen={!!error}>
+								<div className={filesStyles.error}>
+									<NoticeWidget>{error}</NoticeWidget>
+								</div>
+							</RevealWidget>
+							{(isTrash ? !trash : !entries) && !error && <Files.Rows />}
+							{isTrash && trash && (trash.length > 0 ? (
+								<Files.Trash
+									items={trash}
+									busy={restoring}
+									onRestore={item => void restore(item)}
+								/>
+							) : (
 								<StyledTextWidget
-									as="h2"
-									size="s16"
-									weight="w600"
-									className={filesStyles.toolbar__title}
+									size="s14"
+									weight="w400"
+									className={filesStyles.empty}
 								>
-									{t("files.trash.heading", { volume })}
+									{t("files.trash.none")}
 								</StyledTextWidget>
-								<ButtonWidget
-									variant="secondary"
-									size="small"
-									borderRadius="12px"
-									text={t("files.trash.empty")}
-									isDisabled={!trash || trash.length === 0}
-									onClick={() => setIsConfirmingEmpty(true)}
+							))}
+							{!isTrash && entries && (shown.length > 0 ? (
+								<Files.List
+									entries={shown}
+									selected={selected}
+									onSelect={setSelected}
+									onOpen={entry => open({ path: entry.path })}
+									onShare={startShare}
+									onRename={startRename}
+									onRemove={entry => void remove(entry)}
 								/>
-							</div>
-						) : (
-							<div className={filesStyles.toolbar}>
-								<Files.Breadcrumbs
-									volume={volume}
-									path={path}
-									onOpen={opened => open({ path: opened })}
-								/>
-								<InputSearchWidget
-									size="small"
-									value={query}
-									placeholder={t("files.search")}
-									clearLabel={t("files.search-clear")}
-									className={filesStyles.toolbar__search}
-									onChange={setQuery}
-								/>
-								<ButtonWidget
-									variant="secondary"
-									size="small"
-									borderRadius="12px"
-									icon={PlusIcon}
-									text={t("files.new-folder")}
-									onClick={() => {
-										setNameError(null);
-										setName("");
-										setNaming({ mode: "folder" });
-									}}
-								/>
-								<ButtonWidget
-									variant="primary"
-									size="small"
-									borderRadius="12px"
-									text={t("files.upload")}
-									isLoading={isUploading}
-									onClick={() => uploadRef.current?.click()}
-								/>
-								<input
-									ref={uploadRef}
-									hidden
-									multiple
-									type="file"
-									onChange={event => {
-										void upload(event.target.files);
-										event.target.value = "";
-									}}
-								/>
-							</div>
-						)}
-						<RevealWidget isOpen={!!error}>
-							<div className={filesStyles.error}>
-								<NoticeWidget>{error}</NoticeWidget>
-							</div>
-						</RevealWidget>
-						{isTrash && trash && (trash.length > 0 ? (
-							<Files.Trash
-								items={trash}
-								busy={restoring}
-								onRestore={item => void restore(item)}
-							/>
-						) : (
-							<StyledTextWidget
-								size="s14"
-								weight="w400"
-								className={filesStyles.empty}
-							>
-								{t("files.trash.none")}
-							</StyledTextWidget>
-						))}
-						{!isTrash && entries && (shown.length > 0 ? (
-							<Files.List
-								entries={shown}
-								selected={selected}
-								onSelect={setSelected}
+							) : (
+								<StyledTextWidget
+									size="s14"
+									weight="w400"
+									className={filesStyles.empty}
+								>
+									{t(needle ? "files.list.not-found" : "files.list.empty")}
+								</StyledTextWidget>
+							))}
+							{isTrash && (
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={filesStyles.note}
+								>
+									{t("files.trash.note")}
+								</StyledTextWidget>
+							)}
+						</CardWidget>
+						{!isTrash && (
+							<Files.Details
+								entry={selectedEntry}
+								folder={{
+									name: path ? path.slice(path.lastIndexOf("/") + 1) : volume,
+									items: entries?.length ?? 0,
+									sizeBytes: (entries ?? []).reduce((sum, entry) => sum + entry.sizeBytes, 0)
+								}}
+								isBusy={isRemoving}
 								onOpen={entry => open({ path: entry.path })}
 								onShare={startShare}
 								onRename={startRename}
 								onRemove={entry => void remove(entry)}
 							/>
-						) : (
-							<StyledTextWidget
-								size="s14"
-								weight="w400"
-								className={filesStyles.empty}
-							>
-								{t(needle ? "files.list.not-found" : "files.list.empty")}
-							</StyledTextWidget>
-						))}
-						{isTrash && (
-							<StyledTextWidget
-								size="s12"
-								weight="w400"
-								className={filesStyles.note}
-							>
-								{t("files.trash.note")}
-							</StyledTextWidget>
 						)}
-					</CardWidget>
-					{!isTrash && (
-						<Files.Details
-							entry={selectedEntry}
-							folder={{
-								name: path ? path.slice(path.lastIndexOf("/") + 1) : volume,
-								items: entries?.length ?? 0,
-								sizeBytes: (entries ?? []).reduce((sum, entry) => sum + entry.sizeBytes, 0)
-							}}
-							isBusy={isRemoving}
-							onOpen={entry => open({ path: entry.path })}
-							onShare={startShare}
-							onRename={startRename}
-							onRemove={entry => void remove(entry)}
-						/>
-					)}
-				</div>
-			)}
+					</div>
+				)}
+			</SkeletonRevealWidget>
 			<PopupWidget
 				isOpen={!!naming}
 				title={t(naming?.mode === "rename" ? "files.rename.title" : "files.folder.title")}

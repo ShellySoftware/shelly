@@ -7,7 +7,7 @@ import { DiskIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
-import { ButtonWidget, CardWidget, DropdownMenuWidget, SkeletonWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, CardWidget, DropdownMenuWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, TooltipWidget } from "@/widget";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 
 const EntryIcon: React.FC<{ kind: "folder" | "file"; name: string; size: number }> = ({ kind, name, size }) => {
@@ -421,14 +421,46 @@ const Trash: React.FC<{ items: TrashEntry[]; busy: number | null; onRestore: (it
 
 Trash.displayName = "Files.Trash";
 
+const Rows: React.FC = () => (
+	<SkeletonRowsWidget
+		rows={6}
+		icon={28}
+		lines={1}
+		side={150}
+		gap={16}
+	/>
+);
+
+Rows.displayName = "Files.Rows";
+
 const Skeleton: React.FC = () => (
 	<div className={filesStyles.files__grid}>
-		<SkeletonWidget height={260} />
-		<SkeletonWidget height={420} />
-		<SkeletonWidget height={220} />
+		<CardWidget>
+			<SkeletonRowsWidget
+				rows={5}
+				icon={28}
+				gap={16}
+			/>
+		</CardWidget>
+		<CardWidget>
+			<SkeletonHeadingWidget
+				width={180}
+				action={300}
+			/>
+			<Rows />
+		</CardWidget>
+		<CardWidget>
+			<SkeletonHeadingWidget width={110} />
+			<SkeletonRowsWidget
+				rows={2}
+				lines={1}
+				side={80}
+				gap={12}
+			/>
+		</CardWidget>
 	</div>
 );
 
 Skeleton.displayName = "Files.Skeleton";
 
-export const Files = { EntryIcon, Places, Breadcrumbs, List, Details, Trash, Skeleton }
+export const Files = { EntryIcon, Places, Breadcrumbs, List, Details, Trash, Rows, Skeleton }

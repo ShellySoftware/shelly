@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import editorStyles from "./editor.module.scss";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
 import { sdkApi } from "@/api/sdk.api";
 import { Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
@@ -11,7 +12,7 @@ import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
-	ButtonWidget, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
+	ButtonWidget, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
@@ -37,6 +38,7 @@ export const EditorRoute: React.FC = () => {
 		setIsMissing(!found);
 	}, [id]);
 	const { status } = useRealtimeNode("projects", load);
+	const isRevealed = useRevealOnce("editor", id, !!project);
 
 	useEffect(() => {
 		void sdkApi.docs().then(setDocs).catch(() => undefined);
@@ -45,10 +47,10 @@ export const EditorRoute: React.FC = () => {
 	const settingKeys = project?.schema.map(field => field.key).join(",") ?? "";
 	const completions = useMemo(() => sdkCompletions(docs, settingKeys ? settingKeys.split(",") : [], i18n.language), [docs, settingKeys, i18n.language]);
 
-	if (!project) {
+	if (!project || !isRevealed) {
 		return (
 			<main className={editorStyles.editor}>
-				{isMissing || status === "error" ? <NoticeWidget tone="warning">{t(isMissing ? "editor.missing" : "projects.failed")}</NoticeWidget> : <SkeletonWidget height={420} />}
+				{isMissing || status === "error" ? <NoticeWidget tone="warning">{t(isMissing ? "editor.missing" : "projects.failed")}</NoticeWidget> : <Editor.Skeleton />}
 			</main>
 		);
 	}
@@ -99,7 +101,7 @@ export const EditorRoute: React.FC = () => {
 	);
 
 	return (
-		<main className={editorStyles.editor}>
+		<main className={clsx(editorStyles.editor, editorStyles["editor--revealed"])}>
 			<header className={editorStyles.bar}>
 				<span
 					aria-hidden

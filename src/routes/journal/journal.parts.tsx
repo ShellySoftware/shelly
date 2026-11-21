@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CategoryIcon, DangerIcon, ShieldDoneIcon, SwapIcon } from "@/assets/icons/iconly/bold";
 import journalStyles from "./journal.module.scss";
 import { JournalEntry, JournalKind } from "@/interfaces/journal.interface";
-import { SkeletonWidget, StyledTextWidget, TagWidget } from "@/widget";
+import { SkeletonRowsWidget, StyledTextWidget, TagWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
 
 const KIND_ICONS = { security: ShieldDoneIcon, action: SwapIcon, error: DangerIcon, system: CategoryIcon } satisfies Record<JournalKind, unknown>;
@@ -26,7 +26,7 @@ const List: React.FC<{ entries: JournalEntry[] }> = ({ entries }) => {
 		<div className={journalStyles.entries}>
 			{entries.map((entry, index) => {
 				const key = dayKey(entry.at);
-				const Icon = KIND_ICONS[entry.kind];
+				const Icon = entry.isFailed ? DangerIcon : KIND_ICONS[entry.kind];
 				return (
 					<React.Fragment key={entry.id}>
 						{(index === 0 || dayKey(entries[index - 1].at) !== key) && (
@@ -42,7 +42,7 @@ const List: React.FC<{ entries: JournalEntry[] }> = ({ entries }) => {
 							<span className={journalStyles.entry__time}>{time.format(entry.at)}</span>
 							<span
 								aria-hidden
-								className={clsx(journalStyles.entry__icon, journalStyles[`entry__icon--${entry.kind}`])}
+								className={clsx(journalStyles.entry__icon, journalStyles[`entry__icon--${entry.isFailed ? "failed" : entry.kind}`])}
 							>
 								<Icon size={16} />
 							</span>
@@ -67,13 +67,12 @@ const List: React.FC<{ entries: JournalEntry[] }> = ({ entries }) => {
 List.displayName = "Journal.List";
 
 const Skeleton: React.FC = () => (
-	<div className={journalStyles.entries}>
-		<SkeletonWidget height={48} />
-		<SkeletonWidget height={48} />
-		<SkeletonWidget height={48} />
-		<SkeletonWidget height={48} />
-		<SkeletonWidget height={48} />
-	</div>
+	<SkeletonRowsWidget
+		rows={8}
+		icon={28}
+		side={84}
+		gap={22}
+	/>
 );
 
 Skeleton.displayName = "Journal.Skeleton";

@@ -1,17 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import devicesStyles from "./devices.module.scss";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { useRevealOnce } from "@/hooks/reveal.use";
 import { devicesApi } from "@/api/devices.api";
 import { BluetoothDevice, Devices as DevicesData, FoundDevice } from "@/interfaces/devices.interface";
 import { Devices } from "@/routes/devices/devices.parts";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
 
 export const DevicesRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
-	const [data, setData] = useState<DevicesData | null>(null);
+	const [data, setData] = useCachedState<DevicesData>("devices");
 	const [found, setFound] = useState<FoundDevice[] | null>(null);
 	const [isScanning, setIsScanning] = useState(false);
 	const [isSwitching, setIsSwitching] = useState(false);
@@ -27,6 +29,7 @@ export const DevicesRoute: React.FC = () => {
 		setData(await devicesApi.get());
 	}, []);
 	const { status } = useRealtimeNode("devices", load);
+	const isRevealed = useRevealOnce("section", "devices", !!data);
 	const isPowered = !!data?.adapter?.isPowered;
 	const entered = name.trim().toLowerCase();
 	const nameProblem = !entered ? null : !/^[a-z][a-z0-9-]*$/.test(entered) ? "invalid" : data?.devices.some(device => device.name === entered) ? "taken" : null;
@@ -118,36 +121,40 @@ export const DevicesRoute: React.FC = () => {
 					{t("devices.failed")}
 				</NoticeWidget>
 			)}
-			{!data && status !== "error" && <Devices.Skeleton />}
-			{data && (
-				<div className={devicesStyles.devices__grid}>
-					<Devices.Paired
-						devices={data.devices}
-						isPowered={isPowered}
-						busy={busy}
-						onConnect={(device, isConnected) => void connect(device, isConnected).catch(() => undefined)}
-						onForget={setForgetting}
-					/>
-					<div className={devicesStyles.devices__side}>
-						<Devices.Adapter
-							adapter={data.adapter}
-							isBusy={isSwitching}
-							onPower={isOn => void setPower(isOn).catch(() => undefined)}
-						/>
-						<Devices.Found
-							found={found}
-							isScanning={isScanning}
+			<SkeletonRevealWidget
+				ready={isRevealed && !!data}
+				skeleton={status === "error" ? null : <Devices.Skeleton />}
+			>
+				{data && (
+					<div className={devicesStyles.devices__grid}>
+						<Devices.Paired
+							devices={data.devices}
 							isPowered={isPowered}
-							onScan={() => void scan().catch(() => undefined)}
-							onPair={device => {
-								setPairError(null);
-								setName("");
-								setPairing(device);
-							}}
+							busy={busy}
+							onConnect={(device, isConnected) => void connect(device, isConnected).catch(() => undefined)}
+							onForget={setForgetting}
 						/>
+						<div className={devicesStyles.devices__side}>
+							<Devices.Adapter
+								adapter={data.adapter}
+								isBusy={isSwitching}
+								onPower={isOn => void setPower(isOn).catch(() => undefined)}
+							/>
+							<Devices.Found
+								found={found}
+								isScanning={isScanning}
+								isPowered={isPowered}
+								onScan={() => void scan().catch(() => undefined)}
+								onPair={device => {
+									setPairError(null);
+									setName("");
+									setPairing(device);
+								}}
+							/>
+						</div>
 					</div>
-				</div>
-			)}
+				)}
+			</SkeletonRevealWidget>
 			<PopupWidget
 				isOpen={!!pairing}
 				title={t("devices.pair.title")}

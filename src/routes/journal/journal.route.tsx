@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import journalStyles from "./journal.module.scss";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { useRevealOnce } from "@/hooks/reveal.use";
 import { journalApi } from "@/api/journal.api";
 import { JournalEntry, JournalKind } from "@/interfaces/journal.interface";
 import { Journal } from "@/routes/journal/journal.parts";
-import { ButtonWidget, CardWidget, InputSearchWidget, NoticeWidget, SegmentedControlWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CardWidget, InputSearchWidget, NoticeWidget, SegmentedControlWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 
 type Filter = "all" | JournalKind;
 
@@ -13,7 +15,7 @@ const FILTERS: Filter[] = ["all", "security", "action", "error", "system"];
 
 export const JournalRoute: React.FC = () => {
 	const { t } = useTranslation();
-	const [entries, setEntries] = useState<JournalEntry[] | null>(null);
+	const [entries, setEntries] = useCachedState<JournalEntry[]>("journal");
 	const [hasMore, setHasMore] = useState(false);
 	const [filter, setFilter] = useState<Filter>("all");
 	const [query, setQuery] = useState("");
@@ -29,6 +31,7 @@ export const JournalRoute: React.FC = () => {
 	const load = useCallback(() => fetchPage("all", ""), [fetchPage]);
 	const { status } = useRealtimeNode("journal", load);
 	const isReady = status === "ready";
+	const isRevealed = useRevealOnce("section", "journal", !!entries);
 
 	useEffect(() => {
 		if (!isReady) return;
@@ -81,6 +84,7 @@ export const JournalRoute: React.FC = () => {
 							onChange={setFilter}
 						/>
 						<InputSearchWidget
+							borderRadius="12px"
 							size="small"
 							value={query}
 							placeholder={t("journal.search")}
@@ -89,29 +93,33 @@ export const JournalRoute: React.FC = () => {
 							onChange={setQuery}
 						/>
 					</div>
-					{!entries && <Journal.Skeleton />}
-					{entries && entries.length > 0 && <Journal.List entries={entries} />}
-					{entries && entries.length === 0 && (
-						<StyledTextWidget
-							size="s14"
-							weight="w400"
-							className={journalStyles.empty}
-						>
-							{t("journal.empty")}
-						</StyledTextWidget>
-					)}
-					{entries && hasMore && (
-						<div className={journalStyles.more}>
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("journal.more")}
-								isLoading={isLoadingMore}
-								onClick={() => void loadMore().catch(() => undefined)}
-							/>
-						</div>
-					)}
+					<SkeletonRevealWidget
+						ready={isRevealed && !!entries}
+						skeleton={<Journal.Skeleton />}
+					>
+						{entries && entries.length > 0 && <Journal.List entries={entries} />}
+						{entries && entries.length === 0 && (
+							<StyledTextWidget
+								size="s14"
+								weight="w400"
+								className={journalStyles.empty}
+							>
+								{t("journal.empty")}
+							</StyledTextWidget>
+						)}
+						{entries && hasMore && (
+							<div className={journalStyles.more}>
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("journal.more")}
+									isLoading={isLoadingMore}
+									onClick={() => void loadMore().catch(() => undefined)}
+								/>
+							</div>
+						)}
+					</SkeletonRevealWidget>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"

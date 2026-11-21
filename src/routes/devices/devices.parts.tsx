@@ -5,7 +5,7 @@ import { VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { BluetoothIcon } from "@/assets/icons/custom";
 import devicesStyles from "./devices.module.scss";
 import { BluetoothAdapter, BluetoothDevice, DeviceKind, DeviceState, FoundDevice } from "@/interfaces/devices.interface";
-import { ButtonWidget, CardWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, CardWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 
 const STATE_TONES: Record<DeviceState, "success" | "warning" | "neutral"> = { connected: "success", nearby: "warning", away: "neutral" }
@@ -260,8 +260,39 @@ Found.displayName = "Devices.Found";
 
 const Skeleton: React.FC = () => (
 	<div className={devicesStyles.devices__grid}>
-		<SkeletonWidget height={360} />
-		<SkeletonWidget height={220} />
+		<CardWidget>
+			<SkeletonHeadingWidget width={220} />
+			<SkeletonRowsWidget
+				rows={3}
+				icon={48}
+				side={190}
+				isBordered
+			/>
+		</CardWidget>
+		<div className={devicesStyles.devices__side}>
+			<CardWidget>
+				<SkeletonHeadingWidget
+					width={90}
+					action={44}
+				/>
+				<SkeletonRowsWidget
+					rows={4}
+					lines={1}
+					side={110}
+					gap={12}
+				/>
+			</CardWidget>
+			<CardWidget>
+				<SkeletonHeadingWidget
+					width={70}
+					action={84}
+				/>
+				<SkeletonRowsWidget
+					rows={1}
+					lines={2}
+				/>
+			</CardWidget>
+		</div>
 	</div>
 );
 

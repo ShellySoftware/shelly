@@ -9,6 +9,20 @@
 	padding: var(--spacing-medium) var(--spacing-large) var(--spacing-large);
 }
 
+.editor--revealed {
+	animation: editor-reveal 0.25s ease-out;
+}
+
+@keyframes editor-reveal {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
 .bar {
 	display: flex;
 	gap: var(--spacing-medium);
@@ -237,6 +251,11 @@
 	&--error {
 		color: var(--base-color-danger);
 	}
+}
+
+.terminal__hint {
+	color: var(--base-color-text-secondary);
+	white-space: normal;
 }
 
 .terminal__prompt {

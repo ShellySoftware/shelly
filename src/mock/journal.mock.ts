@@ -16,7 +16,7 @@ const ROWS: [number, JournalKind, Localized, string, string, string | null][] = 
 	[0.2, "security", OWNER, "Signed in from a new device", "Вход с нового устройства", "Shelly · Linux · 192.168.1.24"],
 	[0.4, "action", OWNER, "Deployed version 0.3.1 of Home storage", "Выложена версия 0.3.1 проекта «Домашнее хранение»", "src/main.ts"],
 	[1.1, "error", FILES, "The Cloud copy task failed", "Задача «Копия в облако» упала", "r2 archive: 403 Forbidden"],
-	[1.3, "system", CORE, "Hourly snapshot created", "Создан снимок за час", "tank@auto"],
+	[1.3, "system", CORE, "Hourly restore point created", "Создана точка восстановления за час", "tank@auto"],
 	[2.6, "action", OWNER, "Paired the Bluetooth device speaker", "Сопряжено Bluetooth-устройство speaker", "JBL Flip 6"],
 	[3.9, "security", OWNER, "Wrong code on sign-in", "Неверный код при входе", "Firefox · Windows · 192.168.1.31"],
 	[4.0, "security", OWNER, "Signed in", "Вход выполнен", "Firefox · Windows · 192.168.1.31"],
@@ -30,7 +30,7 @@ const ROWS: [number, JournalKind, Localized, string, string, string | null][] = 
 	[33.7, "error", CORE, "Disk temperature above normal", "Температура диска выше нормы", "sda: 51 °C"],
 	[34.2, "system", CORE, "Disk temperature back to normal", "Температура диска вернулась в норму", "sda: 38 °C"],
 	[41.0, "action", OWNER, "Connected the domain files.example.com", "Подключён домен files.example.com", "Home storage"],
-	[48.5, "system", CORE, "Old snapshots removed", "Удалены старые снимки", "9 snapshots"],
+	[48.5, "system", CORE, "Old restore points removed", "Удалены старые точки восстановления", "9 snapshots"],
 	[52.0, "security", OWNER, "Recovery code used", "Использован резервный код", "9 codes left"],
 	[60.3, "action", OWNER, "Started the project Phone photos", "Запущен проект «Фото с телефона»", null],
 	[71.0, "system", CORE, "Pool check finished without errors", "Проверка пула завершена без ошибок", "2.58 TB"],
@@ -42,7 +42,7 @@ const ROWS: [number, JournalKind, Localized, string, string, string | null][] = 
 ];
 
 const ENTRIES: JournalEntry[] = ROWS.map(([hoursAgo, kind, source, en, ru, details], index) => ({
-	id: ROWS.length - index, at: START - hoursAgo * HOUR, kind, text: { en, ru }, source, details
+	id: ROWS.length - index, at: START - hoursAgo * HOUR, kind, text: { en, ru }, source, details, isFailed: kind === "security" && en.startsWith("Wrong")
 }));
 
 export const journalMock = (kind: JournalKind | null, query: string, before: number | null): JournalPage => {

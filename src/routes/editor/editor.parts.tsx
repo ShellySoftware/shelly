@@ -13,7 +13,7 @@ import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/project
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { TerminalLine } from "@/interfaces/terminal.interface";
 import {
-	ButtonWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SegmentedControlWidget,
+	ButtonWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -296,7 +296,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project
 			className={editorStyles.logs__lines}
 			onClick={() => !window.getSelection()?.toString() && inputRef.current?.focus()}
 		>
-			{lines.length === 0 && <span className={editorStyles.log__time}>{t("editor.terminal.hint")}</span>}
+			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t("editor.terminal.hint")}</span>}
 			{lines.map((line, index) => (
 				<span
 					key={index}
@@ -372,6 +372,7 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 	return (
 		<>
 			<InputSearchWidget
+				borderRadius="12px"
 				value={query}
 				placeholder={t("editor.docs.search")}
 				clearLabel={t("editor.docs.clear")}
@@ -689,4 +690,61 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 
 Ai.displayName = "Editor.Ai";
 
-export const Editor = { Files, Terminal, Logs, Docs, Ai }
+const Skeleton: React.FC = () => (
+	<>
+		<div className={editorStyles.bar}>
+			<SkeletonWidget
+				width={32}
+				height={32}
+				rounded="12px"
+			/>
+			<SkeletonWidget
+				width={200}
+				height={18}
+			/>
+			<span className={editorStyles.bar__actions}>
+				<SkeletonWidget
+					width={200}
+					height={32}
+					rounded="12px"
+				/>
+			</span>
+		</div>
+		<div className={editorStyles.body}>
+			<div className={editorStyles.files}>
+				<SkeletonRowsWidget
+					rows={6}
+					icon={14}
+					lines={1}
+					gap={18}
+				/>
+			</div>
+			<div className={editorStyles.center}>
+				<div className={editorStyles.center__editor}>
+					<SkeletonWidget rounded="12px" />
+				</div>
+				<div className={editorStyles.logs}>
+					<SkeletonRowsWidget
+						rows={4}
+						lines={1}
+						gap={14}
+					/>
+				</div>
+			</div>
+			<div className={editorStyles.side}>
+				<SkeletonWidget
+					height={46}
+					rounded="12px"
+				/>
+				<SkeletonRowsWidget
+					rows={6}
+					gap={22}
+				/>
+			</div>
+		</div>
+	</>
+);
+
+Skeleton.displayName = "Editor.Skeleton";
+
+export const Editor = { Files, Terminal, Logs, Docs, Ai, Skeleton }

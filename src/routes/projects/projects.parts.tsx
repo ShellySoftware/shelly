@@ -8,8 +8,8 @@ import projectsStyles from "./projects.module.scss";
 import { ProjectIcon } from "@/interfaces/overview.interface";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, ProjectTab, SettingField, SettingValue } from "@/interfaces/projects.interface";
 import {
-	ButtonWidget, CardWidget, InputSimpleWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonWidget, StyledTextWidget,
-	TagWidget, ToggleSwitchWidget, TooltipWidget
+	ButtonWidget, CardWidget, InputSimpleWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget,
+	StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget
 } from "@/widget";
 import { formatDays, formatRelative, pickLocalized } from "@/utils/format.util";
 import { PROTECTED_FILES, fileRows, projectInterface } from "@/utils/project-code.util";
@@ -244,6 +244,7 @@ Empty.displayName = "Projects.Empty";
 const Interface: React.FC<{ project: Project }> = ({ project }) => {
 	const { t, i18n } = useTranslation();
 	const [reloads, setReloads] = useState(0);
+	const [loaded, setLoaded] = useState(-1);
 	const page = projectInterface(project);
 
 	return (
@@ -262,13 +263,22 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 			)}
 		>
 			{project.isRunning && page ? (
-				<iframe
-					key={reloads}
-					title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
-					sandbox="allow-scripts allow-forms"
-					srcDoc={page}
-					className={projectsStyles.frame}
-				/>
+				<div className={projectsStyles.frame}>
+					{loaded !== reloads && (
+						<SkeletonWidget
+							rounded="12px"
+							className={projectsStyles.frame__skeleton}
+						/>
+					)}
+					<iframe
+						key={reloads}
+						title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
+						sandbox="allow-scripts allow-forms"
+						srcDoc={page}
+						className={clsx(projectsStyles.frame__page, { [projectsStyles["frame__page--loaded"]]: loaded === reloads })}
+						onLoad={() => setLoaded(reloads)}
+					/>
+				</div>
 			) : <Empty>{t("projects.interface.stopped")}</Empty>}
 			<Note>{t("projects.interface.note")}</Note>
 		</CardWidget>
@@ -687,14 +697,69 @@ const Schema: React.FC<{ source: string }> = ({ source }) => {
 
 Schema.displayName = "Projects.Schema";
 
-const Skeleton: React.FC = () => (
-	<div className={projectsStyles.projects__grid}>
-		<SkeletonWidget height={260} />
-		<SkeletonWidget height={420} />
-		<SkeletonWidget height={260} />
+const TabsSkeleton: React.FC = () => (
+	<div className={projectsStyles.projects__tabs}>
+		<SkeletonWidget
+			width={640}
+			height={46}
+			rounded="12px"
+		/>
 	</div>
+);
+
+TabsSkeleton.displayName = "Projects.TabsSkeleton";
+
+const DetailSkeleton: React.FC = () => (
+	<>
+		<CardWidget>
+			<SkeletonHeadingWidget action={84} />
+			<SkeletonRowsWidget
+				rows={5}
+				side={260}
+				gap={28}
+			/>
+		</CardWidget>
+		<div className={projectsStyles.projects__side}>
+			<CardWidget>
+				<SkeletonHeadingWidget width={80} />
+				<SkeletonRowsWidget
+					rows={1}
+					icon={44}
+				/>
+				<SkeletonRowsWidget
+					rows={4}
+					lines={1}
+					side={70}
+					gap={12}
+				/>
+				<SkeletonWidget
+					height={46}
+					rounded="12px"
+				/>
+			</CardWidget>
+		</div>
+	</>
+);
+
+DetailSkeleton.displayName = "Projects.DetailSkeleton";
+
+const Skeleton: React.FC = () => (
+	<>
+		<TabsSkeleton />
+		<div className={projectsStyles.projects__grid}>
+			<CardWidget>
+				<SkeletonRowsWidget
+					rows={4}
+					icon={28}
+					lines={1}
+					gap={16}
+				/>
+			</CardWidget>
+			<DetailSkeleton />
+		</div>
+	</>
 );
 
 Skeleton.displayName = "Projects.Skeleton";
 
-export const Projects = { Logo, List, Field, Row, Note, Empty, Interface, Code, Api, Domains, Logs, Permissions, Status, Schema, Skeleton }
+export const Projects = { Logo, List, Field, Row, Note, Empty, Interface, Code, Api, Domains, Logs, Permissions, Status, Schema, TabsSkeleton, DetailSkeleton, Skeleton }

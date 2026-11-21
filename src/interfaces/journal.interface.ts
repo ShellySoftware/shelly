@@ -9,6 +9,7 @@ export interface JournalEntry {
 	text: Localized;
 	source: Localized;
 	details: string | null;
+	isFailed: boolean;
 }
 
 export interface JournalPage {
