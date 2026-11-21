@@ -18,6 +18,7 @@ import { FilesRoute } from "@/routes/files/files.route";
 import { JournalRoute } from "@/routes/journal/journal.route";
 import { ProjectsRoute } from "@/routes/projects/projects.route";
 import { ServerRoute } from "@/routes/server.route";
+import { SettingsRoute } from "@/routes/settings/settings.route";
 import { SetupRoute } from "@/routes/setup.route";
 import { SignInRoute } from "@/routes/sign-in.route";
 import { ButtonWidget, NoticeWidget } from "@/widget";
@@ -149,6 +150,7 @@ export const App: React.FC = () => {
 							<Route path="devices" element={<DevicesRoute />} />
 							<Route path="tasks" element={<TasksRoute />} />
 							<Route path="journal" element={<JournalRoute />} />
+							<Route path="settings/:section?" element={<SettingsRoute />} />
 							<Route path="*" element={<Navigate to="/" replace />} />
 						</Route>
 					)}

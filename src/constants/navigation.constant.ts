@@ -6,5 +6,5 @@ export const NAVIGATION: { key: string; to: string | null }[] = [
 	{ key: "devices", to: "/devices" },
 	{ key: "tasks", to: "/tasks" },
 	{ key: "journal", to: "/journal" },
-	{ key: "settings", to: null }
+	{ key: "settings", to: "/settings" }
 ];

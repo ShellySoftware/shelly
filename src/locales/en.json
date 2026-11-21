@@ -40,8 +40,8 @@
 			"label": "New",
 			"project": "Project",
 			"upload": "Upload files",
-			"snapshot": "Pool snapshot",
-			"soon": "Arrives with its section"
+			"snapshot": "Restore point",
+			"soon": "Creating projects will come later"
 		},
 		"search": {
 			"open": "Search · Ctrl+K",
@@ -64,15 +64,17 @@
 			"empty": "No notifications"
 		},
 		"menu": {
-			"open": "Menu",
-			"theme": "Theme",
 			"themes": {
 				"system": "System",
 				"light": "Light",
 				"dark": "Dark"
-			},
-			"language": "Language",
-			"sign-out": "Sign out"
+			}
+		},
+		"sign-out": {
+			"label": "Sign out",
+			"title": "Sign out of Shelly?",
+			"text": "You will need the password and a code from the app to come back. Theme and language are now in Settings → App.",
+			"cancel": "Cancel"
 		}
 	},
 	"setup": {
@@ -130,9 +132,9 @@
 			"all-ok": "all fine",
 			"stopped_one": "{{count}} stopped",
 			"stopped_other": "{{count}} stopped",
-			"snapshot": "Last snapshot",
-			"snapshots_one": "+{{count}} snapshot today",
-			"snapshots_other": "+{{count}} snapshots today",
+			"snapshot": "Last restore point",
+			"snapshots_one": "+{{count}} point today",
+			"snapshots_other": "+{{count}} points today",
 			"uptime": "Since reboot"
 		},
 		"projects": {
@@ -143,7 +145,7 @@
 		"tasks": {
 			"title": "Tasks",
 			"kinds": {
-				"snapshot": "Pool snapshot",
+				"snapshot": "Restore point",
 				"scrub": "Pool check (scrub)",
 				"previews": "Previews for new photos",
 				"cloud-copy": "Copy to the cloud"
@@ -163,10 +165,22 @@
 			"title": "Storage",
 			"used": "Used:",
 			"used-value": "{{used}} ({{percent}} of {{total}})",
-			"single_one": "{{count}} disk · no mirror",
-			"single_other": "{{count}} disks · no mirror",
-			"mirrored_one": "{{count}} disk · mirror",
-			"mirrored_other": "{{count}} disks · mirror"
+			"remotes": "External storage",
+			"objects_one": "{{formatted}} object",
+			"objects_other": "{{formatted}} objects",
+			"layouts": {
+				"single": "",
+				"mirror_one": "mirror",
+				"mirror_other": "{{count}} mirrors",
+				"raidz1_one": "RAID-Z1",
+				"raidz1_other": "{{count}} × RAID-Z1",
+				"raidz2_one": "RAID-Z2",
+				"raidz2_other": "{{count}} × RAID-Z2"
+			},
+			"disks_one": "{{count}} disk",
+			"disks_other": "{{count}} disks",
+			"unprotected": "no mirror",
+			"degraded": "has problems"
 		},
 		"categories": {
 			"photos": "Photos",
@@ -176,17 +190,21 @@
 		},
 		"actions": {
 			"title": "Quick actions",
-			"snapshot": "Take a snapshot",
+			"snapshot": "Create a restore point",
 			"check": "Check disks",
 			"restart": "Restart a project",
 			"terminal": "Server terminal",
 			"soon": "soon",
 			"placeholder": "zpool status tank"
 		},
-		"cpu": {
-			"title": "CPU load",
-			"week": "Week",
-			"tip": "{{day}} · {{percent}}"
+		"load": {
+			"title": "Load over the week",
+			"metric": "What to show",
+			"cpu": "Processor",
+			"memory": "Memory",
+			"tip": "{{day}} · {{percent}}",
+			"now-cpu": "The processor is at {{percent}} now.",
+			"now-memory": "{{used}} of {{total}} of memory is in use now ({{percent}})."
 		},
 		"files": {
 			"title": "Recent files"
@@ -266,13 +284,13 @@
 			"none": "The trash is empty.",
 			"note": "Deleted items stay in the trash for 30 days and return to their place. The period is set in the Home storage project's settings.",
 			"confirm-title": "Empty the trash?",
-			"confirm-text_one": "{{count}} item will be removed for good. It can only be brought back from a volume snapshot.",
-			"confirm-text_other": "{{count}} items will be removed for good. They can only be brought back from a volume snapshot."
+			"confirm-text_one": "{{count}} item will be removed for good. It can only be brought back from a restore point.",
+			"confirm-text_other": "{{count}} items will be removed for good. They can only be brought back from a restore point."
 		}
 	},
 	"storage": {
 		"title": "Storage",
-		"subtitle": "Pool {{pool}} on ZFS and external storage: space, health, SMART and snapshots.",
+		"subtitle": "Pool {{pool}} on ZFS and external storage: space, health, SMART and restore points.",
 		"failed": "Couldn't load the disks.",
 		"close": "Close",
 		"cancel": "Cancel",
@@ -296,6 +314,40 @@
 			"none_other": "none ({{count}} disks)",
 			"scrub": "Last check"
 		},
+		"rename": {
+			"open": "Rename",
+			"title": "Rename the pool",
+			"subtitle": "Now — {{pool}}",
+			"name": "New pool name",
+			"hint": "Volumes get the new name: {{old}}/files → {{name}}/files. Shelly updates them in the projects' settings and permissions itself.",
+			"warning": "The pool goes offline while it is renamed: projects stop and files are unavailable — usually for less than a minute. Data and restore points are not touched.",
+			"submit": "Rename",
+			"errors": {
+				"invalid": "Latin letters, digits, hyphen, underscore and dot; starts with a letter.",
+				"reserved": "ZFS does not accept this name: it starts with mirror, raidz, draid, spare, log, or with “c” and a digit."
+			}
+		},
+		"vdev": {
+			"kinds": {
+				"single": "No protection",
+				"mirror_one": "Mirror",
+				"mirror_other": "Mirror {{number}}",
+				"raidz1_one": "RAID-Z1 · survives the loss of one disk",
+				"raidz1_other": "RAID-Z1 · group {{number}}",
+				"raidz2_one": "RAID-Z2 · survives the loss of two disks",
+				"raidz2_other": "RAID-Z2 · group {{number}}"
+			},
+			"protection": {
+				"single": "none",
+				"mirror_one": "mirror",
+				"mirror_other": "{{count}} mirrors",
+				"raidz1_one": "RAID-Z1",
+				"raidz1_other": "{{count}} × RAID-Z1",
+				"raidz2_one": "RAID-Z2",
+				"raidz2_other": "{{count}} × RAID-Z2"
+			},
+			"degraded": "incomplete"
+		},
 		"disk": {
 			"health": {
 				"healthy": "healthy",
@@ -309,7 +361,15 @@
 			"reallocated": "Reallocated sectors",
 			"details": "Details",
 			"empty-title": "Room for a second disk",
-			"empty-text": "Connect a disk and Shelly offers to make a mirror (zpool attach)"
+			"empty-text": "Connect a disk and Shelly offers to make a mirror (zpool attach)",
+			"states": {
+				"resilvering": "resilvering · {{percent}}",
+				"faulted": "dropped out",
+				"offline": "offline",
+				"replacing": "being replaced — do not remove it yet"
+			},
+			"replace": "Replace",
+			"replace-busy": "Wait until copying to another disk finishes"
 		},
 		"details": {
 			"subtitle": "{{device}} · SMART",
@@ -324,9 +384,23 @@
 			"warning": "Everything on the chosen disk will be erased.",
 			"soon": "Works once the backend is ready"
 		},
+		"replace": {
+			"title": "Replace the disk",
+			"subtitle": "{{model}} · {{device}}",
+			"choose": "Replace it with",
+			"too-small": "Smaller than the one being replaced — will not fit.",
+			"submit": "Replace",
+			"steps": {
+				"connect": "Connect the new disk to the server — leave the old one in place for now.",
+				"copy": "Shelly copies all the data from the old disk onto it. The server and the files keep working as usual the whole time.",
+				"rebuild": "Shelly rebuilds the data on it from the other disks of the group. The server and the files keep working as usual the whole time.",
+				"remove": "When copying finishes, the old disk disappears from the list — then it can be removed.",
+				"remove-now": "The disk that dropped out can be removed right away."
+			}
+		},
 		"snapshots": {
-			"title": "Snapshots",
-			"create": "Take now",
+			"title": "Restore points",
+			"create": "Create a point",
 			"kinds": {
 				"hourly": "Every hour",
 				"daily": "Every day",
@@ -337,7 +411,7 @@
 			"keeps_other": "kept {{count}} days",
 			"forever": "kept until you delete it",
 			"restore": "Restore",
-			"note": "A snapshot saves you from deleting by mistake: files can be taken from any of them without rolling back the whole pool."
+			"note": "A restore point saves you from deleting by mistake: files can be taken from any of them without rolling back the whole pool. ZFS calls it a snapshot."
 		},
 		"remotes": {
 			"title": "External storage",
@@ -369,8 +443,8 @@
 			}
 		},
 		"rollback": {
-			"title": "Roll the pool back?",
-			"text": "Everything changed in pool {{pool}} after this snapshot ({{time}}) is lost, together with newer snapshots. To get a few files back, open the snapshot in Files once that section is ready.",
+			"title": "Roll the pool back to this point?",
+			"text": "Everything changed in pool {{pool}} after this restore point ({{time}}) is lost, together with newer points. To get a few files back you do not need a rollback.",
 			"confirm": "Roll back the pool"
 		}
 	},
@@ -726,6 +800,122 @@
 		"empty": "No such records.",
 		"note": "Journal records cannot be changed or deleted from the app. The server removes those older than a year."
 	},
+	"settings": {
+		"title": "Settings",
+		"subtitle": "Sign-in and sessions, the server itself, the AI, notifications and the look of the app.",
+		"failed": "Could not load the settings.",
+		"close": "Close",
+		"cancel": "Cancel",
+		"save": "Save",
+		"sections": {
+			"label": "Settings sections",
+			"security": "Sign-in and password",
+			"sessions": "Sessions",
+			"server": "Server",
+			"ai": "AI",
+			"notifications": "Notifications",
+			"app": "App"
+		},
+		"security": {
+			"password": {
+				"title": "Password",
+				"last": "The password was changed {{time}}.",
+				"current": "Current password",
+				"next": "New password",
+				"repeat": "New password again",
+				"code": "Code from the app, 6 digits",
+				"short": "At least 12 characters.",
+				"mismatch": "The passwords do not match.",
+				"submit": "Change the password",
+				"changed": "Password changed"
+			},
+			"codes": {
+				"title": "Recovery codes",
+				"left_one": "{{count}} code left",
+				"left_other": "{{count}} codes left",
+				"text": "A code replaces the authenticator app when the phone is not at hand. Each works once.",
+				"create": "Create new ones",
+				"popup-title": "New recovery codes",
+				"popup-text": "Save them now — they will not be shown again. The old codes no longer work.",
+				"copy": "Copy",
+				"copied": "Copied",
+				"saved": "I saved the codes"
+			}
+		},
+		"sessions": {
+			"title": "Where you are signed in",
+			"end": "End",
+			"end-others": "End the others",
+			"current": "this device",
+			"created": "signed in {{time}}",
+			"seen": "last seen {{time}}",
+			"note": "An ended session has to sign in again — with the password and a code."
+		},
+		"server": {
+			"title": "Server",
+			"name": "Name",
+			"name-text": "Shown in the app header and in notifications.",
+			"address": "Address",
+			"version": "Shelly {{version}}",
+			"uptime": "Running for {{time}}",
+			"latest": "The latest version is installed.",
+			"available": "Version {{version}} is available.",
+			"check": "Check for an update",
+			"restart": "Restart",
+			"restart-text": "The core and all projects stop and start again.",
+			"restart-button": "Restart",
+			"restart-title": "Restart the server?",
+			"restart-confirm": "The server will be unavailable for about a minute. Tasks running now are interrupted and run next time on schedule."
+		},
+		"tunnel": {
+			"title": "Cloudflare Tunnel",
+			"connected": "connected",
+			"off": "not connected",
+			"text": "Project domains go out through the tunnel. No ports on the router.",
+			"disconnect": "Disconnect",
+			"hint": "The tunnel is needed to connect domains to projects. Create it in Cloudflare Zero Trust and paste the token.",
+			"token": "Tunnel token",
+			"connect": "Connect"
+		},
+		"ai": {
+			"title": "AI in the editor",
+			"connected": "connected",
+			"off": "not connected"
+		},
+		"notifications": {
+			"title": "What to notify about",
+			"note": "Notifications arrive in the app. Projects send their own through notify — those are not set here.",
+			"items": {
+				"disk": {
+					"title": "Disks",
+					"text": "Temperature, SMART and pool errors."
+				},
+				"sign-in": {
+					"title": "Sign-ins",
+					"text": "A sign-in from a new device and wrong codes."
+				},
+				"task-failed": {
+					"title": "Failed tasks",
+					"text": "A scheduled task ended with an error."
+				},
+				"project-stopped": {
+					"title": "Projects",
+					"text": "A project stopped on its own or was restarted."
+				},
+				"update": {
+					"title": "Updates",
+					"text": "A new version of Shelly is out."
+				}
+			}
+		},
+		"app": {
+			"title": "App",
+			"theme": "Theme",
+			"theme-text": "“System” follows the computer's theme.",
+			"language": "Language",
+			"language-text": "The language of the app and of the tray icon."
+		}
+	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
 		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",
@@ -749,7 +939,8 @@
 		"ai-key-rejected": "The key was rejected. Check that it is copied in full.",
 		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode.",
 		"file-exists": "A file or a folder with this name is already here.",
-		"not-found": "This folder no longer exists."
+		"not-found": "This folder no longer exists.",
+		"tunnel-rejected": "Cloudflare rejected the token. Copy it in full from the tunnel settings."
 	},
 	"device": {
 		"browser": "Browser"

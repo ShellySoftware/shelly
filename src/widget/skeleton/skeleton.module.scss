@@ -38,6 +38,39 @@
 	}
 }
 
+.skeleton-heading-widget {
+	display: flex;
+	gap: var(--spacing-medium);
+	align-items: center;
+	justify-content: space-between;
+	min-height: 32px;
+}
+
+.skeleton-rows-widget {
+	display: flex;
+	flex-direction: column;
+
+	&__row {
+		display: flex;
+		gap: var(--spacing-medium);
+		align-items: center;
+
+		&--bordered {
+			padding: 14px;
+			border: 1px solid var(--base-color-border-faint);
+			border-radius: 14px;
+		}
+	}
+
+	&__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: var(--spacing-small);
+		min-width: 0;
+	}
+}
+
 @keyframes skeleton-shimmer {
 	from {
 		transform: translateX(-300px);
