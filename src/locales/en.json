@@ -22,7 +22,8 @@
 		"overview": "Overview",
 		"files": "Files",
 		"projects": "Projects",
-		"disks": "Disks",
+		"storage": "Storage",
+		"devices": "Devices",
 		"tasks": "Tasks",
 		"journal": "Journal",
 		"settings": "Settings",
@@ -191,6 +192,330 @@
 			"title": "Recent files"
 		}
 	},
+	"storage": {
+		"title": "Storage",
+		"subtitle": "Pool {{pool}} on ZFS and external storage: space, health, SMART and snapshots.",
+		"failed": "Couldn't load the disks.",
+		"close": "Close",
+		"cancel": "Cancel",
+		"banner": {
+			"title": "The pool has no mirror",
+			"text": "If the disk breaks, the data is gone. Add a second disk of the same size and the pool becomes a mirror without moving any data.",
+			"add": "Add a disk"
+		},
+		"pool": {
+			"title": "Pool {{pool}}",
+			"states": {
+				"online": "online · no errors",
+				"degraded": "online with errors",
+				"faulted": "unavailable"
+			},
+			"used": "Used",
+			"used-value": "{{used}} of {{total}}",
+			"protection": "Protection",
+			"mirror": "mirror",
+			"none_one": "none ({{count}} disk)",
+			"none_other": "none ({{count}} disks)",
+			"scrub": "Last check"
+		},
+		"disk": {
+			"health": {
+				"healthy": "healthy",
+				"warning": "watch it",
+				"failing": "failing"
+			},
+			"info": "{{device}} · {{size}} · serial {{serial}}",
+			"temperature": "Temperature",
+			"hours": "Power-on",
+			"hours-value": "{{hours}} h",
+			"reallocated": "Reallocated sectors",
+			"details": "Details",
+			"empty-title": "Room for a second disk",
+			"empty-text": "Connect a disk and Shelly offers to make a mirror (zpool attach)"
+		},
+		"details": {
+			"subtitle": "{{device}} · SMART",
+			"hint": "Watch reallocated and pending sectors: if they grow, the disk needs replacing."
+		},
+		"add": {
+			"title": "Add a disk",
+			"subtitle": "A second disk of the same size turns the pool into a mirror. The data stays where it is — ZFS copies it to the new disk itself.",
+			"found": "Free disk found",
+			"none": "No free disks found. Connect a disk and open this window again.",
+			"mirror": "Make a mirror",
+			"warning": "Everything on the chosen disk will be erased.",
+			"soon": "Works once the backend is ready"
+		},
+		"snapshots": {
+			"title": "Snapshots",
+			"create": "Take now",
+			"kinds": {
+				"hourly": "Every hour",
+				"daily": "Every day",
+				"weekly": "Every week",
+				"manual": "By hand"
+			},
+			"keeps_one": "kept {{count}} day",
+			"keeps_other": "kept {{count}} days",
+			"forever": "kept until you delete it",
+			"restore": "Restore",
+			"note": "A snapshot saves you from deleting by mistake: files can be taken from any of them without rolling back the whole pool."
+		},
+		"remotes": {
+			"title": "External storage",
+			"connect": "Connect",
+			"info": "R2 · {{bucket}}",
+			"objects_one": "{{formatted}} object",
+			"objects_other": "{{formatted}} objects",
+			"used-by": "used by: {{projects}}",
+			"unused": "not used by projects",
+			"disconnect": "Disconnect",
+			"empty": "No external storage yet. Connect a Cloudflare R2 bucket — projects will be able to keep copies and large archives there.",
+			"note": "External storage is not part of the pool: only the projects you allow can use it.",
+			"form": {
+				"title": "Connect R2",
+				"subtitle": "Create the keys in Cloudflare: R2 → Manage API Tokens. Shelly keeps them encrypted on the server.",
+				"name": "Name in Shelly",
+				"account": "Account ID",
+				"bucket": "Bucket",
+				"access-key": "Access Key ID",
+				"secret-key": "Secret Access Key",
+				"hint": "Projects reach the storage by this name: storage.r2(\"{{name}}\").",
+				"submit": "Connect"
+			},
+			"remove": {
+				"title": "Disconnect the storage?",
+				"text": "Shelly will forget the keys for “{{name}}”. The files in the {{bucket}} bucket stay where they are.",
+				"used": "Projects use this storage: {{projects}}. After disconnecting they will not be able to read or write files there.",
+				"confirm": "Disconnect"
+			}
+		},
+		"rollback": {
+			"title": "Roll the pool back?",
+			"text": "Everything changed in pool {{pool}} after this snapshot ({{time}}) is lost, together with newer snapshots. To get a few files back, open the snapshot in Files once that section is ready.",
+			"confirm": "Roll back the pool"
+		}
+	},
+	"projects": {
+		"title": "Projects",
+		"subtitle": "The project's interface, code, settings, API, domains, logs and permissions.",
+		"failed": "Couldn't load the projects.",
+		"list": "Projects",
+		"running": "running",
+		"stopped": "stopped",
+		"tabs": {
+			"label": "Project sections",
+			"interface": "Interface",
+			"code": "Code",
+			"settings": "Settings",
+			"api": "API",
+			"domains": "Domains",
+			"logs": "Logs",
+			"permissions": "Permissions",
+			"no-interface": "The project has no interface of its own"
+		},
+		"cancel": "Cancel",
+		"close": "Close",
+		"interface": {
+			"title": "Interface",
+			"frame": "Interface of the “{{name}}” project",
+			"reload": "Reload",
+			"stopped": "The project is stopped — start it to open the interface.",
+			"note": "The project itself serves this page. It is opened in a separate frame and cannot see the rest of the app."
+		},
+		"code": {
+			"title": "Code",
+			"open": "Open the editor",
+			"lines_one": "{{count}} line",
+			"lines_other": "{{count}} lines",
+			"required": "required",
+			"note": "The code is edited in a separate editor window, next to the project's logs and the SDK documentation. The project's interface is the ui folder."
+		},
+		"settings": {
+			"title": "Settings",
+			"save": "Save",
+			"reset": "Reset",
+			"saved": "Saved",
+			"range": "From {{min}} to {{max}}",
+			"change": "Change",
+			"no-folders": "No folders chosen",
+			"folders-soon": "Arrives with Files",
+			"secret": "Not set"
+		},
+		"logo": {
+			"title": "Icon",
+			"site": "Taken from the project's site (favicon.ico) — it can only be changed on the site.",
+			"custom": "Your own icon.",
+			"standard": "Standard. The project has no site with an icon — you can upload your own.",
+			"locked": "The icon comes from the project's site — you cannot upload your own",
+			"upload": "Upload yours",
+			"remove": "Remove yours",
+			"too-big": "The file is larger than 256 KB — choose a smaller one."
+		},
+		"status": {
+			"title": "Project",
+			"state": "State",
+			"uptime": "Running for",
+			"version": "Version",
+			"volume": "Volume",
+			"start": "Start",
+			"stop": "Stop",
+			"restart": "Restart"
+		},
+		"schema": {
+			"title": "Schema in the project code",
+			"note": "The project only describes the fields — labels, checks, saving and this form come from the Shelly core."
+		},
+		"api": {
+			"title": "API and WebSockets",
+			"requests_one": "{{formatted}} request today",
+			"requests_other": "{{formatted}} requests today",
+			"private": "private",
+			"public": "public",
+			"make-public": "Public path {{path}}",
+			"needs-permission": "First allow the project public access in the Permissions tab",
+			"empty": "The project has no paths of its own.",
+			"note": "A private path opens only from your devices, with a Shelly session. A public one is open to everyone, with a request rate limit; it is visible from outside only when the project has a domain."
+		},
+		"domains": {
+			"title": "Domains",
+			"add": "Connect a domain",
+			"needs-permission": "First allow the project its own domain in the Permissions tab",
+			"states": {
+				"active": "working",
+				"pending": "waiting for DNS"
+			},
+			"added": "connected {{time}}",
+			"remove": "Disconnect",
+			"empty": "No domains — the project's public paths are not visible from outside.",
+			"note": "A domain goes through Cloudflare Tunnel: the server keeps the outgoing connection itself, no ports on the router. Only this project's public paths open on the domain.",
+			"form": {
+				"title": "Connect a domain",
+				"subtitle": "The domain must be added to your Cloudflare account — Shelly creates the record for it.",
+				"name": "Domain",
+				"invalid": "This does not look like a domain. It should be like files.example.com.",
+				"submit": "Connect"
+			}
+		},
+		"logs": {
+			"title": "Logs",
+			"filter": "Which lines to show",
+			"all": "All",
+			"problems": "Problems",
+			"levels": {
+				"info": "info",
+				"warning": "warning",
+				"error": "error"
+			},
+			"empty": "No such lines.",
+			"note": "Everything the project writes to the console lands here. The core removes old lines itself."
+		},
+		"permissions": {
+			"title": "Permissions",
+			"kinds": {
+				"volume": "Volume {{target}}",
+				"remote": "External storage {{target}}",
+				"bluetooth": "Bluetooth device “{{target}}”",
+				"public": "Public access",
+				"domain": "Own domain",
+				"jobs": "Scheduled jobs",
+				"notify": "Notifications"
+			},
+			"hints": {
+				"volume": "Read and write files in this volume.",
+				"remote": "Keep and read files in this R2 storage.",
+				"bluetooth": "Connect to the device and exchange data with it.",
+				"public": "Open its paths to everyone, without signing in to Shelly.",
+				"domain": "Answer on its own domain through Cloudflare Tunnel.",
+				"jobs": "Run its code on a schedule, even when the app is closed.",
+				"notify": "Send notifications to the app."
+			},
+			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working."
+		}
+	},
+	"editor": {
+		"files": "Project files",
+		"content": "Contents of {{path}}",
+		"version": "version {{version}}",
+		"changed_one": "{{count}} file changed",
+		"changed_other": "{{count}} files changed",
+		"reset": "Reset",
+		"deploy": "Deploy",
+		"deployed": "Deployed · version {{version}}",
+		"blocked": "First fix the error under the editor",
+		"new-file": "New file",
+		"new-folder": "New folder",
+		"menu": {
+			"label": "File actions",
+			"rename": "Rename",
+			"delete": "Delete"
+		},
+		"protected": "The project will not start without this file — it cannot be deleted or renamed",
+		"protected-folder": "The folder holds a file the project will not start without",
+		"path-errors": {
+			"invalid": "Only Latin letters, digits, dot, hyphen and “/”.",
+			"exists": "This file already exists."
+		},
+		"problems": {
+			"package-json": "package.json is not valid JSON.",
+			"sdk-dependency": "package.json must keep the \"@shelly/sdk\" dependency.",
+			"config-import": "shelly.config.ts must keep the defineProject import from \"@shelly/sdk\".",
+			"config-define": "shelly.config.ts must export defineProject({ … }) by default.",
+			"config-id": "shelly.config.ts must keep id: \"{{id}}\"."
+		},
+		"missing": "There is no such project.",
+		"bottom": {
+			"label": "Bottom panel",
+			"terminal": "Terminal",
+			"logs": "Logs"
+		},
+		"terminal": {
+			"hint": "Commands run on the server, in this project's folder. Type help.",
+			"input": "Command"
+		},
+		"docs": {
+			"search": "Find a function",
+			"clear": "Clear the search",
+			"empty": "Nothing found.",
+			"permission": "needs permission: {{permission}}",
+			"permissions": {
+				"volume": "volume",
+				"remote": "external storage",
+				"bluetooth": "Bluetooth device",
+				"public": "public access",
+				"domain": "own domain",
+				"jobs": "scheduled jobs",
+				"notify": "notifications"
+			}
+		},
+		"side": {
+			"label": "Right panel",
+			"docs": "Documentation",
+			"ai": "AI"
+		},
+		"ai": {
+			"scope": "The AI sees only this project: its files, logs, settings schema, permissions and the SDK documentation. It writes changes to the draft — you deploy.",
+			"connect": {
+				"title": "Connect the AI",
+				"kind": "How to connect",
+				"subscription": "Subscription",
+				"api-key": "API key",
+				"subscription-hint": "Sign in to a Claude account with a subscription. Shelly keeps the sign-in on the server.",
+				"key": "API key",
+				"sign-in": "Sign in",
+				"submit": "Connect"
+			},
+			"connected": {
+				"subscription": "Subscription · {{label}}",
+				"api-key": "API key · {{label}}"
+			},
+			"disconnect": "Disconnect",
+			"placeholder": "What should be done in the project?",
+			"send": "Send",
+			"thinking": "The AI is thinking…",
+			"undo": "Undo the change"
+		}
+	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
 		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",
@@ -207,7 +532,11 @@
 		"invalid-address": "That doesn't look like an address. Something like 192.168.1.10:3100 is needed.",
 		"not-shelly": "Something other than Shelly answers at this address. Check the address and the port.",
 		"no-server": "No server is chosen.",
-		"storage": "Couldn't save data on this computer."
+		"storage": "Couldn't save data on this computer.",
+		"remote-denied": "The storage refused: check the account ID, the bucket and the keys.",
+		"domain-taken": "This domain is already connected to another project.",
+		"build-failed": "The new version did not build — the previous one is running. Check {{file}}.",
+		"ai-key-rejected": "The key was rejected. Check that it is copied in full."
 	},
 	"device": {
 		"browser": "Browser"

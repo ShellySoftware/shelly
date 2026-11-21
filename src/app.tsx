@@ -9,7 +9,10 @@ import { serverApi } from "@/api/server.api";
 import { sessionApi } from "@/api/session.api";
 import { AppLayout } from "@/layout/app.layout";
 import { AuthLayout } from "@/layout/auth.layout";
+import { StorageRoute } from "@/routes/storage/storage.route";
 import { OverviewRoute } from "@/routes/overview/overview.route";
+import { EditorRoute } from "@/routes/editor/editor.route";
+import { ProjectsRoute } from "@/routes/projects/projects.route";
 import { ServerRoute } from "@/routes/server.route";
 import { SetupRoute } from "@/routes/setup.route";
 import { SignInRoute } from "@/routes/sign-in.route";
@@ -125,6 +128,7 @@ export const App: React.FC = () => {
 							)}
 						/>
 					)}
+					{gate === "app" && <Route path="editor/:id" element={<EditorRoute />} />}
 					{gate === "app" && (
 						<Route
 							element={(
@@ -135,6 +139,8 @@ export const App: React.FC = () => {
 							)}
 						>
 							<Route index element={<OverviewRoute />} />
+							<Route path="storage" element={<StorageRoute />} />
+							<Route path="projects/:id?/:tab?" element={<ProjectsRoute />} />
 							<Route path="*" element={<Navigate to="/" replace />} />
 						</Route>
 					)}
