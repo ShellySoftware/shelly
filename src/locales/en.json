@@ -192,6 +192,84 @@
 			"title": "Recent files"
 		}
 	},
+	"files": {
+		"title": "Files",
+		"subtitle": "Files on the server's volumes: folders, uploads, links and the trash.",
+		"failed": "Could not load the volumes.",
+		"places": "Volumes",
+		"close": "Close",
+		"cancel": "Cancel",
+		"search": "Find in the folder",
+		"search-clear": "Clear the search",
+		"new-folder": "Folder",
+		"upload": "Upload",
+		"name": "Name",
+		"name-invalid": "A name cannot contain “/” or “\\”.",
+		"list": {
+			"label": "Files in the folder",
+			"name": "Name",
+			"size": "Size",
+			"modified": "Modified",
+			"items_one": "{{count}} item",
+			"items_other": "{{count}} items",
+			"empty": "The folder is empty. Upload files or create a folder.",
+			"not-found": "Nothing found in this folder."
+		},
+		"menu": {
+			"label": "File actions"
+		},
+		"actions": {
+			"open": "Open",
+			"download": "Download",
+			"download-soon": "Will work together with the backend",
+			"share": "Share",
+			"rename": "Rename",
+			"remove": "Move to trash"
+		},
+		"details": {
+			"folder": "This folder",
+			"kind": "Kind",
+			"kinds": {
+				"folder": "folder",
+				"file": "file"
+			},
+			"inside": "Inside",
+			"hint": "Select a file or a folder to see the actions. A double click opens a folder, the right button opens the menu."
+		},
+		"folder": {
+			"title": "New folder",
+			"submit": "Create"
+		},
+		"rename": {
+			"title": "Rename",
+			"submit": "Rename"
+		},
+		"share": {
+			"title": "Share",
+			"days": "How long the link lives",
+			"days-value_one": "{{count}} day",
+			"days-value_other": "{{count}} days",
+			"hint": "The link opens the file without signing in to Shelly. It works only when the Home storage project has a domain.",
+			"create": "Create a link",
+			"expires": "The link will live for {{time}}.",
+			"copy": "Copy",
+			"copied": "Copied",
+			"done": "Done"
+		},
+		"trash": {
+			"title": "Trash",
+			"heading": "Trash · {{volume}}",
+			"deleted": "deleted {{time}}",
+			"expires": "gone in {{time}}",
+			"restore": "Restore",
+			"empty": "Empty the trash",
+			"none": "The trash is empty.",
+			"note": "Deleted items stay in the trash for 30 days and return to their place. The period is set in the Home storage project's settings.",
+			"confirm-title": "Empty the trash?",
+			"confirm-text_one": "{{count}} item will be removed for good. It can only be brought back from a volume snapshot.",
+			"confirm-text_other": "{{count}} items will be removed for good. They can only be brought back from a volume snapshot."
+		}
+	},
 	"storage": {
 		"title": "Storage",
 		"subtitle": "Pool {{pool}} on ZFS and external storage: space, health, SMART and snapshots.",
@@ -610,7 +688,9 @@
 		"domain-taken": "This domain is already connected to another project.",
 		"build-failed": "The new version did not build — the previous one is running. Check {{file}}.",
 		"ai-key-rejected": "The key was rejected. Check that it is copied in full.",
-		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode."
+		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode.",
+		"file-exists": "A file or a folder with this name is already here.",
+		"not-found": "This folder no longer exists."
 	},
 	"device": {
 		"browser": "Browser"
