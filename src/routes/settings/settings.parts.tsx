@@ -308,8 +308,7 @@ const Server: React.FC<{
 								onChange={event => setName(event.target.value)}
 							/>
 							<ButtonWidget
-								variant="secondary"
-								size="small"
+								variant="primary"
 								borderRadius="12px"
 								text={t("settings.save")}
 								isLoading={isRenaming}

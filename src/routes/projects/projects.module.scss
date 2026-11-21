@@ -368,6 +368,35 @@
 	color: var(--base-color-text-secondary);
 }
 
+.record {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.record__row {
+	display: grid;
+	grid-template-columns: 72px minmax(0, 1fr) auto;
+	gap: var(--spacing-medium);
+	align-items: center;
+	min-height: 36px;
+	padding: var(--spacing-extra-small) var(--spacing-extra-small) var(--spacing-extra-small) var(--spacing-medium);
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: 10px;
+
+	& > :first-child {
+		margin: 0;
+	}
+}
+
+.record__value {
+	overflow: hidden;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .popup__form {
 	--reveal-gap: var(--spacing-large);
 

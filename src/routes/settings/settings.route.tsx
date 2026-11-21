@@ -186,7 +186,10 @@ export const SettingsRoute: React.FC = () => {
 				onClose={() => setCodes(null)}
 			>
 				{codes && (
-					<div className={settingsStyles.codes}>
+					<div
+						data-selectable
+						className={settingsStyles.codes}
+					>
 						{codes.map(code => <span key={code}>{code}</span>)}
 					</div>
 				)}

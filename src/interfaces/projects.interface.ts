@@ -16,9 +16,7 @@ export type SettingField =
 	| SettingBase & { kind: "secret" };
 
 export type SettingValue = string | number | boolean | string[];
-
 export type SettingValues = Record<string, SettingValue>;
-
 export type ProjectTab = "interface" | "code" | "settings" | "api" | "domains" | "logs" | "permissions";
 
 export interface ProjectFile {
@@ -45,8 +43,15 @@ export interface ProjectEndpoint {
 	requestsToday: number;
 }
 
+export interface DnsRecord {
+	type: "CNAME";
+	name: string;
+	value: string;
+}
+
 export interface ProjectDomain {
 	name: string;
+	record: DnsRecord;
 	state: "active" | "pending";
 	addedAt: number;
 }

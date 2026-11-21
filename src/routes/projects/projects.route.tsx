@@ -31,6 +31,9 @@ export const ProjectsRoute: React.FC = () => {
 	const [domainError, setDomainError] = useState<string | null>(null);
 	const [isAddingDomain, setIsAddingDomain] = useState(false);
 	const [removingDomain, setRemovingDomain] = useState<string | null>(null);
+	const [recordOf, setRecordOf] = useState<string | null>(null);
+	const [isChecking, setIsChecking] = useState(false);
+	const [copied, setCopied] = useState<string | null>(null);
 	const domainRef = useRef<HTMLInputElement>(null);
 	const load = useCallback(async () => {
 		setData(await projectsApi.list());
@@ -101,11 +104,27 @@ export const ProjectsRoute: React.FC = () => {
 			const added = await projectsApi.addDomain(project.id, name);
 			update(current => ({ domains: [...current.domains.filter(item => item.name !== added.name), added] }));
 			setDomain(null);
+			setRecordOf(added.name);
 		} catch (caught) {
 			setDomainError(errorMessage(caught));
 		} finally {
 			setIsAddingDomain(false);
 		}
+	}
+
+	const checkDomain = async (name: string) => {
+		if (!project) return;
+		setIsChecking(true);
+		try {
+			const state = await projectsApi.checkDomain(project.id, name);
+			update(current => ({ domains: current.domains.map(item => (item.name === name ? { ...item, state } : item)) }));
+		} finally {
+			setIsChecking(false);
+		}
+	}
+
+	const copy = (key: string, text: string) => {
+		void navigator.clipboard.writeText(text).then(() => setCopied(key)).catch(() => undefined);
 	}
 
 	const setLogo = async (logo: string | null) => {
@@ -166,6 +185,7 @@ export const ProjectsRoute: React.FC = () => {
 	const isChanged = !!project && !isSame(draft, project.values);
 	const isInvalid = !!project && hasErrors(project.schema, draft);
 	const volume = project?.schema.some(field => field.kind === "volume") ? String(project.values.volume ?? "") : null;
+	const shownDomain = project?.domains.find(item => item.name === recordOf) ?? null;
 	const isGranted = (kind: ProjectPermission["kind"]) => !!project?.permissions.some(permission => permission.kind === kind && permission.isGranted);
 
 	return (
@@ -250,7 +270,11 @@ export const ProjectsRoute: React.FC = () => {
 											setDomainError(null);
 											setDomain("");
 										}}
-										onRemove={removed => void removeDomain(removed).catch(() => undefined)}
+										onRecord={shown => {
+								setCopied(null);
+								setRecordOf(shown.name);
+							}}
+							onRemove={removed => void removeDomain(removed).catch(() => undefined)}
 									/>
 								)}
 								{tab === "logs" && <Projects.Logs logs={project.logs} />}
@@ -383,6 +407,68 @@ export const ProjectsRoute: React.FC = () => {
 							<NoticeWidget>{domainError}</NoticeWidget>
 						</RevealWidget>
 					</form>
+				)}
+			</PopupWidget>
+			<PopupWidget
+				isOpen={!!shownDomain}
+				title={t("projects.domains.record.title")}
+				subtitle={shownDomain?.name}
+				closeLabel={t("projects.close")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("projects.close")}
+							onClick={() => setRecordOf(null)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("projects.domains.record.check")}
+							isLoading={isChecking}
+							isDisabled={shownDomain?.state === "active"}
+							onClick={() => shownDomain && void checkDomain(shownDomain.name).catch(() => undefined)}
+						/>
+					</>
+				)}
+				onClose={() => setRecordOf(null)}
+			>
+				{shownDomain && (
+					<div className={projectsStyles.popup__form}>
+						<Projects.Note>{t("projects.domains.record.text")}</Projects.Note>
+						<div className={projectsStyles.record}>
+							{([["type", shownDomain.record.type], ["name", shownDomain.record.name], ["value", shownDomain.record.value]] as const).map(([key, value]) => (
+								<div
+									key={key}
+									className={projectsStyles.record__row}
+								>
+									<Projects.Note>{t(`projects.domains.record.${key}`)}</Projects.Note>
+									<span
+										data-selectable
+										className={projectsStyles.record__value}
+									>
+										{value}
+									</span>
+									{key !== "type" && (
+										<ButtonWidget
+											variant="secondary"
+											size="small"
+											borderRadius="12px"
+											text={t(copied === key ? "projects.domains.record.copied" : "projects.domains.record.copy")}
+											onClick={() => copy(key, value)}
+										/>
+									)}
+								</div>
+							))}
+						</div>
+						<TagWidget
+							tone={shownDomain.state === "active" ? "success" : "warning"}
+							hasDot
+						>
+							{t(`projects.domains.record.states.${shownDomain.state}`)}
+						</TagWidget>
+					</div>
 				)}
 			</PopupWidget>
 		</main>

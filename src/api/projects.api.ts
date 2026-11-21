@@ -1,6 +1,6 @@
 import { mocked } from "@/api/mock.api";
 import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, SettingValues } from "@/interfaces/projects.interface";
-import { deployMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
+import { deployMock, domainCheckMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
 
 export const projectsApi = {
 	list: (): Promise<Projects> => mocked(() => projectsMock()),
@@ -12,6 +12,7 @@ export const projectsApi = {
 	deploy: (_id: string, version: string, changes: ProjectFileChange[]): Promise<ProjectDeploy> => mocked(() => deployMock(version, changes), 1600),
 	setEndpointPublic: (_id: string, _endpoint: string, isPublic: boolean): Promise<boolean> => mocked(() => isPublic, 500),
 	addDomain: (_id: string, name: string): Promise<ProjectDomain> => mocked(() => domainMock(name), 1000),
+	checkDomain: (_id: string, name: string): Promise<ProjectDomain["state"]> => mocked(() => domainCheckMock(name), 1200),
 	removeDomain: (_id: string, _name: string): Promise<void> => mocked(() => undefined, 700),
 	setPermission: (_id: string, _permission: string, isGranted: boolean): Promise<boolean> => mocked(() => isGranted, 500)
 }

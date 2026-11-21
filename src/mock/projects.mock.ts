@@ -1,6 +1,6 @@
 import {
-	LogLevel, PermissionKind, Project, ProjectDeploy, ProjectDomain, ProjectEndpoint, ProjectFile, ProjectFileChange,
-	ProjectLog, ProjectPermission, Projects
+	DnsRecord, LogLevel, PermissionKind, Project, ProjectDeploy, ProjectDomain,
+	ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects
 } from "@/interfaces/projects.interface";
 
 const HOUR = 60 * 60 * 1000;
@@ -9,6 +9,8 @@ const MINUTE = 60 * 1000;
 export const SITE_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2F6BFF"/><path fill="#FFFFFF" d="M7 11a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg>')}`;
 
 const days = (count: number) => ({ en: `${count} ${count === 1 ? "day" : "days"}`, ru: `${count} ${count === 1 ? "день" : count < 5 ? "дня" : "дней"}` });
+
+const record = (name: string): DnsRecord => ({ type: "CNAME", name, value: "6f1c2d3e-8a4b-4c5d-9e0f-1a2b3c4d5e6f.cfargotunnel.com" });
 
 const endpoint = (method: string | null, path: string, isPublic: boolean, requestsToday: number): ProjectEndpoint => ({
 	id: `${method ?? "WS"} ${path}`, kind: method ? "http" : "ws", method, path, isPublic, requestsToday
@@ -22,6 +24,8 @@ const logs = (now: number, lines: [number, LogLevel, string][]): ProjectLog[] =>
 	id: lines.length - index, time: now - minutesAgo * MINUTE, level, text
 }));
 
+export const domainCheckMock = (name: string): ProjectDomain["state"] => (name.includes("pending") ? "pending" : "active");
+
 export const projectMock = (id: string): Project => {
 	const found = projectsMock().projects.find(project => project.id === id);
 	if (!found) throw { status: 404, code: "not-found", details: {} };
@@ -30,7 +34,7 @@ export const projectMock = (id: string): Project => {
 
 export const domainMock = (name: string, now = Date.now()): ProjectDomain => {
 	if (name.includes("taken")) throw { status: 409, code: "domain-taken", details: {} };
-	return { name, state: "pending", addedAt: now }
+	return { name, record: record(name), state: "pending", addedAt: now }
 }
 
 const files = (id: string, permissions: string, settings: string, main: string, ui: string | null): ProjectFile[] => [
@@ -101,7 +105,7 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				endpoint("GET", "/apps/files/share/:token", true, 96),
 				endpoint(null, "/apps/files/events", false, 3)
 			],
-			domains: [{ name: "files.example.com", state: "active", addedAt: now - 12 * DAY }],
+			domains: [{ name: "files.example.com", record: record("files.example.com"), state: "active", addedAt: now - 12 * DAY }],
 			logs: logs(now, [
 				[2, "info", "GET /apps/files/list 200 · 14 ms"],
 				[9, "info", "upload finished: Documents/contract.pdf · 2.4 MB"],
@@ -162,7 +166,7 @@ export const projectsMock = (now = Date.now()): Projects => ({
 			siteLogo: null,
 			customLogo: null,
 			endpoints: [endpoint("POST", "/apps/bot/webhook", true, 141)],
-			domains: [{ name: "bot.example.com", state: "pending", addedAt: now - 2 * HOUR }],
+			domains: [{ name: "bot.example.com", record: record("bot.example.com"), state: "pending", addedAt: now - 2 * HOUR }],
 			logs: logs(now, [
 				[5, "info", "message sent: disk temperature is back to normal"],
 				[47, "error", "telegram: 401 Unauthorized — bot token is not set"],

@@ -179,7 +179,12 @@ const Runs: React.FC<{ runs: TaskRun[] }> = ({ runs }) => {
 							{[time.format(run.startedAt), formatDuration(run.durationMs, i18n.language)].join(" · ")}
 						</StyledTextWidget>
 					</span>
-					<pre className={clsx(tasksStyles.run__output, { [tasksStyles["run__output--failed"]]: run.result === "failed" })}>{run.output}</pre>
+					<pre
+						data-selectable
+						className={clsx(tasksStyles.run__output, { [tasksStyles["run__output--failed"]]: run.result === "failed" })}
+					>
+						{run.output}
+					</pre>
 				</div>
 			))}
 		</div>

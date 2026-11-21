@@ -61,4 +61,4 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		{ id: "3", name: "Holiday 2026.mp4", sizeBytes: 2.3e9, category: "videos", modifiedAt: now - 3 * DAY },
 		{ id: "4", name: "backup-notes.zip", sizeBytes: 84e6, category: "other", modifiedAt: now - 7 * DAY }
 	]
-})
+});

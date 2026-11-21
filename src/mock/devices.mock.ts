@@ -46,7 +46,7 @@ export const devicesMock = (now = Date.now()): Devices => ({
 			projects: []
 		}
 	]
-})
+});
 
 export const devicesScanMock = (): FoundDevice[] => FOUND;
 

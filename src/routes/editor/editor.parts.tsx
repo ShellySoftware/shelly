@@ -293,6 +293,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project
 	return (
 		<div
 			ref={linesRef}
+			data-selectable
 			className={editorStyles.logs__lines}
 			onClick={() => !window.getSelection()?.toString() && inputRef.current?.focus()}
 		>
@@ -345,7 +346,10 @@ const Logs: React.FC<{ logs: ProjectLog[] }> = ({ logs }) => {
 	const time = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 	return (
-		<div className={editorStyles.logs__lines}>
+		<div
+			data-selectable
+			className={editorStyles.logs__lines}
+		>
 			{logs.map(line => (
 				<div
 					key={line.id}

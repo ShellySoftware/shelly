@@ -5,6 +5,7 @@ import { NavLink } from "react-router-dom";
 import { CameraIcon, ChatIcon, FolderIcon, PaperIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "./projects.module.scss";
+import { dialogApi } from "@/api/dialog.api";
 import { ProjectIcon } from "@/interfaces/overview.interface";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, ProjectTab, SettingField, SettingValue } from "@/interfaces/projects.interface";
 import {
@@ -403,9 +404,14 @@ const Api: React.FC<{ endpoints: ProjectEndpoint[]; canBePublic: boolean; onChan
 
 Api.displayName = "Projects.Api";
 
-const Domains: React.FC<{ domains: ProjectDomain[]; canAdd: boolean; removing: string | null; onAdd: () => void; onRemove: (domain: ProjectDomain) => void }> = ({
-	domains, canAdd, removing, onAdd, onRemove
-}) => {
+const Domains: React.FC<{
+	domains: ProjectDomain[];
+	canAdd: boolean;
+	removing: string | null;
+	onAdd: () => void;
+	onRecord: (domain: ProjectDomain) => void;
+	onRemove: (domain: ProjectDomain) => void;
+}> = ({ domains, canAdd, removing, onAdd, onRecord, onRemove }) => {
 	const { t, i18n } = useTranslation();
 	const add = (
 		<ButtonWidget
@@ -440,6 +446,13 @@ const Domains: React.FC<{ domains: ProjectDomain[]; canAdd: boolean; removing: s
 									>
 										{t(`projects.domains.states.${domain.state}`)}
 									</TagWidget>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("projects.domains.record.open")}
+										onClick={() => onRecord(domain)}
+									/>
 									<ButtonWidget
 										variant="secondary"
 										size="small"
@@ -481,7 +494,10 @@ const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
 			)}
 		>
 			{lines.length > 0 ? (
-				<div className={projectsStyles.logs}>
+				<div
+					data-selectable
+					className={projectsStyles.logs}
+				>
 					{lines.map(line => (
 						<div
 							key={line.id}
@@ -541,6 +557,13 @@ const Status: React.FC<{
 	const fileRef = useRef<HTMLInputElement>(null);
 	const [isTooBig, setIsTooBig] = useState(false);
 
+	const pickLogo = async () => {
+		const picked = await dialogApi.pickImage(t("projects.logo.pick-title"), t("projects.logo.pick-filter"), 256 * 1024).catch(() => null);
+		if (!picked) return;
+		setIsTooBig(!picked.dataUrl);
+		if (picked.dataUrl) onLogo(picked.dataUrl);
+	}
+
 	const pick = (file: File | undefined) => {
 		if (!file) return;
 		setIsTooBig(file.size > 256 * 1024);
@@ -558,7 +581,7 @@ const Status: React.FC<{
 			text={t("projects.logo.upload")}
 			isLoading={busy === "logo"}
 			isDisabled={!!project.siteLogo || (busy !== null && busy !== "logo")}
-			onClick={() => fileRef.current?.click()}
+			onClick={() => (dialogApi.isAvailable() ? void pickLogo() : fileRef.current?.click())}
 		/>
 	);
 

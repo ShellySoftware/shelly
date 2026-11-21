@@ -9,4 +9,4 @@ export const notificationsMock = (now = Date.now()): ShellyNotification[] => [
 	{ id: "sign-in", kind: "sign-in", title: { en: "New sign-in", ru: "Новый вход" }, text: { en: "Shelly · laptop", ru: "Shelly · laptop" }, at: now - 2 * HOUR, isRead: false },
 	{ id: "music-stopped", kind: "project", title: { en: "Music stopped", ru: "Музыка остановлена" }, text: { en: "Stopped by hand", ru: "Остановлен вручную" }, at: now - 6 * HOUR, isRead: true },
 	{ id: "scrub", kind: "snapshot", title: { en: "Pool check finished", ru: "Проверка пула закончена" }, text: { en: "tank · no errors", ru: "tank · без ошибок" }, at: now - 3 * DAY, isRead: true }
-]
+];

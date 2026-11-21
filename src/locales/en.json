@@ -221,6 +221,7 @@
 		"search-clear": "Clear the search",
 		"new-folder": "Folder",
 		"upload": "Upload",
+		"upload-title": "Choose files to upload",
 		"name": "Name",
 		"name-invalid": "A name cannot contain “/” or “\\”.",
 		"list": {
@@ -502,7 +503,9 @@
 			"locked": "The icon comes from the project's site — you cannot upload your own",
 			"upload": "Upload yours",
 			"remove": "Remove yours",
-			"too-big": "The file is larger than 256 KB — choose a smaller one."
+			"too-big": "The file is larger than 256 KB — choose a smaller one.",
+			"pick-title": "Choose the project icon",
+			"pick-filter": "Images"
 		},
 		"status": {
 			"title": "Project",
@@ -540,13 +543,28 @@
 			"added": "connected {{time}}",
 			"remove": "Disconnect",
 			"empty": "No domains — the project's public paths are not visible from outside.",
-			"note": "A domain goes through Cloudflare Tunnel: the server keeps the outgoing connection itself, no ports on the router. Only this project's public paths open on the domain.",
+			"note": "A domain goes through Cloudflare Tunnel: the server keeps the outgoing connection itself, no ports on the router. A domain is connected with one CNAME record in its DNS; only this project's public paths open on it.",
 			"form": {
 				"title": "Connect a domain",
-				"subtitle": "The domain must be added to your Cloudflare account — Shelly creates the record for it.",
+				"subtitle": "After that Shelly shows the record to add to the domain's DNS.",
 				"name": "Domain",
 				"invalid": "This does not look like a domain. It should be like files.example.com.",
 				"submit": "Connect"
+			},
+			"record": {
+				"open": "DNS record",
+				"title": "Record for DNS",
+				"text": "Add this record to the domain's DNS in Cloudflare and keep proxying on (the orange cloud). Shelly needs no Cloudflare keys for this.",
+				"type": "Type",
+				"name": "Name",
+				"value": "Value",
+				"copy": "Copy",
+				"copied": "Copied",
+				"check": "Check",
+				"states": {
+					"active": "the record is found — the domain works",
+					"pending": "the record is not visible yet — DNS takes up to a few minutes to update"
+				}
 			}
 		},
 		"logs": {
@@ -873,7 +891,7 @@
 			"off": "not connected",
 			"text": "Project domains go out through the tunnel. No ports on the router.",
 			"disconnect": "Disconnect",
-			"hint": "The tunnel is needed to connect domains to projects. Create it in Cloudflare Zero Trust and paste the token.",
+			"hint": "The tunnel is needed to connect domains to projects. Create it in Cloudflare Zero Trust and paste the token. Domains are then connected with a DNS record — Shelly needs no access to your DNS.",
 			"token": "Tunnel token",
 			"connect": "Connect"
 		},

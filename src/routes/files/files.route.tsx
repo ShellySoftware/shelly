@@ -6,8 +6,9 @@ import filesStyles from "./files.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
+import { dialogApi } from "@/api/dialog.api";
 import { filesApi } from "@/api/files.api";
-import { FileEntry, FileShare, FileVolume, TrashEntry } from "@/interfaces/files.interface";
+import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import { Files } from "@/routes/files/files.parts";
 import {
 	ButtonWidget, CardWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
@@ -123,12 +124,17 @@ export const FilesRoute: React.FC = () => {
 		}
 	}
 
-	const upload = async (files: FileList | null) => {
+	const pickAndUpload = async () => {
+		const picked = await dialogApi.pickFiles(t("files.upload-title")).catch(() => []);
+		await upload(picked);
+	}
+
+	const upload = async (files: FileList | FileUpload[] | null) => {
 		if (!files || files.length === 0) return;
 		setIsUploading(true);
 		setError(null);
 		try {
-			await filesApi.upload(volume, path, [...files].map(file => ({ name: file.name, sizeBytes: file.size })));
+			await filesApi.upload(volume, path, [...files].map(file => ({ name: file.name, sizeBytes: "sizeBytes" in file ? file.sizeBytes : file.size })));
 			reload();
 		} catch (caught) {
 			setError(errorMessage(caught));
@@ -271,7 +277,7 @@ export const FilesRoute: React.FC = () => {
 										borderRadius="12px"
 										text={t("files.upload")}
 										isLoading={isUploading}
-										onClick={() => uploadRef.current?.click()}
+										onClick={() => (dialogApi.isAvailable() ? void pickAndUpload() : uploadRef.current?.click())}
 									/>
 									<input
 										ref={uploadRef}
@@ -450,7 +456,12 @@ export const FilesRoute: React.FC = () => {
 					<div className={filesStyles.popup__form}>
 						{share ? (
 							<>
-								<pre className={filesStyles.share__url}>{share.url}</pre>
+								<pre
+									data-selectable
+									className={filesStyles.share__url}
+								>
+									{share.url}
+								</pre>
 								<StyledTextWidget
 									size="s12"
 									weight="w400"
