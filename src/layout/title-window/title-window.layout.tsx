@@ -1,7 +1,7 @@
 import clsx from "clsx";
-import { Copy, Minus, Square, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { WindowCloseIcon, WindowMaximizeIcon, WindowMinimizeIcon, WindowRestoreIcon } from "@/assets/icons/custom";
 import titleWindowStyles from "./title-window.module.scss";
 import { windowApi } from "@/api/window.api";
 import { NAUTILUS } from "@/layout/logo.layout";
@@ -48,27 +48,27 @@ export const TitleWindowLayout: React.FC = () => {
 			</span>
 			<div className={titleWindowStyles["title-window-layout__controls"]}>
 				<ButtonIconWidget
-					icon={Minus}
+					icon={WindowMinimizeIcon}
 					label={t("window.minimize")}
-					size={14}
+					size={18}
 					tabIndex={-1}
 					hasPressAnimation={false}
 					className={titleWindowStyles["title-window-layout__control"]}
 					onClick={() => void windowApi.minimize()}
 				/>
 				<ButtonIconWidget
-					icon={isMaximized ? Copy : Square}
+					icon={isMaximized ? WindowRestoreIcon : WindowMaximizeIcon}
 					label={t(isMaximized ? "window.restore" : "window.maximize")}
-					size={isMaximized ? 12 : 13}
+					size={18}
 					tabIndex={-1}
 					hasPressAnimation={false}
 					className={titleWindowStyles["title-window-layout__control"]}
 					onClick={() => void windowApi.toggleMaximize()}
 				/>
 				<ButtonIconWidget
-					icon={X}
+					icon={WindowCloseIcon}
 					label={t("window.close")}
-					size={15}
+					size={18}
 					tabIndex={-1}
 					hasPressAnimation={false}
 					className={clsx(titleWindowStyles["title-window-layout__control"], titleWindowStyles["title-window-layout__control--close"])}
