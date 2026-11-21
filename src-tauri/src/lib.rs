@@ -2,7 +2,7 @@ mod application;
 mod backend;
 mod commands;
 
-use application::ui::window::{placement, restore};
+use application::ui::window::{menu, placement, restore};
 use tauri::{Manager, WindowEvent};
 
 pub const MAIN_WINDOW: &str = "main";
@@ -20,6 +20,7 @@ fn fit_main_window_to_monitor(window: &tauri::WebviewWindow) {
 pub fn run() {
     application::ui::platform::display_backend::prefer_wayland();
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             application::ui::tray::show_main_window(app);
         }))
@@ -40,6 +41,7 @@ pub fn run() {
                     WindowEvent::Resized(_) => restore::track(&event_window),
                     _ => {}
                 });
+                menu::track(&window);
                 fit_main_window_to_monitor(&window);
                 restore::track(&window);
                 let _ = window.show();

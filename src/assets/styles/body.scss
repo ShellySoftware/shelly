@@ -16,6 +16,8 @@ html, body {
 		text-decoration: none;
 		-webkit-appearance: none;
 		appearance: none;
+		-webkit-user-select: none;
+		user-select: none;
 		outline: 0;
 		list-style: none;
 		border: 0;
@@ -25,6 +27,21 @@ html, body {
 	textarea {
 		font-family: inherit;
 		color: inherit;
+		-webkit-user-select: text;
+		user-select: text;
+	}
+
+	a,
+	img {
+		-webkit-user-drag: none;
+	}
+
+	[contenteditable],
+	[contenteditable] *,
+	[data-selectable],
+	[data-selectable] * {
+		-webkit-user-select: text;
+		user-select: text;
 	}
 
 	button {
@@ -166,4 +183,12 @@ html, body {
 :root[data-menu-open] #root,
 :root[data-menu-open] [data-modal-overlay] {
 	pointer-events: none;
+}
+
+.native-dialog-blocker {
+	position: fixed;
+	inset: 0;
+	z-index: 1001;
+	cursor: wait;
+	background-color: rgba(var(--base-color-bg-primary-rgb), 0.5);
 }

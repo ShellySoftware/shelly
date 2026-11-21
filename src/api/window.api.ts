@@ -1,8 +1,10 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { command } from "@/api/tauri.api";
 
 export const windowApi = {
 	isAvailable: (): boolean => isTauri(),
+	showSystemMenu: (): Promise<void> => command<void>("show_window_menu", {}, () => Promise.resolve()),
 	minimize: async (): Promise<void> => {
 		if (isTauri()) await getCurrentWindow().minimize();
 	},

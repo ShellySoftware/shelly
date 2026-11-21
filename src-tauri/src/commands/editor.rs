@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+use crate::application::ui::window::menu;
 use crate::backend::api::ApiError;
 
 const EDITOR_WINDOW_PREFIX: &str = "editor-";
@@ -22,12 +23,13 @@ pub async fn editor_open(app: AppHandle, project: String) -> Result<(), ApiError
         let _ = window.set_focus();
         return Ok(());
     }
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("editor/{project}").into()))
+    let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("editor/{project}").into()))
         .title("Shelly")
         .inner_size(EDITOR_WINDOW_SIZE.0, EDITOR_WINDOW_SIZE.1)
         .min_inner_size(EDITOR_WINDOW_MIN_SIZE.0, EDITOR_WINDOW_MIN_SIZE.1)
         .decorations(false)
         .build()
         .map_err(|_| ApiError::new(0, "unknown"))?;
+    menu::track(&window);
     Ok(())
 }

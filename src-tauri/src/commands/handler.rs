@@ -1,9 +1,13 @@
 macro_rules! handler {
     () => {
         tauri::generate_handler![
+            crate::application::ui::window::menu::show_window_menu,
+
             crate::commands::app::app_set_background,
             crate::commands::app::app_set_language,
             crate::commands::editor::editor_open,
+            crate::commands::dialog::dialog_pick_files,
+            crate::commands::dialog::dialog_pick_image,
 
             crate::commands::server::server_address,
             crate::commands::server::server_connect,

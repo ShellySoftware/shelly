@@ -15,8 +15,13 @@ export const TitleWindowLayout: React.FC = () => {
 
 	return (
 		<div
+			data-title-window
 			data-tauri-drag-region="deep"
 			className={titleWindowStyles["title-window-layout"]}
+			onContextMenu={event => {
+				if ((event.target as HTMLElement).closest("button")) return;
+				void windowApi.showSystemMenu();
+			}}
 			onDoubleClick={event => {
 				if (!(event.target as HTMLElement).closest("button")) void windowApi.toggleMaximize();
 			}}

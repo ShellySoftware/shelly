@@ -10,6 +10,13 @@ export default {
 		commands: {
 			app_set_background: () => null,
 			app_set_language: () => null,
+			show_window_menu: () => null,
+			dialog_pick_files: () => [{ path: "/home/owner/report.pdf", name: "report.pdf", sizeBytes: 482113 }],
+			dialog_pick_image: () => ({
+				name: "logo.svg",
+				sizeBytes: 164,
+				dataUrl: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#16A34A"/><circle cx="16" cy="16" r="8" fill="#fff"/></svg>')}`
+			}),
 			editor_open: ({ project }) => {
 				window.location.assign(`/editor/${project}`);
 				return null;
