@@ -191,7 +191,7 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				[4320, "info", "stopped by the owner"],
 				[4350, "info", "rescan finished: 1 842 tracks"]
 			]),
-			permissions: [permission("volume", "tank/music"), permission("bluetooth", "Living room speaker", false), permission("jobs"), permission("domain", null, false)]
+			permissions: [permission("volume", "tank/music"), permission("bluetooth", "speaker"), permission("jobs"), permission("domain", null, false)]
 		}
 	]
 })

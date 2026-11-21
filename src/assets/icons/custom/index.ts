@@ -1,3 +1,4 @@
+export * from "@/assets/icons/custom/icons/bluetooth.icon";
 export * from "@/assets/icons/custom/icons/check.icon";
 export * from "@/assets/icons/custom/icons/chevron-down.icon";
 export * from "@/assets/icons/custom/icons/close.icon";

@@ -1,0 +1,128 @@
+.devices__hello {
+	margin: 28px 0 18px;
+
+	h1 {
+		margin: 0 0 var(--spacing-extra-small);
+		font-size: 30px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	p {
+		margin: 0;
+		color: var(--base-color-text-secondary);
+	}
+}
+
+.devices__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 380px;
+	gap: 14px;
+	align-items: start;
+}
+
+.devices__side {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.devices {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.device {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+	gap: 14px;
+	align-items: center;
+	padding: 14px;
+	border: 1px solid var(--base-color-border-faint);
+	border-radius: 14px;
+
+	&--compact {
+		gap: var(--spacing-medium);
+		padding: var(--spacing-medium);
+	}
+}
+
+.device__icon {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: var(--border-radius-12px);
+}
+
+.device__body {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.device__title {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-small);
+	align-items: center;
+}
+
+.device__name {
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.device__actions {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+}
+
+.text {
+	line-height: 1.45;
+	color: var(--base-color-text-secondary);
+}
+
+.note {
+	display: block;
+	margin-top: var(--spacing-large);
+	line-height: 1.5;
+	color: var(--base-color-text-secondary);
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.row {
+	display: flex;
+	gap: var(--spacing-medium);
+	justify-content: space-between;
+}
+
+.popup__form {
+	--reveal-gap: var(--spacing-large);
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-large);
+}
+
+.popup__field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+@media (max-width: 1180px) {
+	.devices__grid {
+		grid-template-columns: 1fr;
+	}
+}

@@ -11,6 +11,7 @@ import { AppLayout } from "@/layout/app.layout";
 import { AuthLayout } from "@/layout/auth.layout";
 import { StorageRoute } from "@/routes/storage/storage.route";
 import { OverviewRoute } from "@/routes/overview/overview.route";
+import { DevicesRoute } from "@/routes/devices/devices.route";
 import { EditorRoute } from "@/routes/editor/editor.route";
 import { ProjectsRoute } from "@/routes/projects/projects.route";
 import { ServerRoute } from "@/routes/server.route";
@@ -141,6 +142,7 @@ export const App: React.FC = () => {
 							<Route index element={<OverviewRoute />} />
 							<Route path="storage" element={<StorageRoute />} />
 							<Route path="projects/:id?/:tab?" element={<ProjectsRoute />} />
+							<Route path="devices" element={<DevicesRoute />} />
 							<Route path="*" element={<Navigate to="/" replace />} />
 						</Route>
 					)}

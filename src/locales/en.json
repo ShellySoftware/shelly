@@ -516,6 +516,79 @@
 			"undo": "Undo the change"
 		}
 	},
+	"devices": {
+		"title": "Devices",
+		"subtitle": "Bluetooth devices near the server: pairing, state and which projects use them.",
+		"failed": "Could not load the devices.",
+		"close": "Close",
+		"cancel": "Cancel",
+		"states": {
+			"connected": "connected",
+			"nearby": "nearby",
+			"away": "out of sight"
+		},
+		"kinds": {
+			"audio": "audio",
+			"sensor": "sensor",
+			"light": "light",
+			"other": "other"
+		},
+		"battery": "battery {{percent}}%",
+		"signal": {
+			"strong": "strong signal",
+			"medium": "medium signal",
+			"weak": "weak signal"
+		},
+		"seen": "last seen {{time}}",
+		"used-by": "Used by: {{projects}}",
+		"unused": "Not used by projects",
+		"paired": {
+			"title": "Paired devices",
+			"empty": "No paired devices. Find a device on the right and pair it.",
+			"connect": "Connect",
+			"disconnect": "Disconnect",
+			"forget": "Forget",
+			"away-hint": "The device is out of sight — bring it closer to the server or turn it on",
+			"note": "A project gets a device by its name and only when the Permissions tab allows it. Bluetooth works within about 10 meters of the server."
+		},
+		"adapter": {
+			"title": "Adapter",
+			"power": "Bluetooth is on",
+			"state": "State",
+			"on": "on",
+			"off": "off",
+			"model": "Model",
+			"name": "System name",
+			"address": "Address",
+			"missing": "The server has no Bluetooth adapter. Plug in a USB adapter — Shelly will find it.",
+			"off-hint": "Turn Bluetooth on first"
+		},
+		"found": {
+			"title": "Nearby",
+			"scan": "Search",
+			"scanning": "Looking for devices near the server…",
+			"hint": "Put the device into pairing mode and press Search.",
+			"empty": "No new devices nearby.",
+			"unknown": "No name",
+			"pair": "Pair"
+		},
+		"pair": {
+			"title": "Pair the device",
+			"name": "Name in Shelly",
+			"hint": "Projects reach the device by this name: devices.bluetooth(\"{{name}}\").",
+			"submit": "Pair",
+			"errors": {
+				"invalid": "Latin letters, digits and hyphen, starting with a letter.",
+				"taken": "This name is already taken."
+			}
+		},
+		"forget": {
+			"title": "Forget the device?",
+			"text": "Shelly will unpair {{model}}. To bring the device back you will have to pair it again.",
+			"used": "Projects use this device: {{projects}}. They will lose it after this.",
+			"confirm": "Forget"
+		}
+	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
 		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",
@@ -536,7 +609,8 @@
 		"remote-denied": "The storage refused: check the account ID, the bucket and the keys.",
 		"domain-taken": "This domain is already connected to another project.",
 		"build-failed": "The new version did not build — the previous one is running. Check {{file}}.",
-		"ai-key-rejected": "The key was rejected. Check that it is copied in full."
+		"ai-key-rejected": "The key was rejected. Check that it is copied in full.",
+		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode."
 	},
 	"device": {
 		"browser": "Browser"
