@@ -150,6 +150,19 @@ html, body {
 	height: 100%;
 }
 
+:root[data-theme-switching],
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+	transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.2s;
+	animation-timing-function: ease-out;
+}
+
 :root[data-menu-open] #root,
 :root[data-menu-open] [data-modal-overlay] {
 	pointer-events: none;

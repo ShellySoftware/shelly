@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { appApi } from "@/api/app.api";
 
 export type Theme = "system" | "light" | "dark";
@@ -15,6 +15,18 @@ const stored = (): Theme => {
 	}
 }
 
+const switchSmoothly = (change: () => void): void => {
+	const root = document.documentElement;
+	const finish = () => root.removeAttribute("data-theme-switching");
+	root.setAttribute("data-theme-switching", "");
+	if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		change();
+		requestAnimationFrame(() => requestAnimationFrame(finish));
+		return;
+	}
+	void document.startViewTransition(change).finished.finally(finish);
+}
+
 const syncWindowBackground = (): void => {
 	const color = getComputedStyle(document.documentElement).getPropertyValue("--base-color-bg-primary").trim();
 	if (color) void appApi.setBackground(color).catch(() => undefined);
@@ -28,19 +40,22 @@ export const applyStoredTheme = (): void => {
 }
 
 export const followSystemTheme = (): void => {
-	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncWindowBackground);
+	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => switchSmoothly(syncWindowBackground));
 }
 
 export const useTheme = () => {
 	const [theme, setTheme] = useState<Theme>(stored);
+	const appliedRef = useRef(theme);
 
 	useEffect(() => {
+		if (appliedRef.current === theme) return;
+		appliedRef.current = theme;
 		try {
 			localStorage.setItem(THEME_KEY, theme);
 		} catch {
 			return;
 		} finally {
-			applyStoredTheme();
+			switchSmoothly(applyStoredTheme);
 		}
 	}, [theme]);
 

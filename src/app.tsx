@@ -1,3 +1,145 @@
-import React from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { RealtimeProvider } from "@/context/realtime.context";
+import { ApiError, toApiError } from "@/api/http.api";
+import { ownerApi } from "@/api/owner.api";
+import { realtimeApi } from "@/api/realtime.api";
+import { serverApi } from "@/api/server.api";
+import { sessionApi } from "@/api/session.api";
+import { AppLayout } from "@/layout/app.layout";
+import { AuthLayout } from "@/layout/auth.layout";
+import { OverviewRoute } from "@/routes/overview/overview.route";
+import { ServerRoute } from "@/routes/server.route";
+import { SetupRoute } from "@/routes/setup.route";
+import { SignInRoute } from "@/routes/sign-in.route";
+import { ButtonWidget, NoticeWidget } from "@/widget";
+import { errorMessage } from "@/utils/api-error.util";
+import { session } from "@/utils/session.util";
 
-export const App: React.FC = () => null;
+type Gate = "loading" | "server" | "setup" | "sign-in" | "app" | ApiError;
+
+const RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 15_000];
+
+export const App: React.FC = () => {
+	const { t } = useTranslation();
+	const isSignedIn = useSyncExternalStore(session.subscribe, session.isSignedIn);
+	const [server, setServer] = useState<string | null | undefined>(undefined);
+	const [isSetUp, setIsSetUp] = useState<boolean | null>(null);
+	const [error, setError] = useState<ApiError | null>(null);
+	const [isChoosingServer, setIsChoosingServer] = useState(false);
+	const attemptRef = useRef(0);
+
+	const load = useCallback(async () => {
+		try {
+			const address = await serverApi.address();
+			setServer(address);
+			if (!address) {
+				setError(null);
+				return;
+			}
+			const [state, signedIn] = await Promise.all([ownerApi.state(), sessionApi.isSignedIn()]);
+			attemptRef.current = 0;
+			setError(null);
+			setIsSetUp(state.isSetUp);
+			session.set(signedIn);
+		} catch (caught) {
+			attemptRef.current++;
+			setError(toApiError(caught));
+		}
+	}, []);
+
+	useEffect(() => {
+		void load();
+	}, [load]);
+
+	useEffect(() => {
+		if (!error) return;
+		const timer = setTimeout(() => void load(), RETRY_DELAYS_MS[Math.min(attemptRef.current - 1, RETRY_DELAYS_MS.length - 1)]);
+		return () => clearTimeout(timer);
+	}, [error, load]);
+
+	useEffect(() => {
+		if (isSignedIn) setIsSetUp(true);
+	}, [isSignedIn]);
+
+	useEffect(() => realtimeApi.onSessionEnded(() => session.set(false)), []);
+
+	const connected = (address: string) => {
+		if (address !== server) {
+			session.set(false);
+			setIsSetUp(null);
+		}
+		setIsChoosingServer(false);
+		setServer(address);
+		void load();
+	}
+
+	const gate: Gate = isChoosingServer ? "server" : error ?? (server === undefined ? "loading" : server === null ? "server" : isSetUp === null ? "loading" : !isSetUp ? "setup" : isSignedIn ? "app" : "sign-in");
+
+	if (gate === "loading") return null;
+	if (gate === "server") {
+		return (
+			<ServerRoute
+				onConnected={connected}
+				onBack={server ? () => setIsChoosingServer(false) : undefined}
+			/>
+		);
+	}
+	if (gate instanceof ApiError) {
+		return (
+			<AuthLayout
+				title={t("connection.title")}
+				subtitle={t("connection.subtitle")}
+			>
+				<NoticeWidget tone="warning">{errorMessage(gate)}</NoticeWidget>
+				<ButtonWidget
+					variant="primary"
+					borderRadius="12px"
+					text={t("common.retry")}
+					onClick={() => void load()}
+				/>
+				<ButtonWidget
+					variant="secondary"
+					borderRadius="12px"
+					text={t("server.change")}
+					onClick={() => setIsChoosingServer(true)}
+				/>
+			</AuthLayout>
+		);
+	}
+
+	return (
+		<RealtimeProvider isSignedIn={isSignedIn}>
+			<BrowserRouter>
+				<Routes>
+					{gate === "setup" && <Route path="*" element={<SetupRoute />} />}
+					{gate === "sign-in" && (
+						<Route
+							path="*"
+							element={(
+								<SignInRoute
+									server={server ?? ""}
+									onChangeServer={() => setIsChoosingServer(true)}
+								/>
+							)}
+						/>
+					)}
+					{gate === "app" && (
+						<Route
+							element={(
+								<AppLayout
+									server={server ?? ""}
+									onChangeServer={() => setIsChoosingServer(true)}
+								/>
+							)}
+						>
+							<Route index element={<OverviewRoute />} />
+							<Route path="*" element={<Navigate to="/" replace />} />
+						</Route>
+					)}
+				</Routes>
+			</BrowserRouter>
+		</RealtimeProvider>
+	);
+}

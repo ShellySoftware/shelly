@@ -1,0 +1,15 @@
+import { ApiError, toApiError } from "@/api/http.api";
+import i18n from "@/utils/i18n.util";
+
+const KNOWN = new Set([
+	"network", "server-unavailable", "invalid-input", "too-many-attempts", "already-set-up", "not-set-up",
+	"wrong-setup-key", "setup-expired", "wrong-code", "invalid-credentials", "invalid-address", "not-shelly", "no-server", "storage"
+]);
+
+export const errorMessage = (caught: unknown): string => {
+	const error: ApiError = toApiError(caught);
+	if (error.code === "too-many-attempts" && typeof error.details.retryAfter === "number") {
+		return i18n.t("errors.too-many-attempts-wait", { minutes: Math.ceil(error.details.retryAfter / 60) });
+	}
+	return i18n.t(`errors.${KNOWN.has(error.code) ? error.code : "unknown"}`);
+}

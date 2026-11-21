@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
@@ -16,8 +17,10 @@ trackPrimaryPress();
 
 createRoot(document.getElementById("root")!).render(
 	<React.StrictMode>
-		<WindowLayout>
-			<App />
-		</WindowLayout>
+		<MotionConfig reducedMotion="user">
+			<WindowLayout>
+				<App />
+			</WindowLayout>
+		</MotionConfig>
 	</React.StrictMode>
 );

@@ -1,8 +1,231 @@
 {
+	"common": {
+		"retry": "Retry"
+	},
+	"theme": {
+		"system": "System theme",
+		"light": "Light theme",
+		"dark": "Dark theme",
+		"switch": "{{theme}} — click to switch"
+	},
+	"language": {
+		"switch": "Language: English — click to switch"
+	},
+	"connection": {
+		"title": "No connection to the server",
+		"subtitle": "Couldn't reach the Shelly server. Shelly keeps trying by itself — as soon as the server is up, everything opens.",
+		"lost": "No connection · reconnecting",
+		"lost-hint": "What you see may be outdated. Shelly reconnects and refreshes it by itself."
+	},
+	"navigation": {
+		"label": "Sections",
+		"overview": "Overview",
+		"files": "Files",
+		"projects": "Projects",
+		"disks": "Disks",
+		"tasks": "Tasks",
+		"journal": "Journal",
+		"settings": "Settings",
+		"soon": "Soon",
+		"sign-out": "Sign out"
+	},
+	"header": {
+		"server": {
+			"label": "Server {{server}}",
+			"connected": "Connected to {{server}}",
+			"change": "Another server"
+		},
+		"create": {
+			"label": "New",
+			"project": "Project",
+			"upload": "Upload files",
+			"snapshot": "Pool snapshot",
+			"soon": "Arrives with its section"
+		},
+		"search": {
+			"open": "Search · Ctrl+K",
+			"title": "Search",
+			"placeholder": "Sections, projects, files",
+			"clear": "Clear",
+			"close": "Close",
+			"sections": "Sections",
+			"projects": "Projects",
+			"files": "Files",
+			"empty": "Nothing found",
+			"soon": "Soon"
+		},
+		"notifications": {
+			"open": "Notifications",
+			"unread_one": "Notifications · {{count}} new",
+			"unread_other": "Notifications · {{count}} new",
+			"title": "Notifications",
+			"read-all": "Mark all read",
+			"empty": "No notifications"
+		},
+		"menu": {
+			"open": "Menu",
+			"theme": "Theme",
+			"themes": {
+				"system": "System",
+				"light": "Light",
+				"dark": "Dark"
+			},
+			"language": "Language",
+			"sign-out": "Sign out"
+		}
+	},
+	"setup": {
+		"password": {
+			"title": "Set up Shelly",
+			"subtitle": "The server printed the setup key to its log on start: “setup key: XXXX-XXXX-XXXX”. The owner can't be created without it.",
+			"key": "Setup key",
+			"password": "Password",
+			"password-hint": "At least 12 characters",
+			"repeat": "Password again",
+			"submit": "Next",
+			"mismatch": "The passwords don't match."
+		},
+		"code": {
+			"title": "Two-factor protection",
+			"subtitle": "Scan the QR in an authenticator app (Aegis, 2FAS, Google Authenticator) and enter the code it shows.",
+			"qr": "QR code for the authenticator app",
+			"manual": "Can't scan — enter the key by hand:",
+			"field": "Code from the app",
+			"submit": "Confirm",
+			"cell": "Digit {{position}} of {{length}}"
+		},
+		"codes": {
+			"title": "Recovery codes",
+			"subtitle": "If you lose your phone, sign in with one of them. Each code works once. They won't be shown again: save them in a password manager.",
+			"copy": "Copy",
+			"copied": "Copied",
+			"done": "I saved the codes"
+		}
+	},
+	"sign-in": {
+		"title": "Sign in to Shelly",
+		"subtitle": "Your password and a code from the authenticator app. No phone — a recovery code works too.",
+		"password": "Password",
+		"code": "Code",
+		"code-hint": "6 digits from the app or a recovery code like xxxx-xxxx",
+		"submit": "Sign in"
+	},
+	"overview": {
+		"greeting": {
+			"night": "Good night,",
+			"morning": "Good morning,",
+			"day": "Good afternoon,",
+			"evening": "Good evening,"
+		},
+		"subtitle": "Here is what is happening on the server today.",
+		"all": "All",
+		"failed": "Couldn't load the overview.",
+		"stats": {
+			"free": "Free",
+			"of": "of {{total}}",
+			"used": "{{percent}} used · pool {{pool}}",
+			"projects": "Projects",
+			"running": "running",
+			"all-ok": "all fine",
+			"stopped_one": "{{count}} stopped",
+			"stopped_other": "{{count}} stopped",
+			"snapshot": "Last snapshot",
+			"snapshots_one": "+{{count}} snapshot today",
+			"snapshots_other": "+{{count}} snapshots today",
+			"uptime": "Since reboot"
+		},
+		"projects": {
+			"title": "Projects",
+			"running": "running",
+			"stopped": "stopped"
+		},
+		"tasks": {
+			"title": "Tasks",
+			"kinds": {
+				"snapshot": "Pool snapshot",
+				"scrub": "Pool check (scrub)",
+				"previews": "Previews for new photos",
+				"cloud-copy": "Copy to the cloud"
+			},
+			"schedule": {
+				"hourly": "Every hour",
+				"nightly": "At night, in one batch",
+				"daily": "Every day",
+				"monthly": "Once a month"
+			},
+			"keeps_one": "kept {{count}} day",
+			"keeps_other": "kept {{count}} days",
+			"ok": "no errors",
+			"failed": "failed"
+		},
+		"storage": {
+			"title": "Storage",
+			"used": "Used:",
+			"used-value": "{{used}} ({{percent}} of {{total}})",
+			"single_one": "{{count}} disk · no mirror",
+			"single_other": "{{count}} disks · no mirror",
+			"mirrored_one": "{{count}} disk · mirror",
+			"mirrored_other": "{{count}} disks · mirror"
+		},
+		"categories": {
+			"photos": "Photos",
+			"videos": "Videos",
+			"documents": "Documents",
+			"other": "Other"
+		},
+		"actions": {
+			"title": "Quick actions",
+			"snapshot": "Take a snapshot",
+			"check": "Check disks",
+			"restart": "Restart a project",
+			"terminal": "Server terminal",
+			"soon": "soon",
+			"placeholder": "zpool status tank"
+		},
+		"cpu": {
+			"title": "CPU load",
+			"week": "Week",
+			"tip": "{{day}} · {{percent}}"
+		},
+		"files": {
+			"title": "Recent files"
+		}
+	},
+	"errors": {
+		"network": "The server doesn't respond. Check the address and that Shelly is running.",
+		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",
+		"invalid-input": "Check the fields — something is filled in wrong.",
+		"too-many-attempts": "Too many attempts. Wait and try again.",
+		"too-many-attempts-wait": "Too many attempts. Try again in {{minutes}} min.",
+		"already-set-up": "Shelly is already set up — sign in.",
+		"not-set-up": "Shelly isn't set up yet.",
+		"wrong-setup-key": "Wrong setup key. Take it from the latest server start.",
+		"setup-expired": "Setup has expired — start over.",
+		"wrong-code": "The code didn't fit. Check the time on your phone and enter a new code.",
+		"invalid-credentials": "Wrong password or code.",
+		"unknown": "Something went wrong. Try again.",
+		"invalid-address": "That doesn't look like an address. Something like 192.168.1.10:3100 is needed.",
+		"not-shelly": "Something other than Shelly answers at this address. Check the address and the port.",
+		"no-server": "No server is chosen.",
+		"storage": "Couldn't save data on this computer."
+	},
+	"device": {
+		"browser": "Browser"
+	},
 	"window": {
 		"minimize": "Minimize",
 		"maximize": "Maximize",
 		"restore": "Restore",
 		"close": "Close"
+	},
+	"server": {
+		"title": "Connect to the server",
+		"subtitle": "The address of the computer where Shelly is installed. install.sh showed it at the end of the installation.",
+		"address": "Server address",
+		"hint": "For example 192.168.1.10:3100 or shelly.tail1234.ts.net — without a port it uses 3100",
+		"submit": "Connect",
+		"back": "Back",
+		"change": "Another server",
+		"current": "Server: {{server}}"
 	}
 }
