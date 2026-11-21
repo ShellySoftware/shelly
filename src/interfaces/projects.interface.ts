@@ -1,0 +1,95 @@
+import { Localized } from "@/interfaces/localized.interface";
+import { ProjectIcon } from "@/interfaces/overview.interface";
+
+interface SettingBase {
+	key: string;
+	label: Localized;
+	hint: Localized;
+}
+
+export type SettingField =
+	| SettingBase & { kind: "volume" }
+	| SettingBase & { kind: "number"; min: number; max: number; unit: Localized }
+	| SettingBase & { kind: "toggle" }
+	| SettingBase & { kind: "choice"; options: { value: string; label: Localized }[] }
+	| SettingBase & { kind: "folders" }
+	| SettingBase & { kind: "secret" };
+
+export type SettingValue = string | number | boolean | string[];
+
+export type SettingValues = Record<string, SettingValue>;
+
+export type ProjectTab = "interface" | "code" | "settings" | "api" | "domains" | "logs" | "permissions";
+
+export interface ProjectFile {
+	path: string;
+	content: string;
+}
+
+export interface ProjectFileChange {
+	path: string;
+	content: string | null;
+}
+
+export interface ProjectDeploy {
+	version: string;
+	startedAt: number;
+}
+
+export interface ProjectEndpoint {
+	id: string;
+	kind: "http" | "ws";
+	method: string | null;
+	path: string;
+	isPublic: boolean;
+	requestsToday: number;
+}
+
+export interface ProjectDomain {
+	name: string;
+	state: "active" | "pending";
+	addedAt: number;
+}
+
+export type LogLevel = "info" | "warning" | "error";
+
+export interface ProjectLog {
+	id: number;
+	time: number;
+	level: LogLevel;
+	text: string;
+}
+
+export type PermissionKind = "volume" | "remote" | "bluetooth" | "public" | "domain" | "jobs" | "notify";
+
+export interface ProjectPermission {
+	key: string;
+	kind: PermissionKind;
+	target: string | null;
+	isGranted: boolean;
+}
+
+export interface Project {
+	id: string;
+	icon: ProjectIcon;
+	name: Localized;
+	description: Localized;
+	isRunning: boolean;
+	version: string;
+	startedAt: number | null;
+	schema: SettingField[];
+	values: SettingValues;
+	schemaSource: string;
+	files: ProjectFile[];
+	siteLogo: string | null;
+	customLogo: string | null;
+	endpoints: ProjectEndpoint[];
+	domains: ProjectDomain[];
+	logs: ProjectLog[];
+	permissions: ProjectPermission[];
+}
+
+export interface Projects {
+	projects: Project[];
+	volumes: string[];
+}

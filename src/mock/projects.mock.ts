@@ -1,0 +1,197 @@
+import {
+	LogLevel, PermissionKind, ProjectDeploy, ProjectDomain, ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects
+} from "@/interfaces/projects.interface";
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const MINUTE = 60 * 1000;
+const SITE_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2F6BFF"/><path fill="#FFFFFF" d="M7 11a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg>')}`;
+
+const days = (count: number) => ({ en: `${count} ${count === 1 ? "day" : "days"}`, ru: `${count} ${count === 1 ? "день" : count < 5 ? "дня" : "дней"}` });
+
+const endpoint = (method: string | null, path: string, isPublic: boolean, requestsToday: number): ProjectEndpoint => ({
+	id: `${method ?? "WS"} ${path}`, kind: method ? "http" : "ws", method, path, isPublic, requestsToday
+});
+
+const permission = (kind: PermissionKind, target: string | null = null, isGranted = true): ProjectPermission => ({
+	key: target ? `${kind}:${target}` : kind, kind, target, isGranted
+});
+
+const logs = (now: number, lines: [number, LogLevel, string][]): ProjectLog[] => lines.map(([minutesAgo, level, text], index) => ({
+	id: lines.length - index, time: now - minutesAgo * MINUTE, level, text
+}));
+
+export const domainMock = (name: string, now = Date.now()): ProjectDomain => {
+	if (name.includes("taken")) throw { status: 409, code: "domain-taken", details: {} };
+	return { name, state: "pending", addedAt: now }
+}
+
+const files = (id: string, permissions: string, settings: string, main: string, ui: string | null): ProjectFile[] => [
+	{
+		path: "shelly.config.ts",
+		content: `import { defineProject, ${[...new Set(`${permissions} ${settings}`.match(/[a-zA-Z0-9]+(?=\()/g))].join(", ")} } from "@shelly/sdk";\n\nexport default defineProject({\n\tid: "${id}",\n\tpermissions: [${permissions}],\n\t${settings.replace(/\n {4}/g, "\n\t\t\t").replace(/\n {2}/g, "\n\t\t").replace(/\n}$/, "\n\t}")}\n});`
+	},
+	{ path: "src/main.ts", content: main },
+	...(ui ? [{ path: "ui/index.html", content: ui }] : []),
+	{ path: "package.json", content: `{\n\t"name": "${id}",\n\t"private": true,\n\t"type": "module",\n\t"dependencies": {\n\t\t"@shelly/sdk": "^1.0.0"\n\t}\n}` }
+];
+
+const page = (title: string, rows: string[]): string => `<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>${title}</title>
+	<style>
+		:root { color-scheme: light dark; font: 14px/1.5 system-ui, sans-serif; }
+		body { margin: 0; padding: 24px; background: Canvas; color: CanvasText; }
+		h1 { margin: 0 0 16px; font-size: 20px; }
+		ul { margin: 0; padding: 0; }
+		li { padding: 10px 12px; border-radius: 10px; list-style: none; }
+		li:nth-child(odd) { background: color-mix(in srgb, CanvasText 6%, transparent); }
+	</style>
+</head>
+<body>
+	<h1>${title}</h1>
+	<ul>
+${rows.map(row => `\t\t<li>${row}</li>`).join("\n")}
+	</ul>
+</body>
+</html>`;
+
+export const deployMock = (version: string, changes: ProjectFileChange[], now = Date.now()): ProjectDeploy => {
+	const broken = changes.find(change => change.content?.includes("FAIL"));
+	if (broken) throw { status: 422, code: "build-failed", details: { file: broken.path } };
+	const [major, minor, patch] = version.split(".").map(Number);
+	return { version: `${major}.${minor}.${patch + 1}`, startedAt: now }
+}
+
+export const projectsMock = (now = Date.now()): Projects => ({
+	volumes: ["tank/files", "tank/photos", "tank/music", "tank/apps"],
+	projects: [
+		{
+			id: "files",
+			icon: "folder",
+			name: { en: "Home storage", ru: "Домашнее хранение" },
+			description: { en: "Your files on your disks", ru: "Свои файлы на своих дисках" },
+			isRunning: true,
+			version: "0.3.0",
+			startedAt: now - 18 * DAY,
+			schema: [
+				{ key: "volume", kind: "volume", label: { en: "Volume for files", ru: "Том для файлов" }, hint: { en: "Where the project keeps its files.", ru: "Где лежат файлы проекта." } },
+				{ key: "trashDays", kind: "number", min: 1, max: 365, unit: { en: "days", ru: "дней" }, label: { en: "Trash", ru: "Корзина" }, hint: { en: "Deleted files are kept this many days, then removed for good.", ru: "Удалённые файлы хранятся столько дней, потом удаляются насовсем." } },
+				{ key: "videoPreviews", kind: "toggle", label: { en: "Video previews", ru: "Превью для видео" }, hint: { en: "Make a cover frame for every video. Runs at night.", ru: "Делать кадр-обложку для каждого видео. Работает ночью." } },
+				{ key: "shareLinkTtl", kind: "choice", options: [{ value: "1d", label: days(1) }, { value: "7d", label: days(7) }, { value: "30d", label: days(30) }], label: { en: "Share links", ru: "Ссылки «поделиться»" }, hint: { en: "How long a link lives by default.", ru: "Сколько живёт ссылка по умолчанию." } },
+				{ key: "cloudCopy", kind: "folders", label: { en: "Cloud copy", ru: "Копия в облако" }, hint: { en: "Folders copied encrypted outside the server.", ru: "Папки, которые копируются зашифрованно вне сервера." } }
+			],
+			values: { volume: "tank/files", trashDays: 30, videoPreviews: true, shareLinkTtl: "7d", cloudCopy: ["Documents", "Photos/2026"] },
+			schemaSource: "settings: {\n  volume: volume(),\n  trashDays: number({\n    min: 1, max: 365,\n    default: 30\n  }),\n  videoPreviews: toggle(),\n  shareLinkTtl: choice(\n    [\"1d\", \"7d\", \"30d\"]\n  ),\n  cloudCopy: folders()\n}",
+			files: files("files", 'volume("tank/files"), r2("archive"), jobs()', "settings: {\n  volume: volume(),\n  trashDays: number({\n    min: 1, max: 365,\n    default: 30\n  }),\n  videoPreviews: toggle(),\n  shareLinkTtl: choice(\n    [\"1d\", \"7d\", \"30d\"]\n  ),\n  cloudCopy: folders()\n}", "import { http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst files = storage.volume(settings.volume);\n\nhttp.get(\"/list\", async request => files.list(request.query.path ?? \"/\"));\n\nhttp.post(\"/upload\", async request => files.write(request.query.path, request.body));\n\njobs.every(\"1d\", async () => {\n\tawait files.trash.clean({ olderThanDays: settings.trashDays });\n});", page("Home storage", ["Documents · 214 files", "Photos · 5 120 files", "Videos · 86 files", "Music · 1 842 files"])),
+			siteLogo: SITE_LOGO,
+			customLogo: null,
+			endpoints: [
+				endpoint("GET", "/apps/files/list", false, 412),
+				endpoint("POST", "/apps/files/upload", false, 38),
+				endpoint("GET", "/apps/files/share/:token", true, 96),
+				endpoint(null, "/apps/files/events", false, 3)
+			],
+			domains: [{ name: "files.example.com", state: "active", addedAt: now - 12 * DAY }],
+			logs: logs(now, [
+				[2, "info", "GET /apps/files/list 200 · 14 ms"],
+				[9, "info", "upload finished: Documents/contract.pdf · 2.4 MB"],
+				[31, "warning", "share link 7f2a… expired, request rejected"],
+				[64, "info", "cloud copy: 128 files → r2 archive · 3 min 12 s"],
+				[190, "error", "preview failed: Videos/trip.mkv · unsupported codec"],
+				[412, "info", "trash cleaned: 17 files · 1.1 GB"]
+			]),
+			permissions: [permission("volume", "tank/files"), permission("remote", "archive"), permission("public"), permission("domain"), permission("jobs"), permission("notify")]
+		},
+		{
+			id: "photos",
+			icon: "camera",
+			name: { en: "Phone photos", ru: "Фото с телефона" },
+			description: { en: "Picks up new photos every hour", ru: "Забирает новые фото каждый час" },
+			isRunning: true,
+			version: "0.2.1",
+			startedAt: now - 18 * DAY,
+			schema: [
+				{ key: "volume", kind: "volume", label: { en: "Volume for photos", ru: "Том для фото" }, hint: { en: "Where new photos land.", ru: "Куда складываются новые фото." } },
+				{ key: "interval", kind: "choice", options: [{ value: "15m", label: { en: "15 minutes", ru: "15 минут" } }, { value: "1h", label: { en: "1 hour", ru: "1 час" } }, { value: "6h", label: { en: "6 hours", ru: "6 часов" } }], label: { en: "How often", ru: "Как часто забирать" }, hint: { en: "The phone is checked this often while it is at home.", ru: "Так часто проверяется телефон, пока он дома." } },
+				{ key: "deleteFromPhone", kind: "toggle", label: { en: "Free up the phone", ru: "Освобождать телефон" }, hint: { en: "Delete photos from the phone a week after they are copied.", ru: "Удалять фото с телефона через неделю после копирования." } }
+			],
+			values: { volume: "tank/photos", interval: "1h", deleteFromPhone: false },
+			schemaSource: "settings: {\n  volume: volume(),\n  interval: choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: toggle()\n}",
+			files: files("photos", 'volume("tank/photos"), jobs(), notify()', "settings: {\n  volume: volume(),\n  interval: choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: toggle()\n}", "import { http, jobs, notify, settings, storage } from \"@shelly/sdk\";\n\nconst photos = storage.volume(settings.volume);\n\nhttp.post(\"/upload\", async request => photos.write(`inbox/${request.query.name}`, request.body));\n\njobs.every(settings.interval, async () => {\n\tconst count = await photos.sort(\"inbox\");\n\tif (count > 0) await notify(`${count} new photos`);\n});", page("Phone photos", ["Today · 6 photos", "Yesterday · 23 photos", "This week · 141 photos"])),
+			siteLogo: null,
+			customLogo: null,
+			endpoints: [
+				endpoint("POST", "/apps/photos/upload", false, 54),
+				endpoint("GET", "/apps/photos/albums", false, 20)
+			],
+			domains: [],
+			logs: logs(now, [
+				[18, "info", "phone check: 6 new photos copied"],
+				[78, "info", "phone check: nothing new"],
+				[138, "warning", "phone is not at home, check skipped"],
+				[198, "info", "phone check: 23 new photos copied"]
+			]),
+			permissions: [permission("volume", "tank/photos"), permission("jobs"), permission("notify"), permission("public", null, false)]
+		},
+		{
+			id: "bot",
+			icon: "bot",
+			name: { en: "Telegram bot", ru: "Telegram-бот" },
+			description: { en: "Sends server notifications", ru: "Присылает уведомления сервера" },
+			isRunning: true,
+			version: "0.1.4",
+			startedAt: now - 2 * DAY,
+			schema: [
+				{ key: "token", kind: "secret", label: { en: "Bot token", ru: "Токен бота" }, hint: { en: "From @BotFather. Kept encrypted on the server.", ru: "Из @BotFather. Хранится на сервере зашифрованным." } },
+				{ key: "diskAlerts", kind: "toggle", label: { en: "Disk alerts", ru: "Тревоги по дискам" }, hint: { en: "Temperature, SMART and pool errors.", ru: "Температура, SMART и ошибки пула." } },
+				{ key: "signInAlerts", kind: "toggle", label: { en: "Sign-ins", ru: "Входы" }, hint: { en: "Tell about every new sign-in.", ru: "Сообщать о каждом новом входе." } }
+			],
+			values: { token: "", diskAlerts: true, signInAlerts: true },
+			schemaSource: "settings: {\n  token: secret(),\n  diskAlerts: toggle(),\n  signInAlerts: toggle()\n}",
+			files: files("bot", 'notify(), publicAccess()', "settings: {\n  token: secret(),\n  diskAlerts: toggle(),\n  signInAlerts: toggle()\n}", "import { events, http, settings } from \"@shelly/sdk\";\n\nconst send = (text: string) => fetch(`https://api.telegram.org/bot${settings.token}/sendMessage`, {\n\tmethod: \"POST\",\n\tbody: JSON.stringify({ text })\n});\n\nevents.on(\"disk:alert\", alert => settings.diskAlerts && send(alert.text));\n\nhttp.post(\"/webhook\", async () => ({ ok: true }));", null),
+			siteLogo: null,
+			customLogo: null,
+			endpoints: [endpoint("POST", "/apps/bot/webhook", true, 141)],
+			domains: [{ name: "bot.example.com", state: "pending", addedAt: now - 2 * HOUR }],
+			logs: logs(now, [
+				[5, "info", "message sent: disk temperature is back to normal"],
+				[47, "error", "telegram: 401 Unauthorized — bot token is not set"],
+				[47, "warning", "notification kept in the queue (1)"],
+				[2880, "info", "started · version 0.1.4"]
+			]),
+			permissions: [permission("public"), permission("domain"), permission("notify")]
+		},
+		{
+			id: "music",
+			icon: "music",
+			name: { en: "Music", ru: "Музыка" },
+			description: { en: "Stopped by hand", ru: "Остановлен вручную" },
+			isRunning: false,
+			version: "0.1.0",
+			startedAt: null,
+			schema: [
+				{ key: "volume", kind: "volume", label: { en: "Volume for music", ru: "Том для музыки" }, hint: { en: "Where the library lives.", ru: "Где лежит библиотека." } },
+				{ key: "rescanHours", kind: "number", min: 1, max: 168, unit: { en: "hours", ru: "часов" }, label: { en: "Rescan", ru: "Пересканировать" }, hint: { en: "How often new tracks are looked for.", ru: "Как часто искать новые треки." } }
+			],
+			values: { volume: "tank/music", rescanHours: 24 },
+			schemaSource: "settings: {\n  volume: volume(),\n  rescanHours: number({\n    min: 1, max: 168,\n    default: 24\n  })\n}",
+			files: files("music", 'volume("tank/music"), bluetooth("speaker"), jobs()', "settings: {\n  volume: volume(),\n  rescanHours: number({\n    min: 1, max: 168,\n    default: 24\n  })\n}", "import { devices, http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst library = storage.volume(settings.volume);\n\nhttp.get(\"/tracks\", async () => library.list(\"/\"));\n\nhttp.get(\"/stream/:id\", async request => library.read(request.params.id));\n\njobs.every(`${settings.rescanHours}h`, async () => library.scan());\n\nexport const speaker = devices.bluetooth(\"speaker\");", page("Music", ["Now playing · nothing", "Albums · 148", "Tracks · 1 842", "Speaker · not connected"])),
+			siteLogo: null,
+			customLogo: null,
+			endpoints: [
+				endpoint("GET", "/apps/music/tracks", false, 0),
+				endpoint("GET", "/apps/music/stream/:id", false, 0),
+				endpoint(null, "/apps/music/player", false, 0)
+			],
+			domains: [],
+			logs: logs(now, [
+				[4320, "info", "stopped by the owner"],
+				[4350, "info", "rescan finished: 1 842 tracks"]
+			]),
+			permissions: [permission("volume", "tank/music"), permission("bluetooth", "Living room speaker", false), permission("jobs"), permission("domain", null, false)]
+		}
+	]
+})

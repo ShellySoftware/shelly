@@ -1,0 +1,369 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import projectsStyles from "./projects.module.scss";
+import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { editorApi } from "@/api/editor.api";
+import { projectsApi } from "@/api/projects.api";
+import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
+import { Projects } from "@/routes/projects/projects.parts";
+import { ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, TagWidget } from "@/widget";
+import { errorMessage } from "@/utils/api-error.util";
+import { pickLocalized } from "@/utils/format.util";
+import { projectInterface } from "@/utils/project-code.util";
+import { hasErrors, isSame } from "@/utils/project-settings.util";
+
+const TABS: ProjectTab[] = ["interface", "code", "settings", "api", "domains", "logs", "permissions"];
+
+export const ProjectsRoute: React.FC = () => {
+	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
+	const { id, tab: tabParam } = useParams();
+	const tab = TABS.find(item => item === tabParam) ?? "settings";
+	const [data, setData] = useState<ProjectsData | null>(null);
+	const [draft, setDraft] = useState<SettingValues>({});
+	const [isSaving, setIsSaving] = useState(false);
+	const [isSaved, setIsSaved] = useState(false);
+	const [busy, setBusy] = useState<"start" | "stop" | "restart" | "logo" | null>(null);
+	const [domain, setDomain] = useState<string | null>(null);
+	const [domainError, setDomainError] = useState<string | null>(null);
+	const [isAddingDomain, setIsAddingDomain] = useState(false);
+	const [removingDomain, setRemovingDomain] = useState<string | null>(null);
+	const domainRef = useRef<HTMLInputElement>(null);
+	const load = useCallback(async () => {
+		setData(await projectsApi.list());
+	}, []);
+	const { status } = useRealtimeNode("projects", load);
+	const project = data?.projects.find(item => item.id === id) ?? null;
+
+	useEffect(() => {
+		setDraft(project ? project.values : {});
+		setIsSaved(false);
+	}, [project?.id]);
+
+	useEffect(() => {
+		if (domain !== null) domainRef.current?.focus();
+	}, [domain !== null]);
+
+	useEffect(() => {
+		if (!isSaved) return;
+		const timer = setTimeout(() => setIsSaved(false), 2500);
+		return () => clearTimeout(timer);
+	}, [isSaved]);
+
+	const update = (changes: Partial<Project> | ((project: Project) => Partial<Project>)) => {
+		setData(current => current && {
+			...current,
+			projects: current.projects.map(item => (item.id === id ? { ...item, ...(typeof changes === "function" ? changes(item) : changes) } : item))
+		});
+	}
+
+	const setEndpointPublic = async (endpoint: ProjectEndpoint, isPublic: boolean) => {
+		if (!project) return;
+		const apply = (value: boolean) => update(current => ({ endpoints: current.endpoints.map(item => (item.id === endpoint.id ? { ...item, isPublic: value } : item)) }));
+		apply(isPublic);
+		try {
+			apply(await projectsApi.setEndpointPublic(project.id, endpoint.id, isPublic));
+		} catch {
+			apply(endpoint.isPublic);
+		}
+	}
+
+	const setPermission = async (permission: ProjectPermission, isGranted: boolean) => {
+		if (!project) return;
+		const apply = (value: boolean) => update(current => ({ permissions: current.permissions.map(item => (item.key === permission.key ? { ...item, isGranted: value } : item)) }));
+		apply(isGranted);
+		try {
+			apply(await projectsApi.setPermission(project.id, permission.key, isGranted));
+		} catch {
+			apply(permission.isGranted);
+		}
+	}
+
+	const addDomain = async () => {
+		if (!project || domain === null || isAddingDomain) return;
+		const name = domain.trim().toLowerCase();
+		if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(name)) {
+			setDomainError(t("projects.domains.form.invalid"));
+			return;
+		}
+		setIsAddingDomain(true);
+		setDomainError(null);
+		try {
+			const added = await projectsApi.addDomain(project.id, name);
+			update(current => ({ domains: [...current.domains.filter(item => item.name !== added.name), added] }));
+			setDomain(null);
+		} catch (caught) {
+			setDomainError(errorMessage(caught));
+		} finally {
+			setIsAddingDomain(false);
+		}
+	}
+
+	const setLogo = async (logo: string | null) => {
+		if (!project) return;
+		setBusy("logo");
+		try {
+			update({ customLogo: await projectsApi.setLogo(project.id, logo) });
+		} finally {
+			setBusy(null);
+		}
+	}
+
+	const removeDomain = async (removed: ProjectDomain) => {
+		if (!project) return;
+		setRemovingDomain(removed.name);
+		try {
+			await projectsApi.removeDomain(project.id, removed.name);
+			update(current => ({ domains: current.domains.filter(item => item.name !== removed.name) }));
+		} finally {
+			setRemovingDomain(null);
+		}
+	}
+
+	const save = async () => {
+		if (!project) return;
+		setIsSaving(true);
+		try {
+			const values = await projectsApi.save(project.id, draft);
+			update({ values });
+			setDraft(values);
+			setIsSaved(true);
+		} finally {
+			setIsSaving(false);
+		}
+	}
+
+	const run = async (isRunning: boolean) => {
+		if (!project) return;
+		setBusy(isRunning ? "start" : "stop");
+		try {
+			const running = await projectsApi.setRunning(project.id, isRunning);
+			update({ isRunning: running, startedAt: running ? Date.now() : null });
+		} finally {
+			setBusy(null);
+		}
+	}
+
+	const restart = async () => {
+		if (!project) return;
+		setBusy("restart");
+		try {
+			update({ startedAt: await projectsApi.restart(project.id) });
+		} finally {
+			setBusy(null);
+		}
+	}
+
+	const isChanged = !!project && !isSame(draft, project.values);
+	const isInvalid = !!project && hasErrors(project.schema, draft);
+	const volume = project?.schema.some(field => field.kind === "volume") ? String(project.values.volume ?? "") : null;
+	const isGranted = (kind: ProjectPermission["kind"]) => !!project?.permissions.some(permission => permission.kind === kind && permission.isGranted);
+
+	return (
+		<main>
+			<div className={projectsStyles.projects__hello}>
+				<h1>{project ? pickLocalized(project.name, i18n.language) : t("projects.title")}</h1>
+				<p>{t("projects.subtitle")}</p>
+			</div>
+			{status === "error" && !data && (
+				<NoticeWidget
+					tone="warning"
+					action={(
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("common.retry")}
+							onClick={() => void load().catch(() => undefined)}
+						/>
+					)}
+				>
+					{t("projects.failed")}
+				</NoticeWidget>
+			)}
+			{data && !project && data.projects.length > 0 && (
+				<Navigate
+					to={`/projects/${data.projects[0].id}`}
+					replace
+				/>
+			)}
+			{(!data || !project) && status !== "error" && <Projects.Skeleton />}
+			{data && project && (
+				<div className={projectsStyles.projects__tabs}>
+					<SegmentedControlWidget
+						label={t("projects.tabs.label")}
+						options={TABS.map(value => ({
+							value,
+							label: t(`projects.tabs.${value}`),
+							disabledHint: value === "interface" && !projectInterface(project) ? t("projects.tabs.no-interface") : undefined
+						}))}
+						value={tab}
+						onChange={value => navigate(value === "settings" ? `/projects/${project.id}` : `/projects/${project.id}/${value}`, { replace: true })}
+					/>
+				</div>
+			)}
+			{data && project && (
+				<div className={projectsStyles.projects__grid}>
+					<Projects.List
+						projects={data.projects}
+						tab={tab}
+					/>
+					{tab === "interface" && <Projects.Interface project={project} />}
+					{tab === "code" && (
+						<Projects.Code
+							project={project}
+							onOpen={() => void editorApi.open(project.id).catch(() => undefined)}
+						/>
+					)}
+					{tab === "api" && (
+						<Projects.Api
+							endpoints={project.endpoints}
+							canBePublic={isGranted("public")}
+							onChange={(endpoint, isPublic) => void setEndpointPublic(endpoint, isPublic)}
+						/>
+					)}
+					{tab === "domains" && (
+						<Projects.Domains
+							domains={project.domains}
+							canAdd={isGranted("domain")}
+							removing={removingDomain}
+							onAdd={() => {
+								setDomainError(null);
+								setDomain("");
+							}}
+							onRemove={removed => void removeDomain(removed).catch(() => undefined)}
+						/>
+					)}
+					{tab === "logs" && <Projects.Logs logs={project.logs} />}
+					{tab === "permissions" && (
+						<Projects.Permissions
+							permissions={project.permissions}
+							onChange={(permission, granted) => void setPermission(permission, granted)}
+						/>
+					)}
+					{tab === "settings" && (
+						<CardWidget
+							title={t("projects.settings.title")}
+							action={(
+								<TagWidget
+									tone={project.isRunning ? "success" : "neutral"}
+									hasDot
+								>
+									{t(project.isRunning ? "projects.running" : "projects.stopped")}
+								</TagWidget>
+							)}
+						>
+							<div className={projectsStyles.form}>
+								{project.schema.map(field => (
+									<Projects.Field
+										key={field.key}
+										field={field}
+										value={draft[field.key]}
+										volumes={data.volumes}
+										onChange={value => {
+											setIsSaved(false);
+											setDraft(current => ({ ...current, [field.key]: value }));
+										}}
+									/>
+								))}
+							</div>
+							<RevealWidget isOpen={isSaved}>
+								<div className={projectsStyles.saved}>
+									<TagWidget
+										tone="success"
+										hasDot
+									>
+										{t("projects.settings.saved")}
+									</TagWidget>
+								</div>
+							</RevealWidget>
+							<div className={projectsStyles.form__actions}>
+								<ButtonWidget
+									variant="secondary"
+									borderRadius="12px"
+									text={t("projects.settings.reset")}
+									isDisabled={!isChanged || isSaving}
+									onClick={() => setDraft(project.values)}
+								/>
+								<ButtonWidget
+									variant="primary"
+									borderRadius="12px"
+									text={t("projects.settings.save")}
+									isLoading={isSaving}
+									isDisabled={!isChanged || isInvalid}
+									onClick={() => void save().catch(() => undefined)}
+								/>
+							</div>
+						</CardWidget>
+					)}
+					{tab !== "interface" && (
+						<div className={projectsStyles.projects__side}>
+							<Projects.Status
+								project={project}
+								volume={volume}
+								busy={busy}
+								onRun={isRunning => void run(isRunning).catch(() => undefined)}
+								onRestart={() => void restart().catch(() => undefined)}
+								onLogo={logo => void setLogo(logo).catch(() => undefined)}
+							/>
+							{tab === "settings" && <Projects.Schema source={project.schemaSource} />}
+						</div>
+					)}
+				</div>
+			)}
+			<PopupWidget
+				isOpen={domain !== null}
+				title={t("projects.domains.form.title")}
+				subtitle={t("projects.domains.form.subtitle")}
+				closeLabel={t("projects.close")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("projects.cancel")}
+							onClick={() => setDomain(null)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							type="submit"
+							form="project-domain-form"
+							text={t("projects.domains.form.submit")}
+							isLoading={isAddingDomain}
+							isDisabled={!domain?.trim()}
+						/>
+					</>
+				)}
+				onClose={() => setDomain(null)}
+			>
+				{domain !== null && (
+					<form
+						id="project-domain-form"
+						className={projectsStyles.popup__form}
+						onSubmit={event => {
+							event.preventDefault();
+							void addDomain();
+						}}
+					>
+						<InputFloatingWidget
+							ref={domainRef}
+							type="text"
+							name="domain"
+							placeholder={t("projects.domains.form.name")}
+							value={domain}
+							onChange={event => {
+								setDomainError(null);
+								setDomain(event.target.value);
+							}}
+						/>
+						<RevealWidget isOpen={!!domainError}>
+							<NoticeWidget>{domainError}</NoticeWidget>
+						</RevealWidget>
+					</form>
+				)}
+			</PopupWidget>
+		</main>
+	);
+}

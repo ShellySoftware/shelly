@@ -1,0 +1,700 @@
+import clsx from "clsx";
+import React, { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { NavLink } from "react-router-dom";
+import { CameraIcon, ChatIcon, FolderIcon, PaperIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
+import { ChevronDownIcon, PlusIcon } from "@/assets/icons/custom";
+import projectsStyles from "./projects.module.scss";
+import { ProjectIcon } from "@/interfaces/overview.interface";
+import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, ProjectTab, SettingField, SettingValue } from "@/interfaces/projects.interface";
+import {
+	ButtonWidget, CardWidget, InputSimpleWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonWidget, StyledTextWidget,
+	TagWidget, ToggleSwitchWidget, TooltipWidget
+} from "@/widget";
+import { formatDays, formatRelative, pickLocalized } from "@/utils/format.util";
+import { PROTECTED_FILES, fileRows, projectInterface } from "@/utils/project-code.util";
+import { numberError } from "@/utils/project-settings.util";
+
+const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon } satisfies Record<ProjectIcon, unknown>;
+
+const Logo: React.FC<{ project: Project; size: number }> = ({ project, size }) => {
+	const Icon = PROJECT_ICONS[project.icon];
+	const logo = project.siteLogo ?? project.customLogo;
+
+	return logo ? (
+		<img
+			alt=""
+			src={logo}
+			className={projectsStyles.logo}
+		/>
+	) : <Icon size={size} />;
+}
+
+Logo.displayName = "Projects.Logo";
+
+const List: React.FC<{ projects: Project[]; tab: ProjectTab }> = ({ projects, tab }) => {
+	const { t, i18n } = useTranslation();
+
+	return (
+		<CardWidget className={projectsStyles.list}>
+			<nav
+				aria-label={t("projects.list")}
+				className={projectsStyles.list__items}
+			>
+				{projects.map(project => (
+					<NavLink
+						key={project.id}
+						to={tab === "settings" ? `/projects/${project.id}` : `/projects/${project.id}/${tab}`}
+						className={({ isActive }) => clsx(projectsStyles.list__item, { [projectsStyles["list__item--active"]]: isActive })}
+					>
+						<span
+							aria-hidden
+							className={projectsStyles.list__icon}
+						>
+							<Logo
+								project={project}
+								size={16}
+							/>
+						</span>
+						<StyledTextWidget
+							size="s14"
+							weight="w500"
+							className={projectsStyles.list__name}
+						>
+							{pickLocalized(project.name, i18n.language)}
+						</StyledTextWidget>
+						<span
+							title={t(project.isRunning ? "projects.running" : "projects.stopped")}
+							className={clsx(projectsStyles.list__state, { [projectsStyles["list__state--running"]]: project.isRunning })}
+						/>
+					</NavLink>
+				))}
+			</nav>
+		</CardWidget>
+	);
+}
+
+List.displayName = "Projects.List";
+
+const Field: React.FC<{ field: SettingField; value: SettingValue | undefined; volumes: string[]; onChange: (value: SettingValue) => void }> = ({
+	field, value, volumes, onChange
+}) => {
+	const { t, i18n } = useTranslation();
+	const language = i18n.language;
+	const label = pickLocalized(field.label, language);
+
+	const control = (() => {
+		switch (field.kind) {
+			case "volume":
+				return (
+					<SelectOptionWidget
+						label={label}
+						options={volumes.map(volume => ({ value: volume, label: volume }))}
+						value={String(value ?? "")}
+						onChange={onChange}
+					/>
+				);
+			case "number":
+				return (
+					<InputSimpleWidget
+						type="number"
+						name={field.key}
+						inputMode="numeric"
+						value={typeof value === "number" && !Number.isNaN(value) ? String(value) : ""}
+						iconRight={(
+							<StyledTextWidget
+								size="s14"
+								weight="w400"
+								className={projectsStyles.field__unit}
+							>
+								{pickLocalized(field.unit, language)}
+							</StyledTextWidget>
+						)}
+						isError={numberError(field, value)}
+						errorMessage={numberError(field, value) ? t("projects.settings.range", { min: field.min, max: field.max }) : undefined}
+						onChange={event => onChange(event.target.value === "" ? Number.NaN : Number(event.target.value))}
+					/>
+				);
+			case "toggle":
+				return (
+					<span className={projectsStyles.field__toggle}>
+						<ToggleSwitchWidget
+							label={label}
+							isChecked={value === true}
+							onChange={onChange}
+						/>
+					</span>
+				);
+			case "choice":
+				return (
+					<SelectOptionWidget
+						label={label}
+						options={field.options.map(option => ({ value: option.value, label: pickLocalized(option.label, language) }))}
+						value={String(value ?? "")}
+						onChange={onChange}
+					/>
+				);
+			case "folders":
+				return (
+					<span className={projectsStyles.field__folders}>
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={projectsStyles.field__list}
+						>
+							{Array.isArray(value) && value.length > 0 ? value.join(", ") : t("projects.settings.no-folders")}
+						</StyledTextWidget>
+						<TooltipWidget text={t("projects.settings.folders-soon")}>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("projects.settings.change")}
+								isDisabled
+							/>
+						</TooltipWidget>
+					</span>
+				);
+			case "secret":
+				return (
+					<InputSimpleWidget
+						type="password"
+						name={field.key}
+						autoComplete="off"
+						placeholder={t("projects.settings.secret")}
+						value={String(value ?? "")}
+						onChange={event => onChange(event.target.value)}
+					/>
+				);
+		}
+	})();
+
+	return (
+		<div className={projectsStyles.field}>
+			<span className={projectsStyles.field__text}>
+				<StyledTextWidget
+					size="s14"
+					weight="w500"
+				>
+					{label}
+				</StyledTextWidget>
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={projectsStyles.field__hint}
+				>
+					{pickLocalized(field.hint, language)}
+				</StyledTextWidget>
+			</span>
+			<div className={projectsStyles.field__control}>{control}</div>
+		</div>
+	);
+}
+
+Field.displayName = "Projects.Field";
+
+const Row: React.FC<{ title: React.ReactNode; text: string; side: React.ReactNode; isMonospace?: boolean }> = ({ title, text, side, isMonospace = false }) => (
+	<div className={projectsStyles.row}>
+		<span className={projectsStyles.row__body}>
+			<StyledTextWidget
+				size="s14"
+				weight="w500"
+				className={clsx(projectsStyles.row__title, { [projectsStyles["row__title--monospace"]]: isMonospace })}
+			>
+				{title}
+			</StyledTextWidget>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={projectsStyles.row__text}
+			>
+				{text}
+			</StyledTextWidget>
+		</span>
+		<span className={projectsStyles.row__side}>{side}</span>
+	</div>
+);
+
+Row.displayName = "Projects.Row";
+
+const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+	<StyledTextWidget
+		size="s12"
+		weight="w400"
+		className={projectsStyles.note}
+	>
+		{children}
+	</StyledTextWidget>
+);
+
+Note.displayName = "Projects.Note";
+
+const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+	<StyledTextWidget
+		size="s14"
+		weight="w400"
+		className={projectsStyles.empty}
+	>
+		{children}
+	</StyledTextWidget>
+);
+
+Empty.displayName = "Projects.Empty";
+
+const Interface: React.FC<{ project: Project }> = ({ project }) => {
+	const { t, i18n } = useTranslation();
+	const [reloads, setReloads] = useState(0);
+	const page = projectInterface(project);
+
+	return (
+		<CardWidget
+			title={t("projects.interface.title")}
+			className={projectsStyles.projects__wide}
+			action={(
+				<ButtonWidget
+					variant="secondary"
+					size="small"
+					borderRadius="12px"
+					text={t("projects.interface.reload")}
+					isDisabled={!project.isRunning}
+					onClick={() => setReloads(current => current + 1)}
+				/>
+			)}
+		>
+			{project.isRunning && page ? (
+				<iframe
+					key={reloads}
+					title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
+					sandbox="allow-scripts allow-forms"
+					srcDoc={page}
+					className={projectsStyles.frame}
+				/>
+			) : <Empty>{t("projects.interface.stopped")}</Empty>}
+			<Note>{t("projects.interface.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Interface.displayName = "Projects.Interface";
+
+const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onOpen }) => {
+	const { t } = useTranslation();
+	const [closed, setClosed] = useState<string[]>([]);
+
+	return (
+		<CardWidget
+			title={t("projects.code.title")}
+			action={(
+				<ButtonWidget
+					variant="primary"
+					size="small"
+					borderRadius="12px"
+					text={t("projects.code.open")}
+					onClick={onOpen}
+				/>
+			)}
+		>
+			<div className={projectsStyles.tree}>
+				{fileRows(project.files.map(file => file.path), closed).map(row => {
+					const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-extra-large))` }
+					if (row.kind === "folder") {
+						const isClosed = closed.includes(row.path);
+						return (
+							<button
+								key={`${row.path}/`}
+								type="button"
+								aria-expanded={!isClosed}
+								className={clsx(projectsStyles.tree__row, projectsStyles["tree__row--folder"])}
+								style={indent}
+								onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+							>
+								<ChevronDownIcon
+									size={12}
+									className={clsx(projectsStyles.tree__chevron, { [projectsStyles["tree__chevron--closed"]]: isClosed })}
+								/>
+								<FolderIcon size={16} />
+								<span className={projectsStyles.tree__name}>{row.name}</span>
+							</button>
+						);
+					}
+					return (
+						<div
+							key={row.path}
+							className={projectsStyles.tree__row}
+							style={indent}
+						>
+							<span className={projectsStyles.tree__chevron} />
+							<PaperIcon size={16} />
+							<span className={projectsStyles.tree__name}>{row.name}</span>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={projectsStyles.tree__text}
+							>
+								{t("projects.code.lines", { count: project.files.find(file => file.path === row.path)?.content.split("\n").length ?? 0 })}
+							</StyledTextWidget>
+							{PROTECTED_FILES.includes(row.path) && <TagWidget tone="neutral">{t("projects.code.required")}</TagWidget>}
+						</div>
+					);
+				})}
+			</div>
+			<Note>{t("projects.code.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Code.displayName = "Projects.Code";
+
+const Api: React.FC<{ endpoints: ProjectEndpoint[]; canBePublic: boolean; onChange: (endpoint: ProjectEndpoint, isPublic: boolean) => void }> = ({
+	endpoints, canBePublic, onChange
+}) => {
+	const { t, i18n } = useTranslation();
+
+	return (
+		<CardWidget title={t("projects.api.title")}>
+			{endpoints.length > 0 ? (
+				<div className={projectsStyles.rows}>
+					{endpoints.map(endpoint => {
+						const isLocked = !canBePublic && !endpoint.isPublic;
+						const toggle = (
+							<ToggleSwitchWidget
+								label={t("projects.api.make-public", { path: endpoint.path })}
+								isChecked={endpoint.isPublic}
+								isDisabled={isLocked}
+								onChange={isPublic => onChange(endpoint, isPublic)}
+							/>
+						);
+						return (
+							<Row
+								key={endpoint.id}
+								isMonospace
+								title={(
+									<>
+										<span className={projectsStyles.row__method}>{endpoint.method ?? "WS"}</span>
+										{endpoint.path}
+									</>
+								)}
+								text={t("projects.api.requests", { count: endpoint.requestsToday, formatted: new Intl.NumberFormat(i18n.language).format(endpoint.requestsToday) })}
+								side={(
+									<>
+										<TagWidget tone={endpoint.isPublic ? "warning" : "neutral"}>{t(endpoint.isPublic ? "projects.api.public" : "projects.api.private")}</TagWidget>
+										{isLocked ? <TooltipWidget text={t("projects.api.needs-permission")}>{toggle}</TooltipWidget> : toggle}
+									</>
+								)}
+							/>
+						);
+					})}
+				</div>
+			) : <Empty>{t("projects.api.empty")}</Empty>}
+			<Note>{t("projects.api.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Api.displayName = "Projects.Api";
+
+const Domains: React.FC<{ domains: ProjectDomain[]; canAdd: boolean; removing: string | null; onAdd: () => void; onRemove: (domain: ProjectDomain) => void }> = ({
+	domains, canAdd, removing, onAdd, onRemove
+}) => {
+	const { t, i18n } = useTranslation();
+	const add = (
+		<ButtonWidget
+			variant="secondary"
+			size="small"
+			borderRadius="12px"
+			icon={PlusIcon}
+			text={t("projects.domains.add")}
+			isDisabled={!canAdd}
+			onClick={onAdd}
+		/>
+	);
+
+	return (
+		<CardWidget
+			title={t("projects.domains.title")}
+			action={canAdd ? add : <TooltipWidget text={t("projects.domains.needs-permission")}>{add}</TooltipWidget>}
+		>
+			{domains.length > 0 ? (
+				<div className={projectsStyles.rows}>
+					{domains.map(domain => (
+						<Row
+							key={domain.name}
+							isMonospace
+							title={domain.name}
+							text={t("projects.domains.added", { time: formatRelative(domain.addedAt, i18n.language) })}
+							side={(
+								<>
+									<TagWidget
+										tone={domain.state === "active" ? "success" : "warning"}
+										hasDot
+									>
+										{t(`projects.domains.states.${domain.state}`)}
+									</TagWidget>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("projects.domains.remove")}
+										isLoading={removing === domain.name}
+										isDisabled={removing !== null && removing !== domain.name}
+										onClick={() => onRemove(domain)}
+									/>
+								</>
+							)}
+						/>
+					))}
+				</div>
+			) : <Empty>{t("projects.domains.empty")}</Empty>}
+			<Note>{t("projects.domains.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Domains.displayName = "Projects.Domains";
+
+const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
+	const { t, i18n } = useTranslation();
+	const [filter, setFilter] = useState<"all" | "problems">("all");
+	const lines = filter === "all" ? logs : logs.filter(line => line.level !== "info");
+	const time = new Intl.DateTimeFormat(i18n.language, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+	return (
+		<CardWidget
+			title={t("projects.logs.title")}
+			action={(
+				<SegmentedControlWidget
+					label={t("projects.logs.filter")}
+					options={[{ value: "all", label: t("projects.logs.all") }, { value: "problems", label: t("projects.logs.problems") }]}
+					value={filter}
+					onChange={setFilter}
+				/>
+			)}
+		>
+			{lines.length > 0 ? (
+				<div className={projectsStyles.logs}>
+					{lines.map(line => (
+						<div
+							key={line.id}
+							className={clsx(projectsStyles.log, projectsStyles[`log--${line.level}`])}
+						>
+							<span className={projectsStyles.log__time}>{time.format(line.time)}</span>
+							<span className={projectsStyles.log__level}>{t(`projects.logs.levels.${line.level}`)}</span>
+							<span className={projectsStyles.log__text}>{line.text}</span>
+						</div>
+					))}
+				</div>
+			) : <Empty>{t("projects.logs.empty")}</Empty>}
+			<Note>{t("projects.logs.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Logs.displayName = "Projects.Logs";
+
+const Permissions: React.FC<{ permissions: ProjectPermission[]; onChange: (permission: ProjectPermission, isGranted: boolean) => void }> = ({ permissions, onChange }) => {
+	const { t } = useTranslation();
+
+	return (
+		<CardWidget title={t("projects.permissions.title")}>
+			<div className={projectsStyles.rows}>
+				{permissions.map(permission => (
+					<Row
+						key={permission.key}
+						title={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+						text={t(`projects.permissions.hints.${permission.kind}`)}
+						side={(
+							<ToggleSwitchWidget
+								label={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+								isChecked={permission.isGranted}
+								onChange={isGranted => onChange(permission, isGranted)}
+							/>
+						)}
+					/>
+				))}
+			</div>
+			<Note>{t("projects.permissions.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Permissions.displayName = "Projects.Permissions";
+
+const Status: React.FC<{
+	project: Project;
+	volume: string | null;
+	busy: "start" | "stop" | "restart" | "logo" | null;
+	onRun: (isRunning: boolean) => void;
+	onRestart: () => void;
+	onLogo: (logo: string | null) => void;
+}> = ({ project, volume, busy, onRun, onRestart, onLogo }) => {
+	const { t, i18n } = useTranslation();
+	const fileRef = useRef<HTMLInputElement>(null);
+	const [isTooBig, setIsTooBig] = useState(false);
+
+	const pick = (file: File | undefined) => {
+		if (!file) return;
+		setIsTooBig(file.size > 256 * 1024);
+		if (file.size > 256 * 1024) return;
+		const reader = new FileReader();
+		reader.onload = () => typeof reader.result === "string" && onLogo(reader.result);
+		reader.readAsDataURL(file);
+	}
+
+	const upload = (
+		<ButtonWidget
+			variant="secondary"
+			size="small"
+			borderRadius="12px"
+			text={t("projects.logo.upload")}
+			isLoading={busy === "logo"}
+			isDisabled={!!project.siteLogo || (busy !== null && busy !== "logo")}
+			onClick={() => fileRef.current?.click()}
+		/>
+	);
+
+	const rows: [string, string][] = [
+		[t("projects.status.state"), t(project.isRunning ? "projects.running" : "projects.stopped")],
+		[t("projects.status.uptime"), project.isRunning && project.startedAt ? formatDays(Date.now() - project.startedAt, i18n.language) : "—"],
+		[t("projects.status.version"), project.version]
+	];
+	if (volume) rows.push([t("projects.status.volume"), volume]);
+
+	return (
+		<CardWidget title={t("projects.status.title")}>
+			<div className={projectsStyles.badge}>
+				<span
+					aria-hidden
+					className={projectsStyles.badge__icon}
+				>
+					<Logo
+						project={project}
+						size={22}
+					/>
+				</span>
+				<span className={projectsStyles.badge__body}>
+					<StyledTextWidget
+						size="s14"
+						weight="w500"
+					>
+						{t("projects.logo.title")}
+					</StyledTextWidget>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={clsx(projectsStyles.badge__text, { [projectsStyles["badge__text--error"]]: isTooBig })}
+					>
+						{isTooBig ? t("projects.logo.too-big") : t(`projects.logo.${project.siteLogo ? "site" : project.customLogo ? "custom" : "standard"}`)}
+					</StyledTextWidget>
+				</span>
+				<input
+					ref={fileRef}
+					hidden
+					type="file"
+					accept="image/png,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp"
+					onChange={event => {
+						pick(event.target.files?.[0]);
+						event.target.value = "";
+					}}
+				/>
+			</div>
+			<div className={projectsStyles.badge__actions}>
+				{project.siteLogo ? <TooltipWidget text={t("projects.logo.locked")}>{upload}</TooltipWidget> : upload}
+				<ButtonWidget
+					variant="secondary"
+					size="small"
+					borderRadius="12px"
+					text={t("projects.logo.remove")}
+					isDisabled={!!project.siteLogo || !project.customLogo || busy !== null}
+					onClick={() => {
+						setIsTooBig(false);
+						onLogo(null);
+					}}
+				/>
+			</div>
+			<div className={projectsStyles.status}>
+				{rows.map(([label, value]) => (
+					<div
+						key={label}
+						className={projectsStyles.status__row}
+					>
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={projectsStyles.status__label}
+						>
+							{label}
+						</StyledTextWidget>
+						<StyledTextWidget
+							size="s14"
+							weight="w500"
+						>
+							{value}
+						</StyledTextWidget>
+					</div>
+				))}
+			</div>
+			<div className={projectsStyles.status__actions}>
+				{project.isRunning ? (
+					<ButtonWidget
+						variant="secondary"
+						borderRadius="12px"
+						text={t("projects.status.stop")}
+						isLoading={busy === "stop"}
+						isDisabled={busy !== null && busy !== "stop"}
+						onClick={() => onRun(false)}
+					/>
+				) : (
+					<ButtonWidget
+						variant="primary"
+						borderRadius="12px"
+						text={t("projects.status.start")}
+						isLoading={busy === "start"}
+						isDisabled={busy !== null && busy !== "start"}
+						onClick={() => onRun(true)}
+					/>
+				)}
+				<ButtonWidget
+					variant="secondary"
+					borderRadius="12px"
+					text={t("projects.status.restart")}
+					isLoading={busy === "restart"}
+					isDisabled={!project.isRunning || (busy !== null && busy !== "restart")}
+					onClick={onRestart}
+				/>
+			</div>
+		</CardWidget>
+	);
+}
+
+Status.displayName = "Projects.Status";
+
+const Schema: React.FC<{ source: string }> = ({ source }) => {
+	const { t } = useTranslation();
+
+	return (
+		<CardWidget title={t("projects.schema.title")}>
+			<pre className={projectsStyles.schema}>{source}</pre>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={projectsStyles.note}
+			>
+				{t("projects.schema.note")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Schema.displayName = "Projects.Schema";
+
+const Skeleton: React.FC = () => (
+	<div className={projectsStyles.projects__grid}>
+		<SkeletonWidget height={260} />
+		<SkeletonWidget height={420} />
+		<SkeletonWidget height={260} />
+	</div>
+);
+
+Skeleton.displayName = "Projects.Skeleton";
+
+export const Projects = { Logo, List, Field, Row, Note, Empty, Interface, Code, Api, Domains, Logs, Permissions, Status, Schema, Skeleton }
