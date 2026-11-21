@@ -1,0 +1,106 @@
+.verification-code-widget {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+
+	&__cells {
+		display: flex;
+		gap: var(--spacing-medium);
+		justify-content: center;
+	}
+
+	&__cell {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 46px;
+		height: 54px;
+		background-color: var(--base-color-bg-tertiary);
+		border: 1px solid var(--base-color-border-faint);
+		border-radius: var(--border-radius-12px);
+		transition:
+			background-color var(--ease-out-02s),
+			box-shadow var(--ease-out-02s),
+			opacity var(--ease-out-02s);
+
+		input {
+			width: 100%;
+			height: 100%;
+			padding: 0;
+			font-size: 20px;
+			font-weight: 600;
+			color: var(--base-color-text-primary);
+			text-align: center;
+			background-color: transparent;
+		}
+	}
+
+	&__cell:has(input:focus-visible) {
+		box-shadow: var(--base-shadow-focus-ring);
+	}
+
+	&__cell--interactive:hover,
+	&__cell--focused {
+		background-color: var(--base-color-border-light);
+	}
+
+	&__cell--error.verification-code-widget__cell {
+		background-color: rgba(var(--base-color-danger-rgb), 0.12);
+	}
+
+	&__cell--error.verification-code-widget__cell--interactive:hover,
+	&__cell--error.verification-code-widget__cell--focused {
+		background-color: rgba(var(--base-color-danger-rgb), 0.18);
+	}
+
+	&__cell--disabled {
+		cursor: not-allowed;
+		opacity: 0.4;
+
+		:root[data-engine="webkit"] & {
+			will-change: opacity;
+		}
+
+		input {
+			cursor: not-allowed;
+		}
+	}
+
+	&__dash {
+		position: absolute;
+		font-size: 16px;
+		color: var(--base-color-text-muted);
+		pointer-events: none;
+	}
+
+	&__error {
+		display: flex;
+		gap: var(--spacing-small);
+		align-items: flex-start;
+		justify-content: center;
+		max-height: 0;
+		margin-top: 0;
+		overflow-y: clip;
+		color: var(--base-color-danger);
+		visibility: hidden;
+		opacity: 0;
+		transition:
+			max-height var(--ease-out-02s),
+			margin-top var(--ease-out-02s),
+			opacity var(--ease-out-02s),
+			visibility var(--ease-out-02s);
+	}
+
+	&__error--visible {
+		max-height: 200px;
+		margin-top: var(--spacing-small);
+		visibility: visible;
+		opacity: 1;
+	}
+
+	&__error-icon {
+		flex-shrink: 0;
+		margin-top: 2px;
+	}
+}

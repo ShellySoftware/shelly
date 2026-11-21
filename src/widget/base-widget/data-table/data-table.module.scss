@@ -1,0 +1,41 @@
+@use "@/assets/styles/animations" as *;
+
+.data-table-widget {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+
+	&__cell {
+		padding: var(--spacing-small) var(--spacing-medium);
+		text-align: left;
+
+		&--end {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	&__row {
+		@include list-reveal;
+	}
+
+	&__heading {
+		color: var(--base-color-text-secondary);
+	}
+
+	thead &__cell {
+		border-bottom: 1px solid var(--base-color-border-faint);
+	}
+
+	&__row:nth-child(even) &__cell {
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.04);
+
+		&:first-child {
+			border-radius: var(--border-radius-8px) 0 0 var(--border-radius-8px);
+		}
+
+		&:last-child {
+			border-radius: 0 var(--border-radius-8px) var(--border-radius-8px) 0;
+		}
+	}
+}

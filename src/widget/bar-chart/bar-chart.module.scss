@@ -1,0 +1,56 @@
+.bar-chart-widget {
+	margin: 0;
+
+	&__body {
+		display: grid;
+		grid-template-columns: 34px minmax(0, 1fr);
+		gap: var(--spacing-small);
+		height: 210px;
+		padding-top: 30px;
+	}
+
+	&__axis {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		color: var(--base-color-text-secondary);
+		text-align: right;
+	}
+
+	&__plot {
+		display: grid;
+		gap: 10px;
+		align-items: end;
+		background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--base-color-border-faint) 31px 32px);
+	}
+
+	&__bar {
+		position: relative;
+		background-color: var(--base-color-bg-tertiary);
+		border-radius: 6px 6px 3px 3px;
+
+		&--accent {
+			background-color: var(--base-color-accent);
+		}
+	}
+
+	&__tip {
+		position: absolute;
+		top: -34px;
+		left: 50%;
+		padding: var(--spacing-extra-small) 7px;
+		color: var(--base-color-on-pill);
+		white-space: nowrap;
+		background-color: var(--base-color-pill);
+		border-radius: 6px;
+		transform: translateX(-50%);
+	}
+
+	&__labels {
+		display: grid;
+		gap: 10px;
+		padding-left: 42px;
+		color: var(--base-color-text-secondary);
+		text-align: center;
+	}
+}

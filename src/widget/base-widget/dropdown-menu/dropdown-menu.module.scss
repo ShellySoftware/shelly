@@ -1,0 +1,220 @@
+@use "@/assets/styles/mixins" as *;
+
+.dropdown-menu-widget {
+	position: relative;
+	display: inline-flex;
+
+	&__control {
+		@include focus-ring;
+		display: inline-flex;
+		gap: var(--spacing-small);
+		align-items: center;
+		height: 48px;
+		padding: 0 var(--spacing-medium);
+		color: var(--base-color-text-primary);
+		cursor: pointer;
+		background-color: var(--base-color-bg-tertiary);
+		border: 1px solid var(--base-color-border-faint);
+		border-radius: var(--border-radius-12px);
+		transition:
+			background-color var(--ease-out-02s),
+			box-shadow var(--ease-out-02s),
+			transform var(--ease-out-strong-02s);
+		will-change: transform;
+
+		:root[data-engine="webkit"] & {
+			outline: 1px solid transparent;
+			will-change: auto;
+		}
+
+		&:hover {
+			background-color: var(--base-color-bg-tertiary-hover);
+		}
+
+		&[data-pressed] {
+			transform: scale(0.98);
+		}
+	}
+
+	&__control--icon {
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		color: var(--base-color-text-secondary);
+		border-radius: var(--border-radius-round);
+
+		&:hover {
+			color: var(--base-color-text-primary);
+		}
+	}
+
+	&__control--plain,
+	&__control--plain:hover,
+	&__control--plain#{&}__control--open {
+		height: auto;
+		padding: 0;
+		color: inherit;
+		background-color: transparent;
+		border: none;
+		border-radius: var(--border-radius-12px);
+	}
+
+	&__control--radius-pill {
+		border-radius: var(--border-radius-pill);
+	}
+
+	&__control--open {
+		color: var(--base-color-text-primary);
+		background-color: var(--base-color-bg-tertiary-hover);
+	}
+
+	&__arrow {
+		flex-shrink: 0;
+		color: var(--base-color-text-secondary);
+		transition: transform var(--ease-out-strong-02s);
+	}
+
+	&__arrow--open {
+		transform: rotate(180deg);
+	}
+
+	&--full-width {
+		display: flex;
+		width: 100%;
+	}
+
+	&--full-width &__control {
+		width: 100%;
+	}
+
+	&--full-width &__arrow {
+		margin-left: auto;
+	}
+
+	&__menu {
+		z-index: 111;
+		min-width: 180px;
+		max-width: 280px;
+		padding: var(--spacing-small);
+		pointer-events: none;
+		background-color: var(--base-color-bg-tertiary);
+		border: 1px solid var(--base-color-border-light);
+		border-radius: var(--border-radius-12px);
+		box-shadow: var(--base-shadow-dropdown);
+		opacity: 0;
+		transition:
+			opacity var(--ease-out-strong-02s),
+			transform var(--ease-out-strong-02s);
+		will-change: transform;
+
+		:root[data-engine="webkit"] & {
+			outline: 1px solid transparent;
+			will-change: auto;
+		}
+	}
+
+	&__menu--open {
+		pointer-events: auto;
+		opacity: 1;
+		transform: none;
+	}
+
+	&__menu--down {
+		transform: translateY(-6px);
+	}
+
+	&__menu--up {
+		transform: translateY(6px);
+	}
+
+	&__menu--open.dropdown-menu-widget__menu {
+		transform: none;
+	}
+
+	&__list {
+		@include scrollbar(4px);
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-extra-small);
+		max-height: 440px;
+		overflow-y: auto;
+
+		& > li {
+			flex-shrink: 0;
+		}
+	}
+
+	&__item {
+		display: flex;
+		gap: var(--spacing-medium);
+		align-items: center;
+		padding: var(--spacing-small) var(--spacing-medium);
+		color: var(--base-color-text-secondary);
+		cursor: pointer;
+		border-radius: var(--border-radius-8px);
+		transition:
+			color var(--ease-out-strong-02s),
+			background-color var(--ease-out-strong-02s);
+	}
+
+	&__item--active {
+		color: var(--base-color-text-primary);
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.06);
+	}
+
+	&__item--danger {
+		color: var(--base-color-danger);
+
+		&.dropdown-menu-widget__item--active {
+			color: var(--base-color-danger);
+			background-color: rgba(var(--base-color-danger-rgb), 0.12);
+		}
+	}
+
+	&__item--disabled {
+		color: var(--base-color-text-muted);
+		cursor: default;
+	}
+
+	&__item-hint {
+		display: flex;
+		flex: 1;
+		gap: var(--spacing-medium);
+		align-items: center;
+		min-width: 0;
+	}
+
+	&__item-icon {
+		flex-shrink: 0;
+	}
+
+	&__item-check {
+		flex-shrink: 0;
+		margin-left: auto;
+		color: var(--base-color-accent);
+	}
+
+	&__item-icon-space {
+		flex-shrink: 0;
+		width: 18px;
+		height: 18px;
+	}
+
+	&__item-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__divider {
+		height: 1px;
+		margin: 2px var(--spacing-extra-small);
+		background-color: var(--base-color-border-faint);
+	}
+
+	&__content {
+		padding: var(--spacing-small) var(--spacing-medium) var(--spacing-small);
+	}
+}

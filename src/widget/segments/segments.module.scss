@@ -1,0 +1,32 @@
+.segments-widget {
+	display: grid;
+	gap: 6px;
+
+	&__row {
+		display: grid;
+		gap: var(--spacing-extra-small);
+	}
+
+	&__value,
+	&__label {
+		color: var(--base-color-text-secondary);
+		text-align: center;
+		white-space: nowrap;
+	}
+
+	&__bar {
+		height: 8px;
+		border-radius: 4px;
+	}
+
+	&__label::before {
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-right: 5px;
+		vertical-align: middle;
+		content: "";
+		background-color: var(--segment-color);
+		border-radius: 50%;
+	}
+}

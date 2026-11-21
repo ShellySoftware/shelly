@@ -1,0 +1,60 @@
+@use "@/assets/styles/mixins" as *;
+
+.segmented-control-widget {
+	position: relative;
+	display: flex;
+	gap: var(--spacing-extra-small);
+	padding: var(--spacing-extra-small);
+	background-color: var(--base-color-bg-primary);
+	border: 1px solid var(--base-color-border-faint);
+	border-radius: var(--border-radius-12px);
+
+	&__option {
+		@include focus-ring;
+		position: relative;
+		display: inline-flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		height: 36px;
+		padding: 0 var(--spacing-large);
+		color: var(--base-color-text-secondary);
+		cursor: pointer;
+		border-radius: var(--border-radius-8px);
+		transition:
+			color var(--ease-out-02s),
+			box-shadow var(--ease-out-02s);
+
+		&:hover {
+			color: var(--base-color-text-primary);
+		}
+
+		&--active {
+			color: var(--base-color-text-primary);
+		}
+
+		&:disabled {
+			color: var(--base-color-text-muted);
+			cursor: default;
+		}
+	}
+
+	&__hint {
+		display: flex;
+		flex: 1;
+	}
+
+	&__indicator {
+		position: absolute;
+		top: 4px;
+		bottom: 4px;
+		left: 0;
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.08);
+		border-radius: var(--border-radius-8px);
+	}
+
+	&__label {
+		position: relative;
+		white-space: nowrap;
+	}
+}

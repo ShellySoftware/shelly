@@ -1,0 +1,50 @@
+.list-widget {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.list-item-widget {
+	display: grid;
+	grid-template-columns: 34px minmax(0, 1fr) auto;
+	gap: var(--spacing-medium);
+	align-items: center;
+
+	&__icon {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		color: var(--base-color-on-accent);
+		background-color: var(--base-color-accent);
+		border-radius: 9px;
+
+		&--dark {
+			color: var(--base-color-on-pill);
+			background-color: var(--base-color-pill);
+		}
+	}
+
+	&__body {
+		min-width: 0;
+	}
+
+	&__title,
+	&__text {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__text {
+		margin-top: 2px;
+		color: var(--base-color-text-secondary);
+	}
+
+	&__side {
+		color: var(--base-color-text-secondary);
+		text-align: right;
+		white-space: nowrap;
+	}
+}

@@ -1,0 +1,36 @@
+.tag-widget {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 3px var(--spacing-small);
+	white-space: nowrap;
+	border-radius: 6px;
+
+	&--success {
+		color: var(--base-color-success);
+		background-color: var(--base-color-success-soft);
+	}
+
+	&--warning {
+		color: var(--base-color-warning);
+		background-color: var(--base-color-warning-soft);
+	}
+
+	&--neutral {
+		color: var(--base-color-text-secondary);
+		background-color: var(--base-color-bg-tertiary);
+	}
+
+	&--dot::before {
+		width: 7px;
+		height: 7px;
+		content: "";
+		background-color: currentColor;
+		border-radius: 50%;
+	}
+
+	&--plain {
+		padding: 0;
+		background-color: transparent;
+	}
+}

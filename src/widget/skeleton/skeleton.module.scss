@@ -1,0 +1,49 @@
+:where(.skeleton-widget) {
+	position: relative;
+}
+
+.skeleton-widget {
+	display: block;
+	flex-shrink: 0;
+	overflow: hidden;
+	background-color: var(--base-color-skeleton);
+
+	&::after {
+		position: absolute;
+		top: 0;
+		right: -600px;
+		bottom: 0;
+		left: -600px;
+		content: "";
+		background: linear-gradient(
+			90deg,
+			var(--base-color-skeleton) 25%,
+			var(--base-color-skeleton-shine) 50%,
+			var(--base-color-skeleton) 75%
+		);
+		background-size: 600px 100%;
+		animation: skeleton-shimmer 1.4s ease-in-out infinite;
+	}
+
+	&--rounded-4px {
+		border-radius: var(--border-radius-4px);
+	}
+
+	&--rounded-12px {
+		border-radius: var(--border-radius-12px);
+	}
+
+	&--rounded-pill {
+		border-radius: var(--border-radius-pill);
+	}
+}
+
+@keyframes skeleton-shimmer {
+	from {
+		transform: translateX(-300px);
+	}
+
+	to {
+		transform: translateX(300px);
+	}
+}

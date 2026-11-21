@@ -1,0 +1,126 @@
+@use "@/assets/styles/mixins" as *;
+
+.checkbox-widget {
+	@include focus-ring;
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	background-color: rgba(var(--base-color-text-primary-rgb), 0.05);
+	border: 1px solid var(--base-color-border-light);
+	border-radius: var(--border-radius-4px);
+	transition:
+		background-color var(--ease-out-strong-02s),
+		border-color var(--ease-out-strong-02s),
+		box-shadow var(--ease-out-02s),
+		opacity var(--ease-out-02s);
+
+	&__icon {
+		display: block;
+		flex-shrink: 0;
+		overflow: visible;
+		transform-origin: center;
+	}
+
+	&__tick {
+		stroke: var(--base-color-text-primary);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		opacity: 0;
+		transition:
+			stroke-dashoffset 0.2s cubic-bezier(0.65, 0, 0.35, 1),
+			opacity 0s linear 0.2s;
+	}
+
+	&--interactive {
+		cursor: pointer;
+
+		&:hover {
+			background-color: rgba(var(--base-color-text-primary-rgb), 0.1);
+		}
+	}
+
+	&--checked {
+		background-color: var(--base-color-accent);
+		border-color: var(--base-color-accent);
+
+		&.checkbox-widget--interactive:hover {
+			background-color: var(--base-color-accent-mid);
+			border-color: var(--base-color-accent-mid);
+		}
+
+		.checkbox-widget__tick {
+			stroke-dashoffset: 0;
+			opacity: 1;
+			transition:
+				stroke-dashoffset 0.25s cubic-bezier(0.65, 0, 0.35, 1) 0.05s,
+				opacity 0s linear;
+		}
+	}
+
+	&--checked.checkbox-widget--touched .checkbox-widget__icon {
+		animation: checkbox-spring 0.35s ease-out 0.24s;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&__tick,
+		&--checked .checkbox-widget__tick {
+			transition: none;
+		}
+
+		&--checked.checkbox-widget--touched .checkbox-widget__icon {
+			animation: none;
+		}
+	}
+
+	&__row {
+		display: inline-flex;
+		gap: var(--spacing-medium);
+		align-items: center;
+		cursor: pointer;
+
+		&--disabled {
+			cursor: default;
+		}
+	}
+
+	&__text {
+		display: flex;
+	}
+
+	&__row--disabled &__text {
+		color: var(--base-color-text-muted);
+	}
+
+	&--disabled {
+		cursor: not-allowed;
+		opacity: 0.4;
+
+		:root[data-engine="webkit"] & {
+			will-change: opacity;
+		}
+	}
+}
+
+@keyframes checkbox-spring {
+	0% {
+		transform: scale(1);
+	}
+
+	40% {
+		transform: scale(1.25);
+	}
+
+	70% {
+		transform: scale(0.95);
+	}
+
+	100% {
+		transform: scale(1);
+	}
+}

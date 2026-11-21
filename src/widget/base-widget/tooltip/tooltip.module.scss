@@ -1,0 +1,57 @@
+.tooltip-widget {
+	position: fixed;
+	z-index: 1000;
+	width: max-content;
+	max-width: min(320px, calc(100vw - 16px));
+	padding: var(--spacing-small) var(--spacing-medium);
+	color: var(--base-color-text-primary);
+	overflow-wrap: anywhere;
+	white-space: normal;
+	pointer-events: none;
+	background-color: var(--base-color-bg-tertiary);
+	border: 1px solid var(--base-color-border-light);
+	border-radius: var(--border-radius-8px);
+	box-shadow: var(--base-shadow-dropdown);
+
+	&__shortcut {
+		display: inline-flex;
+		align-items: center;
+		height: 20px;
+		padding: 0 var(--spacing-small);
+		margin-left: var(--spacing-small);
+		color: var(--base-color-text-secondary);
+		vertical-align: 1px;
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.06);
+		border: 1px solid var(--base-color-border-light);
+		border-radius: var(--border-radius-4px);
+	}
+
+	&__arrow {
+		position: absolute;
+		display: block;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	&__arrow--down {
+		top: 100%;
+	}
+
+	&__arrow--up {
+		bottom: 100%;
+	}
+
+	&__arrow-fill {
+		fill: var(--base-color-bg-tertiary);
+	}
+
+	&__arrow-stroke {
+		fill: none;
+		stroke: var(--base-color-border-light);
+		stroke-width: 1px;
+	}
+
+	&__anchor {
+		display: inline-flex;
+	}
+}

@@ -1,0 +1,5 @@
+@use "@/assets/styles/mixins" as *;
+
+.focus-ring-widget {
+	@include focus-ring;
+}

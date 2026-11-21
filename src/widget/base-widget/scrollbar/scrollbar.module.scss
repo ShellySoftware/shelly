@@ -1,0 +1,19 @@
+@use "@/assets/styles/mixins" as *;
+
+.scrollbar-widget {
+	@include scrollbar;
+	overflow-x: hidden;
+	overflow-y: auto;
+
+	:root[data-engine="webkit"] & {
+		will-change: transform;
+	}
+
+	&--fill {
+		height: 100%;
+	}
+
+	&--gutter-reserved {
+		overflow-y: scroll;
+	}
+}

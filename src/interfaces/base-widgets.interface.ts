@@ -215,7 +215,7 @@ export interface DropdownMenuWidgetProps {
 	trigger?: React.ReactNode;
 	items: DropdownMenuEntry[];
 	label?: string;
-	variant?: "control" | "icon";
+	variant?: "control" | "icon" | "plain";
 	borderRadius?: ControlBorderRadius;
 	isFullWidth?: boolean;
 }

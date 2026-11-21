@@ -1,0 +1,18 @@
+.notice-widget {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-small) var(--spacing-medium);
+	align-items: center;
+	padding: var(--spacing-medium) var(--spacing-large);
+	border-radius: var(--border-radius-12px);
+
+	&--danger {
+		color: var(--base-color-danger);
+		background-color: rgba(var(--base-color-danger-rgb), 0.12);
+	}
+
+	&--warning {
+		color: var(--base-color-warning);
+		background-color: var(--base-color-warning-soft);
+	}
+}

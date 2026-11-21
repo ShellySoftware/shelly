@@ -1,0 +1,24 @@
+.reveal {
+	display: grid;
+	grid-template-rows: 0fr;
+	margin-top: calc(-1 * var(--reveal-gap, 0px));
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		grid-template-rows var(--ease-out-02s),
+		margin-top var(--ease-out-02s),
+		opacity var(--ease-out-02s),
+		visibility var(--ease-out-02s);
+
+	&--open {
+		grid-template-rows: 1fr;
+		margin-top: 0;
+		visibility: visible;
+		opacity: 1;
+	}
+
+	&__inner {
+		min-height: 0;
+		overflow: hidden;
+	}
+}
