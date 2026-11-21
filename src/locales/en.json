@@ -706,6 +706,26 @@
 			"runs": "Latest runs"
 		}
 	},
+	"journal": {
+		"title": "Journal",
+		"subtitle": "What happened on the server: sign-ins, your actions, errors and the server's own work.",
+		"failed": "Could not load the journal.",
+		"filter": "Which records to show",
+		"filters": {
+			"all": "All",
+			"security": "Sign-ins",
+			"action": "Actions",
+			"error": "Errors",
+			"system": "Server"
+		},
+		"search": "Find in the journal",
+		"search-clear": "Clear the search",
+		"today": "Today",
+		"yesterday": "Yesterday",
+		"more": "Show more",
+		"empty": "No such records.",
+		"note": "Journal records cannot be changed or deleted from the app. The server removes those older than a year."
+	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
 		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",

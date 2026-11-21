@@ -1,0 +1,126 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import journalStyles from "./journal.module.scss";
+import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { journalApi } from "@/api/journal.api";
+import { JournalEntry, JournalKind } from "@/interfaces/journal.interface";
+import { Journal } from "@/routes/journal/journal.parts";
+import { ButtonWidget, CardWidget, InputSearchWidget, NoticeWidget, SegmentedControlWidget, StyledTextWidget } from "@/widget";
+
+type Filter = "all" | JournalKind;
+
+const FILTERS: Filter[] = ["all", "security", "action", "error", "system"];
+
+export const JournalRoute: React.FC = () => {
+	const { t } = useTranslation();
+	const [entries, setEntries] = useState<JournalEntry[] | null>(null);
+	const [hasMore, setHasMore] = useState(false);
+	const [filter, setFilter] = useState<Filter>("all");
+	const [query, setQuery] = useState("");
+	const [isLoadingMore, setIsLoadingMore] = useState(false);
+	const requestRef = useRef(0);
+	const fetchPage = useCallback(async (kind: Filter, text: string) => {
+		const request = ++requestRef.current;
+		const page = await journalApi.list(kind === "all" ? null : kind, text, null);
+		if (request !== requestRef.current) return;
+		setEntries(page.entries);
+		setHasMore(page.hasMore);
+	}, []);
+	const load = useCallback(() => fetchPage("all", ""), [fetchPage]);
+	const { status } = useRealtimeNode("journal", load);
+	const isReady = status === "ready";
+
+	useEffect(() => {
+		if (!isReady) return;
+		const timer = setTimeout(() => void fetchPage(filter, query).catch(() => undefined), 250);
+		return () => clearTimeout(timer);
+	}, [filter, query, isReady, fetchPage]);
+
+	const loadMore = async () => {
+		if (!entries || entries.length === 0) return;
+		setIsLoadingMore(true);
+		try {
+			const page = await journalApi.list(filter === "all" ? null : filter, query, entries[entries.length - 1].id);
+			setEntries(current => [...(current ?? []), ...page.entries]);
+			setHasMore(page.hasMore);
+		} finally {
+			setIsLoadingMore(false);
+		}
+	}
+
+	return (
+		<main>
+			<div className={journalStyles.journal__hello}>
+				<h1>{t("journal.title")}</h1>
+				<p>{t("journal.subtitle")}</p>
+			</div>
+			{status === "error" && !entries && (
+				<NoticeWidget
+					tone="warning"
+					action={(
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("common.retry")}
+							onClick={() => void load().catch(() => undefined)}
+						/>
+					)}
+				>
+					{t("journal.failed")}
+				</NoticeWidget>
+			)}
+			{status !== "error" && (
+				<CardWidget>
+					<div className={journalStyles.toolbar}>
+						<SegmentedControlWidget
+							label={t("journal.filter")}
+							size="small"
+							options={FILTERS.map(value => ({ value, label: t(`journal.filters.${value}`) }))}
+							value={filter}
+							onChange={setFilter}
+						/>
+						<InputSearchWidget
+							size="small"
+							value={query}
+							placeholder={t("journal.search")}
+							clearLabel={t("journal.search-clear")}
+							className={journalStyles.toolbar__search}
+							onChange={setQuery}
+						/>
+					</div>
+					{!entries && <Journal.Skeleton />}
+					{entries && entries.length > 0 && <Journal.List entries={entries} />}
+					{entries && entries.length === 0 && (
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={journalStyles.empty}
+						>
+							{t("journal.empty")}
+						</StyledTextWidget>
+					)}
+					{entries && hasMore && (
+						<div className={journalStyles.more}>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("journal.more")}
+								isLoading={isLoadingMore}
+								onClick={() => void loadMore().catch(() => undefined)}
+							/>
+						</div>
+					)}
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={journalStyles.note}
+					>
+						{t("journal.note")}
+					</StyledTextWidget>
+				</CardWidget>
+			)}
+		</main>
+	);
+}

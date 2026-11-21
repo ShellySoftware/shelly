@@ -15,6 +15,7 @@ import { OverviewRoute } from "@/routes/overview/overview.route";
 import { DevicesRoute } from "@/routes/devices/devices.route";
 import { EditorRoute } from "@/routes/editor/editor.route";
 import { FilesRoute } from "@/routes/files/files.route";
+import { JournalRoute } from "@/routes/journal/journal.route";
 import { ProjectsRoute } from "@/routes/projects/projects.route";
 import { ServerRoute } from "@/routes/server.route";
 import { SetupRoute } from "@/routes/setup.route";
@@ -147,6 +148,7 @@ export const App: React.FC = () => {
 							<Route path="projects/:id?/:tab?" element={<ProjectsRoute />} />
 							<Route path="devices" element={<DevicesRoute />} />
 							<Route path="tasks" element={<TasksRoute />} />
+							<Route path="journal" element={<JournalRoute />} />
 							<Route path="*" element={<Navigate to="/" replace />} />
 						</Route>
 					)}
