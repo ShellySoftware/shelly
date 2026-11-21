@@ -1,0 +1,139 @@
+import React, { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import tasksStyles from "./tasks.module.scss";
+import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
+import { tasksApi } from "@/api/tasks.api";
+import { Task } from "@/interfaces/tasks.interface";
+import { Tasks } from "@/routes/tasks/tasks.parts";
+import { ButtonWidget, CardWidget, NoticeWidget, PopupWidget, SegmentedControlWidget, StyledTextWidget } from "@/widget";
+import { pickLocalized } from "@/utils/format.util";
+
+type Filter = "all" | "core" | "projects" | "failed";
+
+const FILTERS: Filter[] = ["all", "core", "projects", "failed"];
+
+export const TasksRoute: React.FC = () => {
+	const { t, i18n } = useTranslation();
+	const [tasks, setTasks] = useState<Task[] | null>(null);
+	const [filter, setFilter] = useState<Filter>("all");
+	const [running, setRunning] = useState<string | null>(null);
+	const [opened, setOpened] = useState<string | null>(null);
+	const load = useCallback(async () => {
+		setTasks(await tasksApi.list());
+	}, []);
+	const { status } = useRealtimeNode("tasks", load);
+	const update = (id: string, change: (task: Task) => Task) => setTasks(current => current && current.map(task => (task.id === id ? change(task) : task)));
+	const shown = (tasks ?? []).filter(task => (
+		filter === "all" || (filter === "core" && task.owner.kind === "core") || (filter === "projects" && task.owner.kind === "project")
+		|| (filter === "failed" && task.runs[0]?.result === "failed")
+	));
+	const openedTask = tasks?.find(task => task.id === opened) ?? null;
+
+	const run = async (task: Task) => {
+		setRunning(task.id);
+		try {
+			const finished = await tasksApi.run(task.id);
+			update(task.id, current => ({ ...current, runs: [finished, ...current.runs] }));
+		} finally {
+			setRunning(null);
+		}
+	}
+
+	const setEnabled = async (task: Task, isEnabled: boolean) => {
+		update(task.id, current => ({ ...current, isEnabled }));
+		try {
+			const enabled = await tasksApi.setEnabled(task.id, isEnabled);
+			update(task.id, current => ({ ...current, isEnabled: enabled }));
+		} catch {
+			update(task.id, current => ({ ...current, isEnabled: task.isEnabled }));
+		}
+	}
+
+	return (
+		<main>
+			<div className={tasksStyles.tasks__hello}>
+				<h1>{t("tasks.title")}</h1>
+				<p>{t("tasks.subtitle")}</p>
+			</div>
+			{status === "error" && !tasks && (
+				<NoticeWidget
+					tone="warning"
+					action={(
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("common.retry")}
+							onClick={() => void load().catch(() => undefined)}
+						/>
+					)}
+				>
+					{t("tasks.failed")}
+				</NoticeWidget>
+			)}
+			{!tasks && status !== "error" && <Tasks.Skeleton />}
+			{tasks && (
+				<>
+					<Tasks.Summary tasks={tasks} />
+					<CardWidget
+						title={t("tasks.list")}
+						action={(
+							<SegmentedControlWidget
+								label={t("tasks.filter")}
+								size="small"
+								options={FILTERS.map(value => ({ value, label: t(`tasks.filters.${value}`) }))}
+								value={filter}
+								onChange={setFilter}
+							/>
+						)}
+					>
+						{shown.length > 0 ? (
+							<Tasks.List
+								tasks={shown}
+								running={running}
+								onOpen={task => setOpened(task.id)}
+								onRun={task => void run(task).catch(() => undefined)}
+								onEnable={(task, isEnabled) => void setEnabled(task, isEnabled)}
+							/>
+						) : (
+							<StyledTextWidget
+								size="s14"
+								weight="w400"
+								className={tasksStyles.empty}
+							>
+								{t("tasks.empty")}
+							</StyledTextWidget>
+						)}
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={tasksStyles.note}
+						>
+							{t("tasks.note")}
+						</StyledTextWidget>
+					</CardWidget>
+				</>
+			)}
+			<PopupWidget
+				isOpen={!!openedTask}
+				title={openedTask ? pickLocalized(openedTask.name, i18n.language) : ""}
+				subtitle={openedTask ? t("tasks.details.subtitle", { schedule: pickLocalized(openedTask.schedule, i18n.language), source: openedTask.scheduleSource }) : undefined}
+				closeLabel={t("tasks.close")}
+				size="wide"
+				onClose={() => setOpened(null)}
+			>
+				{openedTask && (
+					<div className={tasksStyles.popup__body}>
+						<StyledTextWidget
+							size="s14"
+							weight="w500"
+						>
+							{t("tasks.details.runs")}
+						</StyledTextWidget>
+						<Tasks.Runs runs={openedTask.runs} />
+					</div>
+				)}
+			</PopupWidget>
+		</main>
+	);
+}

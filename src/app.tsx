@@ -10,6 +10,7 @@ import { sessionApi } from "@/api/session.api";
 import { AppLayout } from "@/layout/app.layout";
 import { AuthLayout } from "@/layout/auth.layout";
 import { StorageRoute } from "@/routes/storage/storage.route";
+import { TasksRoute } from "@/routes/tasks/tasks.route";
 import { OverviewRoute } from "@/routes/overview/overview.route";
 import { DevicesRoute } from "@/routes/devices/devices.route";
 import { EditorRoute } from "@/routes/editor/editor.route";
@@ -145,6 +146,7 @@ export const App: React.FC = () => {
 							<Route path="storage" element={<StorageRoute />} />
 							<Route path="projects/:id?/:tab?" element={<ProjectsRoute />} />
 							<Route path="devices" element={<DevicesRoute />} />
+							<Route path="tasks" element={<TasksRoute />} />
 							<Route path="*" element={<Navigate to="/" replace />} />
 						</Route>
 					)}

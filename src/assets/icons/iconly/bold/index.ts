@@ -16,5 +16,6 @@ export * from "@/assets/icons/iconly/bold/icons/search.icon";
 export * from "@/assets/icons/iconly/bold/icons/send.icon";
 export * from "@/assets/icons/iconly/bold/icons/shield-done.icon";
 export * from "@/assets/icons/iconly/bold/icons/swap.icon";
+export * from "@/assets/icons/iconly/bold/icons/time-circle.icon";
 export * from "@/assets/icons/iconly/bold/icons/upload.icon";
 export * from "@/assets/icons/iconly/bold/icons/volume-up.icon";

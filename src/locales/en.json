@@ -667,6 +667,45 @@
 			"confirm": "Forget"
 		}
 	},
+	"tasks": {
+		"title": "Tasks",
+		"subtitle": "What the server does on its own schedule: tasks of the core and of the projects.",
+		"failed": "Could not load the tasks.",
+		"close": "Close",
+		"list": "Scheduled",
+		"filter": "Which tasks to show",
+		"filters": {
+			"all": "All",
+			"core": "Core",
+			"projects": "Projects",
+			"failed": "Failed"
+		},
+		"summary": {
+			"total": "Tasks in total",
+			"enabled": "Active",
+			"failed": "Failed last time"
+		},
+		"core": "core",
+		"results": {
+			"success": "success",
+			"failed": "failed"
+		},
+		"running": "running",
+		"last": "ran {{time}}, {{duration}}",
+		"never": "never ran",
+		"next": "next {{time}}",
+		"off": "turned off",
+		"project-stopped": "the project is stopped",
+		"project-stopped-hint": "The project is stopped — start it in the Projects section",
+		"enabled": "The “{{name}}” task is on",
+		"run": "Run",
+		"empty": "No such tasks.",
+		"note": "Project tasks are declared in their code with jobs.every and jobs.schedule. Here you can turn them off or run them off schedule; click a task to see its past runs.",
+		"details": {
+			"subtitle": "{{schedule}} · {{source}}",
+			"runs": "Latest runs"
+		}
+	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
 		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",
