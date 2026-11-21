@@ -1,0 +1,692 @@
+import clsx from "clsx";
+import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { FolderIcon, PaperIcon, PaperPlusIcon } from "@/assets/icons/iconly/bold";
+import { ChevronDownIcon, FolderPlusIcon } from "@/assets/icons/custom";
+import editorStyles from "./editor.module.scss";
+import { aiApi } from "@/api/ai.api";
+import { terminalApi } from "@/api/terminal.api";
+import { AiConnection, AiConnectionKind, AiMessage } from "@/interfaces/ai.interface";
+import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
+import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/projects.interface";
+import { SdkDoc } from "@/interfaces/sdk.interface";
+import { TerminalLine } from "@/interfaces/terminal.interface";
+import {
+	ButtonWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SegmentedControlWidget,
+	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
+} from "@/widget";
+import { errorMessage } from "@/utils/api-error.util";
+import { pickLocalized } from "@/utils/format.util";
+import { PROTECTED_FILES, fileRows, pathProblem } from "@/utils/project-code.util";
+
+type FileTarget = { kind: "root" | "folder" | "file"; path: string }
+type FileEntry = { mode: "create" | "rename"; kind: "file" | "folder"; folder: string; from: string; name: string }
+
+const Files: React.FC<{
+	files: ProjectFile[];
+	active: string;
+	changed: string[];
+	onOpen: (path: string) => void;
+	onAdd: (path: string) => void;
+	onRename: (renames: [string, string][]) => void;
+	onDelete: (paths: string[]) => void;
+}> = ({ files, active, changed, onOpen, onAdd, onRename, onDelete }) => {
+	const { t } = useTranslation();
+	const menuRef = useRef<DropdownMenuHandle>(null);
+	const [closed, setClosed] = useState<string[]>([]);
+	const [folders, setFolders] = useState<string[]>([]);
+	const [target, setTarget] = useState<FileTarget>({ kind: "root", path: "" });
+	const [entry, setEntry] = useState<FileEntry | null>(null);
+	const paths = [...files.map(file => file.path), ...folders.map(folder => `${folder}/`)];
+	const rows = fileRows(paths, closed);
+	const entered = entry ? `${entry.folder}${entry.name.trim().replace(/\/+$/, "")}` : "";
+	const problem = entry?.name.trim() && entered !== entry.from ? pathProblem(entered, paths) : null;
+	const activeFolder = active.includes("/") ? active.slice(0, active.lastIndexOf("/") + 1) : "";
+	const inside = (folder: string) => files.map(file => file.path).filter(path => path.startsWith(`${folder}/`));
+	const isLocked = target.kind === "file" ? PROTECTED_FILES.includes(target.path) : inside(target.path).some(path => PROTECTED_FILES.includes(path));
+
+	const create = (kind: "file" | "folder", folder: string) => {
+		setClosed(current => current.filter(item => !folder.startsWith(`${item}/`)));
+		setEntry({ mode: "create", kind, folder, from: "", name: "" });
+	}
+
+	const finish = () => {
+		if (!entry) return;
+		setEntry(null);
+		if (!entry.name.trim() || problem || entered === entry.from) return;
+		if (entry.mode === "create") {
+			if (entry.kind === "file") onAdd(entered);
+			else setFolders(current => [...current, entered]);
+			return;
+		}
+		if (entry.kind === "file") {
+			onRename([[entry.from, entered]]);
+			return;
+		}
+		setFolders(current => current.map(folder => (folder === entry.from || folder.startsWith(`${entry.from}/`) ? `${entered}${folder.slice(entry.from.length)}` : folder)));
+		if (inside(entry.from).length === 0) setFolders(current => (current.includes(entered) ? current : [...current, entered]));
+		onRename(inside(entry.from).map(path => [path, `${entered}${path.slice(entry.from.length)}`]));
+	}
+
+	const remove = () => {
+		if (target.kind === "file") {
+			onDelete([target.path]);
+			return;
+		}
+		setFolders(current => current.filter(folder => folder !== target.path && !folder.startsWith(`${target.path}/`)));
+		onDelete(inside(target.path));
+	}
+
+	const openMenu = (event: React.MouseEvent, opened: FileTarget) => {
+		event.preventDefault();
+		event.stopPropagation();
+		flushSync(() => setTarget(opened));
+		menuRef.current?.openAt(event.clientX, event.clientY);
+	}
+
+	const menuFolder = target.kind === "folder" ? `${target.path}/` : target.kind === "file" && target.path.includes("/") ? target.path.slice(0, target.path.lastIndexOf("/") + 1) : "";
+	const lockedHint = isLocked ? t(target.kind === "file" ? "editor.protected" : "editor.protected-folder") : undefined;
+
+	const field = entry && (
+		<div
+			key="entry"
+			className={editorStyles.file__creating}
+		>
+			<div
+				className={clsx(editorStyles.file__field, { [editorStyles["file__field--error"]]: !!problem })}
+				style={{ marginLeft: `calc(${entry.folder.split("/").length - 1} * var(--spacing-large))` }}
+			>
+				<span className={editorStyles.file__chevron} />
+				{entry.kind === "file" ? <PaperIcon size={14} /> : <FolderIcon size={14} />}
+				<input
+					ref={element => element?.focus()}
+					data-owns-escape
+					type="text"
+					spellCheck={false}
+					aria-label={t(entry.mode === "rename" ? "editor.menu.rename" : `editor.new-${entry.kind}`)}
+					aria-invalid={!!problem}
+					value={entry.name}
+					onChange={event => setEntry({ ...entry, name: event.target.value })}
+					onBlur={finish}
+					onKeyDown={event => {
+						if (event.key === "Enter" && !problem) finish();
+						if (event.key === "Escape") setEntry(null);
+					}}
+				/>
+			</div>
+			{problem && (
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={editorStyles.file__problem}
+				>
+					{t(`editor.path-errors.${problem}`)}
+				</StyledTextWidget>
+			)}
+		</div>
+	);
+
+	return (
+		<nav
+			aria-label={t("editor.files")}
+			className={editorStyles.files}
+			onContextMenu={event => openMenu(event, { kind: "root", path: "" })}
+		>
+			<div className={editorStyles.files__header}>
+				<StyledTextWidget
+					size="s12"
+					weight="w500"
+					className={editorStyles.panel__title}
+				>
+					{t("editor.files")}
+				</StyledTextWidget>
+				<TooltipWidget text={t("editor.new-file")}>
+					<button
+						type="button"
+						aria-label={t("editor.new-file")}
+						className={editorStyles.files__action}
+						onClick={() => create("file", activeFolder)}
+					>
+						<PaperPlusIcon size={14} />
+					</button>
+				</TooltipWidget>
+				<TooltipWidget text={t("editor.new-folder")}>
+					<button
+						type="button"
+						aria-label={t("editor.new-folder")}
+						className={editorStyles.files__action}
+						onClick={() => create("folder", activeFolder)}
+					>
+						<FolderPlusIcon size={14} />
+					</button>
+				</TooltipWidget>
+			</div>
+			{entry?.mode === "create" && entry.folder === "" && field}
+			{rows.map(row => {
+				const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-large))` }
+				if (entry?.mode === "rename" && entry.from === row.path) return field;
+				if (row.kind === "folder") {
+					const isClosed = closed.includes(row.path);
+					return (
+						<React.Fragment key={`${row.path}/`}>
+							<div
+								className={editorStyles.file}
+								onContextMenu={event => openMenu(event, { kind: "folder", path: row.path })}
+							>
+								<button
+									type="button"
+									aria-expanded={!isClosed}
+									className={editorStyles.file__name}
+									style={indent}
+									onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+								>
+									<ChevronDownIcon
+										size={12}
+										className={clsx(editorStyles.file__chevron, { [editorStyles["file__chevron--closed"]]: isClosed })}
+									/>
+									<FolderIcon size={14} />
+									<span className={editorStyles.file__label}>{row.name}</span>
+								</button>
+							</div>
+							{entry?.mode === "create" && entry.folder === `${row.path}/` && field}
+						</React.Fragment>
+					);
+				}
+				return (
+					<div
+						key={row.path}
+						className={clsx(editorStyles.file, {
+							[editorStyles["file--active"]]: row.path === active,
+							[editorStyles["file--changed"]]: changed.includes(row.path)
+						})}
+						onContextMenu={event => openMenu(event, { kind: "file", path: row.path })}
+					>
+						<button
+							type="button"
+							aria-current={row.path === active}
+							title={row.path}
+							className={editorStyles.file__name}
+							style={indent}
+							onClick={() => onOpen(row.path)}
+						>
+							<span className={editorStyles.file__chevron} />
+							<PaperIcon size={14} />
+							<span className={editorStyles.file__label}>{row.name}</span>
+						</button>
+					</div>
+				);
+			})}
+			<DropdownMenuWidget
+				ref={menuRef}
+				label={t("editor.menu.label")}
+				items={[
+					{ label: t("editor.new-file"), onClick: () => create("file", menuFolder) },
+					{ label: t("editor.new-folder"), onClick: () => create("folder", menuFolder) },
+					...(target.kind === "root" ? [] : [
+						{ divider: true as const },
+						{
+							label: t("editor.menu.rename"),
+							disabledHint: lockedHint,
+							onClick: () => setEntry({
+								mode: "rename",
+								kind: target.kind === "file" ? "file" : "folder",
+								folder: target.path.includes("/") ? target.path.slice(0, target.path.lastIndexOf("/") + 1) : "",
+								from: target.path,
+								name: target.path.slice(target.path.lastIndexOf("/") + 1)
+							})
+						},
+						{ label: t("editor.menu.delete"), isDanger: true, disabledHint: lockedHint, onClick: remove }
+					])
+				]}
+			/>
+		</nav>
+	);
+}
+
+Files.displayName = "Editor.Files";
+
+const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project, files }) => {
+	const { t } = useTranslation();
+	const [lines, setLines] = useState<TerminalLine[]>([]);
+	const [command, setCommand] = useState("");
+	const [history, setHistory] = useState<string[]>([]);
+	const [cursor, setCursor] = useState<number | null>(null);
+	const [isRunning, setIsRunning] = useState(false);
+	const linesRef = useRef<HTMLDivElement>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	useEffect(() => {
+		linesRef.current?.scrollTo({ top: linesRef.current.scrollHeight });
+	}, [lines.length, isRunning]);
+
+	const run = async () => {
+		const entered = command.trim();
+		if (!entered || isRunning) return;
+		setCommand("");
+		setCursor(null);
+		setHistory(current => [...current, entered]);
+		if (entered === "clear") {
+			setLines([]);
+			return;
+		}
+		setLines(current => [...current, { text: `${project} $ ${entered}`, tone: "command" }]);
+		setIsRunning(true);
+		try {
+			const output = await terminalApi.run(project, entered, files);
+			setLines(current => [...current, ...output]);
+		} catch (caught) {
+			setLines(current => [...current, { text: errorMessage(caught), tone: "error" }]);
+		} finally {
+			setIsRunning(false);
+			inputRef.current?.focus();
+		}
+	}
+
+	const recall = (step: number) => {
+		if (history.length === 0) return;
+		const next = Math.min(Math.max((cursor ?? history.length) + step, 0), history.length);
+		setCursor(next === history.length ? null : next);
+		setCommand(next === history.length ? "" : history[next]);
+	}
+
+	return (
+		<div
+			ref={linesRef}
+			className={editorStyles.logs__lines}
+			onClick={() => !window.getSelection()?.toString() && inputRef.current?.focus()}
+		>
+			{lines.length === 0 && <span className={editorStyles.log__time}>{t("editor.terminal.hint")}</span>}
+			{lines.map((line, index) => (
+				<span
+					key={index}
+					className={clsx(editorStyles.terminal__line, editorStyles[`terminal__line--${line.tone}`])}
+				>
+					{line.text}
+				</span>
+			))}
+			<form
+				className={editorStyles.terminal__prompt}
+				onSubmit={event => {
+					event.preventDefault();
+					void run();
+				}}
+			>
+				<span className={editorStyles.log__time}>{project} $</span>
+				<input
+					ref={inputRef}
+					type="text"
+					spellCheck={false}
+					autoComplete="off"
+					aria-label={t("editor.terminal.input")}
+					readOnly={isRunning}
+					value={command}
+					onChange={event => setCommand(event.target.value)}
+					onKeyDown={event => {
+						if (event.key === "ArrowUp") {
+							event.preventDefault();
+							recall(-1);
+						}
+						if (event.key === "ArrowDown") {
+							event.preventDefault();
+							recall(1);
+						}
+					}}
+				/>
+			</form>
+		</div>
+	);
+}
+
+Terminal.displayName = "Editor.Terminal";
+
+const Logs: React.FC<{ logs: ProjectLog[] }> = ({ logs }) => {
+	const { i18n } = useTranslation();
+	const time = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+	return (
+		<div className={editorStyles.logs__lines}>
+			{logs.map(line => (
+				<div
+					key={line.id}
+					className={clsx(editorStyles.log, editorStyles[`log--${line.level}`])}
+				>
+					<span className={editorStyles.log__time}>{time.format(line.time)}</span>
+					<span>{line.text}</span>
+				</div>
+			))}
+		</div>
+	);
+}
+
+Logs.displayName = "Editor.Logs";
+
+const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
+	const { t, i18n } = useTranslation();
+	const language = i18n.language;
+	const [query, setQuery] = useState("");
+	const [opened, setOpened] = useState<string | null>(null);
+	const needle = query.trim().toLowerCase();
+	const found = needle ? docs.filter(doc => `${doc.name} ${pickLocalized(doc.summary, language)}`.toLowerCase().includes(needle)) : docs;
+
+	return (
+		<>
+			<InputSearchWidget
+				value={query}
+				placeholder={t("editor.docs.search")}
+				clearLabel={t("editor.docs.clear")}
+				className={editorStyles.docs__search}
+				onChange={setQuery}
+			/>
+			<div className={editorStyles.docs__list}>
+				{found.length === 0 && (
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={editorStyles.doc__text}
+					>
+						{t("editor.docs.empty")}
+					</StyledTextWidget>
+				)}
+				{found.map(doc => {
+					const isOpen = opened === doc.name;
+					return (
+						<div
+							key={doc.name}
+							className={clsx(editorStyles.doc, { [editorStyles["doc--open"]]: isOpen })}
+						>
+							<button
+								type="button"
+								aria-expanded={isOpen}
+								className={editorStyles.doc__header}
+								onClick={() => setOpened(isOpen ? null : doc.name)}
+							>
+								<span className={editorStyles.doc__name}>{doc.name}</span>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={editorStyles.doc__text}
+								>
+									{pickLocalized(doc.summary, language)}
+								</StyledTextWidget>
+							</button>
+							<RevealWidget isOpen={isOpen}>
+								<div className={editorStyles.doc__body}>
+									<pre className={editorStyles.doc__code}>{doc.signature}</pre>
+									{doc.parameters.map(parameter => (
+										<StyledTextWidget
+											key={parameter.name}
+											size="s12"
+											weight="w400"
+											className={editorStyles.doc__text}
+										>
+											<b>{parameter.name}</b> — {pickLocalized(parameter.text, language)}
+										</StyledTextWidget>
+									))}
+									{doc.permission && (
+										<span>
+											<TagWidget tone="warning">{t("editor.docs.permission", { permission: t(`editor.docs.permissions.${doc.permission}`) })}</TagWidget>
+										</span>
+									)}
+									<pre className={editorStyles.doc__code}>{doc.example}</pre>
+								</div>
+							</RevealWidget>
+						</div>
+					);
+				})}
+			</div>
+		</>
+	);
+}
+
+Docs.displayName = "Editor.Docs";
+
+const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: ProjectFileChange[]) => () => void }> = ({ project, files, onApply }) => {
+	const { t, i18n } = useTranslation();
+	const [connection, setConnection] = useState<AiConnection | null | undefined>(undefined);
+	const [kind, setKind] = useState<AiConnectionKind>("subscription");
+	const [key, setKey] = useState("");
+	const [isConnecting, setIsConnecting] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [messages, setMessages] = useState<AiMessage[]>([]);
+	const [prompt, setPrompt] = useState("");
+	const [isThinking, setIsThinking] = useState(false);
+	const undoRef = useRef<{ id: number; undo: () => void } | null>(null);
+	const [undoable, setUndoable] = useState<number | null>(null);
+	const listRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		void aiApi.connection().then(setConnection).catch(() => setConnection(null));
+	}, []);
+
+	useEffect(() => {
+		listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+	}, [messages.length, isThinking]);
+
+	const connect = async () => {
+		setIsConnecting(true);
+		setError(null);
+		try {
+			setConnection(await aiApi.connect(kind, key));
+			setKey("");
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsConnecting(false);
+		}
+	}
+
+	const ask = async () => {
+		const text = prompt.trim();
+		if (!text || isThinking) return;
+		setPrompt("");
+		setError(null);
+		setMessages(current => [...current, { id: current.length + 1, author: "owner", text, changed: [] }]);
+		setIsThinking(true);
+		try {
+			const reply = await aiApi.ask(project, text, files);
+			const undo = reply.changes.length > 0 ? onApply(reply.changes) : null;
+			setMessages(current => {
+				const id = current.length + 1;
+				undoRef.current = undo ? { id, undo } : null;
+				setUndoable(undo ? id : null);
+				return [...current, { id, author: "ai", text: pickLocalized(reply.text, i18n.language), changed: reply.changes.map(change => change.path) }];
+			});
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsThinking(false);
+		}
+	}
+
+	if (connection === undefined) {
+		return (
+			<LoaderSpinnerWidget
+				size={20}
+				borderWidth={2}
+			/>
+		);
+	}
+
+	if (!connection) {
+		return (
+			<form
+				className={editorStyles.ai__connect}
+				onSubmit={event => {
+					event.preventDefault();
+					void connect();
+				}}
+			>
+				<StyledTextWidget
+					size="s14"
+					weight="w500"
+				>
+					{t("editor.ai.connect.title")}
+				</StyledTextWidget>
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={editorStyles.doc__text}
+				>
+					{t("editor.ai.scope")}
+				</StyledTextWidget>
+				<SegmentedControlWidget
+					label={t("editor.ai.connect.kind")}
+					options={[{ value: "subscription", label: t("editor.ai.connect.subscription") }, { value: "api-key", label: t("editor.ai.connect.api-key") }]}
+					value={kind}
+					onChange={value => {
+						setError(null);
+						setKind(value);
+					}}
+				/>
+				{kind === "api-key" ? (
+					<InputSimpleWidget
+						type="password"
+						name="key"
+						placeholder={t("editor.ai.connect.key")}
+						value={key}
+						onChange={event => {
+							setError(null);
+							setKey(event.target.value);
+						}}
+					/>
+				) : (
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={editorStyles.doc__text}
+					>
+						{t("editor.ai.connect.subscription-hint")}
+					</StyledTextWidget>
+				)}
+				<RevealWidget isOpen={!!error}>
+					<NoticeWidget>{error}</NoticeWidget>
+				</RevealWidget>
+				<ButtonWidget
+					variant="primary"
+					borderRadius="12px"
+					type="submit"
+					text={t(kind === "subscription" ? "editor.ai.connect.sign-in" : "editor.ai.connect.submit")}
+					isLoading={isConnecting}
+					isDisabled={kind === "api-key" && !key.trim()}
+				/>
+			</form>
+		);
+	}
+
+	return (
+		<>
+			<div className={editorStyles.ai__account}>
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={editorStyles.doc__text}
+				>
+					{t(`editor.ai.connected.${connection.kind}`, { label: connection.label })}
+				</StyledTextWidget>
+				<ButtonWidget
+					variant="secondary"
+					size="small"
+					borderRadius="12px"
+					text={t("editor.ai.disconnect")}
+					onClick={() => {
+						setConnection(null);
+						void aiApi.disconnect().catch(() => undefined);
+					}}
+				/>
+			</div>
+			<div
+				ref={listRef}
+				className={editorStyles.ai__messages}
+			>
+				{messages.length === 0 && (
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={editorStyles.doc__text}
+					>
+						{t("editor.ai.scope")}
+					</StyledTextWidget>
+				)}
+				{messages.map(message => (
+					<div
+						key={message.id}
+						className={clsx(editorStyles.message, editorStyles[`message--${message.author}`])}
+					>
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={editorStyles.message__text}
+						>
+							{message.text}
+						</StyledTextWidget>
+						{message.changed.length > 0 && (
+							<span className={editorStyles.message__changed}>
+								{message.changed.map(path => <TagWidget key={path} tone="warning">{path}</TagWidget>)}
+								{undoable === message.id && (
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("editor.ai.undo")}
+										onClick={() => {
+											undoRef.current?.undo();
+											undoRef.current = null;
+											setUndoable(null);
+										}}
+									/>
+								)}
+							</span>
+						)}
+					</div>
+				))}
+				{isThinking && (
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={editorStyles.doc__text}
+					>
+						{t("editor.ai.thinking")}
+					</StyledTextWidget>
+				)}
+			</div>
+			<RevealWidget isOpen={!!error}>
+				<NoticeWidget>{error}</NoticeWidget>
+			</RevealWidget>
+			<form
+				className={editorStyles.ai__form}
+				onSubmit={event => {
+					event.preventDefault();
+					void ask();
+				}}
+				onKeyDown={event => {
+					if (event.key !== "Enter" || event.shiftKey) return;
+					event.preventDefault();
+					void ask();
+				}}
+			>
+				<TextAreaWidget
+					name="prompt"
+					rows={2}
+					maxHeight={140}
+					placeholder={t("editor.ai.placeholder")}
+					value={prompt}
+					onChange={event => setPrompt(event.target.value)}
+				/>
+				<ButtonWidget
+					variant="primary"
+					size="small"
+					borderRadius="12px"
+					type="submit"
+					text={t("editor.ai.send")}
+					isLoading={isThinking}
+					isDisabled={!prompt.trim()}
+				/>
+			</form>
+		</>
+	);
+}
+
+Ai.displayName = "Editor.Ai";
+
+export const Editor = { Files, Terminal, Logs, Docs, Ai }

@@ -1,8 +1,8 @@
 {
 	"$schema": "../gen/schemas/desktop-schema.json",
 	"identifier": "default",
-	"description": "The main Shelly window",
-	"windows": ["main"],
+	"description": "The main Shelly window and the project editor windows",
+	"windows": ["main", "editor-*"],
 	"permissions": [
 		"core:default",
 		"core:window:allow-start-dragging",

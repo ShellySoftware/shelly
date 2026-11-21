@@ -6,7 +6,6 @@ use crate::application::session::AppState;
 use crate::application::settings;
 use crate::application::ui::tray;
 use crate::backend::api::ApiError;
-use crate::MAIN_WINDOW;
 
 #[tauri::command]
 pub fn app_set_language(app: AppHandle, language: String) -> Result<(), ApiError> {
@@ -33,6 +32,8 @@ fn parse_color(hex: &str) -> Option<Color> {
 #[tauri::command]
 pub fn app_set_background(app: AppHandle, color: String) -> Result<(), ApiError> {
     let color = parse_color(&color).ok_or_else(|| ApiError::new(0, "invalid-input"))?;
-    let window = app.get_webview_window(MAIN_WINDOW).ok_or_else(|| ApiError::new(0, "invalid-input"))?;
-    window.set_background_color(Some(color)).map_err(|_| ApiError::new(0, "invalid-input"))
+    for window in app.webview_windows().values() {
+        window.set_background_color(Some(color)).map_err(|_| ApiError::new(0, "invalid-input"))?;
+    }
+    Ok(())
 }

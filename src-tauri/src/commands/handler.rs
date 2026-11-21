@@ -3,6 +3,7 @@ macro_rules! handler {
         tauri::generate_handler![
             crate::commands::app::app_set_background,
             crate::commands::app::app_set_language,
+            crate::commands::editor::editor_open,
 
             crate::commands::server::server_address,
             crate::commands::server::server_connect,

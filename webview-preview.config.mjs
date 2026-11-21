@@ -10,6 +10,10 @@ export default {
 		commands: {
 			app_set_background: () => null,
 			app_set_language: () => null,
+			editor_open: ({ project }) => {
+				window.location.assign(`/editor/${project}`);
+				return null;
+			},
 			server_address: () => (window.__previewNoServer ? null : "http://192.168.1.10:3100"),
 			server_connect: ({ address }) => {
 				if (window.__previewServerDown) throw { status: 0, code: "network", details: {} };
