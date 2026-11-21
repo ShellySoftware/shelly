@@ -1,0 +1,22 @@
+macro_rules! handler {
+    () => {
+        tauri::generate_handler![
+            crate::commands::app::app_set_background,
+            crate::commands::app::app_set_language,
+
+            crate::commands::server::server_address,
+            crate::commands::server::server_connect,
+            crate::commands::server::server_forget,
+
+            crate::commands::session::session_is_signed_in,
+            crate::commands::session::session_sign_out,
+            crate::commands::owner::owner_sign_in,
+            crate::commands::owner::owner_setup_finish,
+
+            crate::commands::api::api_request,
+            crate::commands::realtime::realtime_is_connected
+        ]
+    };
+}
+
+pub(crate) use handler;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { appApi } from "@/api/app.api";
 
 export type Theme = "system" | "light" | "dark";
 
@@ -14,10 +15,20 @@ const stored = (): Theme => {
 	}
 }
 
+const syncWindowBackground = (): void => {
+	const color = getComputedStyle(document.documentElement).getPropertyValue("--base-color-bg-primary").trim();
+	if (color) void appApi.setBackground(color).catch(() => undefined);
+}
+
 export const applyStoredTheme = (): void => {
 	const theme = stored();
 	if (theme === "system") document.documentElement.removeAttribute("data-theme");
 	else document.documentElement.setAttribute("data-theme", theme);
+	syncWindowBackground();
+}
+
+export const followSystemTheme = (): void => {
+	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncWindowBackground);
 }
 
 export const useTheme = () => {

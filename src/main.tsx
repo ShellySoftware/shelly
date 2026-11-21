@@ -1,7 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
-import { applyStoredTheme } from "@/hooks/theme.use";
+import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
 import { initI18n } from "@/utils/i18n.util";
 import { trackPrimaryPress } from "@/utils/press-state.util";
@@ -10,6 +10,7 @@ import "@/assets/styles/body.scss";
 import "@/assets/styles/root-base.scss";
 
 applyStoredTheme();
+followSystemTheme();
 initI18n();
 trackPrimaryPress();
 

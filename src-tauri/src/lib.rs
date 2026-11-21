@@ -1,17 +1,52 @@
-use tauri::Manager;
+mod application;
+mod backend;
+mod commands;
 
-const MAIN_WINDOW: &str = "main";
+use application::ui::window::{placement, restore};
+use tauri::{Manager, WindowEvent};
+
+pub const MAIN_WINDOW: &str = "main";
+const MAIN_WINDOW_MIN_SIZE: (f64, f64) = (1000.0, 640.0);
+const MAIN_WINDOW_SCREEN_SHARE: f64 = 0.8;
+
+fn fit_main_window_to_monitor(window: &tauri::WebviewWindow) {
+    let Some(area) = placement::primary_work_area(window) else { return };
+    let width = (area.width * MAIN_WINDOW_SCREEN_SHARE).max(MAIN_WINDOW_MIN_SIZE.0).round();
+    let height = (area.height * MAIN_WINDOW_SCREEN_SHARE).max(MAIN_WINDOW_MIN_SIZE.1).round();
+    placement::place_centered(window, &area, width, height);
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    application::ui::platform::display_backend::prefer_wayland();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            application::ui::tray::show_main_window(app);
         }))
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            app.manage(application::session::AppState::open(data_dir));
+            app.manage(backend::realtime::Realtime::default());
+            app.manage(restore::MainWindowRestore::default());
+            application::ui::tray::create_tray(app.handle())?;
+            application::session::start_realtime(app.handle());
+            if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+                let event_window = window.clone();
+                window.on_window_event(move |event| match event {
+                    WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        let _ = event_window.hide();
+                    }
+                    WindowEvent::Resized(_) => restore::track(&event_window),
+                    _ => {}
+                });
+                fit_main_window_to_monitor(&window);
+                restore::track(&window);
+                let _ = window.show();
+            }
+            Ok(())
+        })
+        .invoke_handler(commands::handler::handler!())
         .run(tauri::generate_context!())
         .expect("error while running Shelly");
 }

@@ -19,7 +19,7 @@
 				"minWidth": 1000,
 				"minHeight": 640,
 				"decorations": false,
-				"center": true,
+				"visible": false,
 				"backgroundColor": "#ECECEC"
 			}
 		],
