@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { BoxIcon, DiceIcon } from "@/assets/icons/custom";
+import { BoxIcon, DiceIcon, ReactIcon, VueIcon } from "@/assets/icons/custom";
 import { SendIcon } from "@/assets/icons/iconly/bold";
 import projectsStyles from "./projects.module.scss";
+import { editorApi } from "@/api/editor.api";
 import { projectsApi } from "@/api/projects.api";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { ProjectTemplate } from "@/interfaces/projects.interface";
@@ -14,7 +15,12 @@ import { slugOf } from "@/utils/slug.util";
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 const ID_LENGTH = 32;
 
-const TEMPLATES: { value: ProjectTemplate; icon: IconComponent }[] = [{ value: "blank", icon: BoxIcon }, { value: "telegram", icon: SendIcon }];
+const TEMPLATES: { value: ProjectTemplate; icon: IconComponent }[] = [
+	{ value: "blank", icon: BoxIcon },
+	{ value: "telegram", icon: SendIcon },
+	{ value: "react", icon: ReactIcon },
+	{ value: "vue", icon: VueIcon }
+];
 
 const ADJECTIVES = ["quiet", "bright", "swift", "calm", "brave", "lucky", "sunny", "misty", "silver", "golden", "little", "cozy", "wild", "gentle", "clever", "happy"];
 const NOUNS = ["river", "otter", "falcon", "meadow", "harbor", "comet", "maple", "fox", "lantern", "island", "panda", "orbit", "garden", "pixel", "cloud", "breeze"];
@@ -57,7 +63,8 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		try {
 			const created = await projectsApi.create(shownId, name.trim(), template);
 			onClose();
-			navigate(`/editor/${created.id}`);
+			navigate(`/projects/${created.id}/code`);
+			void editorApi.open(created.id).catch(() => undefined);
 		} catch (caught) {
 			setError(errorMessage(caught));
 		} finally {

@@ -34,5 +34,6 @@ export const projectsApi = {
 	checkDomain: (_id: string, name: string): Promise<ProjectDomain["state"]> => mocked(() => domainCheckMock(name), 1200),
 	removeDomain: (_id: string, _name: string): Promise<void> => mocked(() => undefined, 700),
 	openPage: (id: string): Promise<string | null> => command<string>("project_page_open", { project: id }).catch(() => null),
-	closePage: (url: string): void => void command("project_page_close", { url }).catch(() => undefined)
+	closePage: (url: string): void => void command("project_page_close", { url }).catch(() => undefined),
+	openInBrowser: (id: string, theme: "light" | "dark", language: string): Promise<void> => command<void>("project_open_in_browser", { project: id, theme, language })
 }

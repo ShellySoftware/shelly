@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager};
 use crate::application::session::{self, AppState};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
+const DEPLOY_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +57,10 @@ pub fn streaming_client() -> &'static reqwest::Client {
 
 pub async fn send(origin: &str, method: Method, path: &str, token: Option<&str>, body: Option<&Value>) -> Result<Value, ApiError> {
     let mut request = client().request(method, format!("{origin}/api{path}"));
+    let route = path.split('?').next().unwrap_or_default();
+    if ["/deploy", "/running", "/restart"].iter().any(|ending| route.ends_with(ending)) {
+        request = request.timeout(DEPLOY_TIMEOUT);
+    }
     if let Some(token) = token {
         request = request.bearer_auth(token);
     }

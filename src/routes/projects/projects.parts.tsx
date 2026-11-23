@@ -284,14 +284,24 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 			title={t("projects.interface.title")}
 			className={projectsStyles.projects__wide}
 			action={(
-				<ButtonWidget
-					variant="secondary"
-					size="small"
-					borderRadius="12px"
-					text={t("projects.interface.reload")}
-					isDisabled={!project.isRunning}
-					onClick={() => setReloads(current => current + 1)}
-				/>
+				<div className={projectsStyles.frame__actions}>
+					<ButtonWidget
+						variant="secondary"
+						size="small"
+						borderRadius="12px"
+						text={t("projects.interface.browser")}
+						isDisabled={!project.isRunning}
+						onClick={() => void projectsApi.openInBrowser(project.id, theme, language).catch(() => undefined)}
+					/>
+					<ButtonWidget
+						variant="secondary"
+						size="small"
+						borderRadius="12px"
+						text={t("projects.interface.reload")}
+						isDisabled={!project.isRunning}
+						onClick={() => setReloads(current => current + 1)}
+					/>
+				</div>
 			)}
 		>
 			{project.isRunning && (!opened || source || fallback) ? (

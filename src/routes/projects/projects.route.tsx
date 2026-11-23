@@ -26,7 +26,10 @@ export const ProjectsRoute: React.FC = () => {
 	const { id: idParam, tab: tabParam } = useParams();
 	const tab = TABS.find(item => item === tabParam) ?? "settings";
 	const [data, setData] = useCachedState<ProjectsData>("projects");
-	const id = !data || data.projects.some(item => item.id === idParam)
+	const [reloadedFor, setReloadedFor] = useState<string | null>(null);
+	const isUnknown = !!data && !data.projects.some(item => item.id === idParam);
+	const isCheckingUnknown = isUnknown && !!idParam && reloadedFor !== idParam;
+	const id = !data || !isUnknown || isCheckingUnknown
 		? idParam
 		: (data.projects.find(item => item.id === lastProjectId) ?? data.projects[0])?.id;
 	const [project, setProject] = useCachedState<Project>(`project:${id ?? ""}`);
@@ -61,6 +64,11 @@ export const ProjectsRoute: React.FC = () => {
 	useEffect(() => {
 		if (id) lastProjectId = id;
 	}, [id]);
+
+	useEffect(() => {
+		if (!isCheckingUnknown || !idParam) return;
+		void load().catch(() => undefined).finally(() => setReloadedFor(idParam));
+	}, [isCheckingUnknown, idParam, load]);
 
 	useEffect(() => {
 		setIsSaved(false);

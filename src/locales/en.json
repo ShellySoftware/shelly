@@ -483,7 +483,8 @@
 			"frame": "Interface of the “{{name}}” project",
 			"reload": "Reload",
 			"stopped": "The project is stopped — start it to open the interface.",
-			"note": "The project itself serves this page. It is opened in a separate frame and cannot see the rest of the app."
+			"note": "The project itself serves this page. It is opened in a separate frame and cannot see the rest of the app.",
+			"browser": "Open in the browser"
 		},
 		"code": {
 			"title": "Code",
@@ -634,6 +635,14 @@
 				"telegram": {
 					"title": "Telegram bot",
 					"text": "Answers messages; you only add the token"
+				},
+				"react": {
+					"title": "React",
+					"text": "A page on React with hooks from @shelly/sdk/react"
+				},
+				"vue": {
+					"title": "Vue",
+					"text": "A page on Vue with composables from @shelly/sdk/vue"
 				}
 			}
 		},
