@@ -117,6 +117,22 @@
 	flex-direction: column;
 }
 
+.site__help {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+	padding: var(--spacing-medium);
+	margin-top: var(--spacing-small);
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: var(--border-radius-12px);
+}
+
+.site__actions {
+	display: flex;
+	gap: var(--spacing-small);
+	justify-content: flex-end;
+}
+
 .frame__actions {
 	display: flex;
 	gap: var(--spacing-small);
@@ -570,6 +586,7 @@
 	font-size: 12px;
 	line-height: 1.55;
 	color: var(--base-color-on-pill);
+	tab-size: 4;
 	background-color: var(--base-color-pill);
 	border-radius: var(--border-radius-12px);
 }

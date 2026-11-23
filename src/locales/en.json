@@ -612,7 +612,9 @@
 				"notify": "Send notifications to the app.",
 				"network": "Reach this address on the internet. Every other address stays closed."
 			},
-			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working."
+			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working.",
+			"public-elsewhere": "Turned on together with the public site on the Interface tab.",
+			"to-interface": "Go to the Interface"
 		},
 		"create": {
 			"title": "New project",
@@ -663,11 +665,18 @@
 		"site": {
 			"title": "Public site",
 			"closed": "Only you can open it. Turn it on to let anyone in your home network open the page.",
-			"needs-permission": "First allow the project public access on the Permissions tab.",
 			"copy": "Copy",
 			"copied": "Copied",
 			"open": "Open",
-			"note": "Anyone in your home network can open the page without signing in, and only the API paths you made public answer them. Files on volumes stay closed."
+			"note": "Anyone in your home network can open the page without signing in, and only the API paths you made public answer them. Files on volumes stay closed.",
+			"not-declared": "The project does not ask for public access yet.",
+			"declare-hint": "Add allow.public() to the permissions in shelly.config.ts and deploy — then turn the site on here:",
+			"copy-example": "Copy allow.public()",
+			"to-editor": "Open the editor",
+			"files": "Files for visitors",
+			"files-tag": "files are open",
+			"files-closed": "Visitors see the page but not the files from volumes — pictures and videos from media.* do not open for them.",
+			"files-open": "Visitors can open files from the volumes this project is allowed: anyone who knows a file's path there can open it."
 		}
 	},
 	"editor": {

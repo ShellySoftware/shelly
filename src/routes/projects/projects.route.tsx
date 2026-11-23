@@ -119,6 +119,17 @@ export const ProjectsRoute: React.FC = () => {
 		}
 	}
 
+	const setSiteFiles = async (isOpen: boolean) => {
+		if (!project) return;
+		setIsSwitchingSite(true);
+		try {
+			await projectsApi.setSiteFiles(project.id, isOpen);
+			setProject(await projectsApi.get(project.id));
+		} finally {
+			setIsSwitchingSite(false);
+		}
+	}
+
 	const setPermission = async (permission: ProjectPermission, isGranted: boolean) => {
 		if (!project) return;
 		const apply = (value: boolean) => update(current => ({ permissions: current.permissions.map(item => (item.key === permission.key ? { ...item, isGranted: value } : item)) }));
@@ -319,9 +330,10 @@ export const ProjectsRoute: React.FC = () => {
 								{tab === "interface" && (
 									<Projects.Interface
 										project={project}
-										canBePublic={isGranted("public")}
 										isSwitching={isSwitchingSite}
 										onSite={isPublic => void setSitePublic(isPublic).catch(() => undefined)}
+										onSiteFiles={isOpen => void setSiteFiles(isOpen).catch(() => undefined)}
+										onEditor={() => void editorApi.open(project.id).catch(() => undefined)}
 									/>
 								)}
 								{tab === "code" && (
@@ -333,7 +345,7 @@ export const ProjectsRoute: React.FC = () => {
 								{tab === "api" && (
 									<Projects.Api
 										endpoints={project.endpoints}
-										canBePublic={isGranted("public")}
+										canBePublic={project.permissions.some(permission => permission.kind === "public")}
 										onChange={(endpoint, isPublic) => void setEndpointPublic(endpoint, isPublic)}
 									/>
 								)}
@@ -358,6 +370,7 @@ export const ProjectsRoute: React.FC = () => {
 									<Projects.Permissions
 										permissions={project.permissions}
 										onChange={(permission, granted) => void setPermission(permission, granted)}
+										onInterface={() => navigate(`/projects/${project.id}/interface`, { replace: true })}
 									/>
 								)}
 								{tab === "settings" && (

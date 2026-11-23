@@ -35,6 +35,9 @@ export const projectsApi = {
 	setSitePublic: (id: string, isPublic: boolean): Promise<boolean> => previewOr(
 		() => request<{ isPublic: boolean }>("POST", `${at(id)}/site`, { isPublic }).then(result => result.isPublic), () => isPublic, 500
 	),
+	setSiteFiles: (id: string, isOpen: boolean): Promise<boolean> => previewOr(
+		() => request<{ isOpen: boolean }>("POST", `${at(id)}/site/files`, { isOpen }).then(result => result.isOpen), () => isOpen, 500
+	),
 	openSite: (url: string): Promise<void> => command<void>("site_open", { url }, async () => {
 		window.open(url, "_blank");
 	}),

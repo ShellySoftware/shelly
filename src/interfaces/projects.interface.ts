@@ -93,7 +93,7 @@ export interface Project {
 	domains: ProjectDomain[];
 	logs: ProjectLog[];
 	permissions: ProjectPermission[];
-	site: { isPublic: boolean; addresses: string[] };
+	site: { isPublic: boolean; areFilesOpen: boolean; addresses: string[] };
 }
 
 export interface Projects {

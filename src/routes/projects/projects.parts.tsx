@@ -266,13 +266,27 @@ const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 Empty.displayName = "Projects.Empty";
 
-const Interface: React.FC<{ project: Project; canBePublic: boolean; isSwitching: boolean; onSite: (isPublic: boolean) => void }> = ({ project, canBePublic, isSwitching, onSite }) => {
+const PUBLIC_EXAMPLE = `import { defineProject, allow } from "@shelly/sdk";
+
+export default defineProject({
+	permissions: [allow.public()]
+});`;
+
+const Interface: React.FC<{
+	project: Project;
+	isSwitching: boolean;
+	onSite: (isPublic: boolean) => void;
+	onSiteFiles: (isOpen: boolean) => void;
+	onEditor: () => void;
+}> = ({ project, isSwitching, onSite, onSiteFiles, onEditor }) => {
 	const { t, i18n } = useTranslation();
 	const [reloads, setReloads] = useState(0);
 	const [loaded, setLoaded] = useState(-1);
 	const [address, setAddress] = useState<{ project: string; url: string | null } | null>(null);
 	const [copied, setCopied] = useState(false);
+	const [isExampleCopied, setIsExampleCopied] = useState(false);
 	const siteAddress = project.site.addresses[0] ?? null;
+	const asksPublic = project.permissions.some(permission => permission.kind === "public");
 	const frameRef = useRef<HTMLIFrameElement>(null);
 	const theme = useAppliedTheme();
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
@@ -359,7 +373,7 @@ const Interface: React.FC<{ project: Project; canBePublic: boolean; isSwitching:
 			<div className={projectsStyles.rows}>
 				<Row
 					title={t("projects.site.title")}
-					text={project.site.isPublic && siteAddress ? siteAddress : t(canBePublic ? "projects.site.closed" : "projects.site.needs-permission")}
+					text={project.site.isPublic && siteAddress ? siteAddress : t(asksPublic ? "projects.site.closed" : "projects.site.not-declared")}
 					isTextMonospace={project.site.isPublic && !!siteAddress}
 					side={(
 						<>
@@ -385,15 +399,13 @@ const Interface: React.FC<{ project: Project; canBePublic: boolean; isSwitching:
 									/>
 								</>
 							)}
-							{!canBePublic && !project.site.isPublic ? (
-								<TooltipWidget text={t("projects.site.needs-permission")}>
-									<ToggleSwitchWidget
-										label={t("projects.site.title")}
-										isChecked={false}
-										isDisabled
-										onChange={() => undefined}
-									/>
-								</TooltipWidget>
+							{!asksPublic && !project.site.isPublic ? (
+								<ToggleSwitchWidget
+									label={t("projects.site.title")}
+									isChecked={false}
+									isDisabled
+									onChange={() => undefined}
+								/>
 							) : (
 								<ToggleSwitchWidget
 									label={t("projects.site.title")}
@@ -405,7 +417,55 @@ const Interface: React.FC<{ project: Project; canBePublic: boolean; isSwitching:
 						</>
 					)}
 				/>
+				{project.site.isPublic && (
+					<Row
+						title={t("projects.site.files")}
+						text={t(project.site.areFilesOpen ? "projects.site.files-open" : "projects.site.files-closed")}
+						side={(
+							<>
+								{project.site.areFilesOpen && <TagWidget tone="warning">{t("projects.site.files-tag")}</TagWidget>}
+								<ToggleSwitchWidget
+									label={t("projects.site.files")}
+									isChecked={project.site.areFilesOpen}
+									isDisabled={isSwitching}
+									onChange={onSiteFiles}
+								/>
+							</>
+						)}
+					/>
+				)}
 			</div>
+			{!asksPublic && !project.site.isPublic && (
+				<div className={projectsStyles.site__help}>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={projectsStyles.row__text}
+					>
+						{t("projects.site.declare-hint")}
+					</StyledTextWidget>
+					<pre className={projectsStyles.schema}>{PUBLIC_EXAMPLE}</pre>
+					<div className={projectsStyles.site__actions}>
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t(isExampleCopied ? "projects.site.copied" : "projects.site.copy-example")}
+							onClick={() => void navigator.clipboard.writeText("allow.public()").then(() => {
+								setIsExampleCopied(true);
+								setTimeout(() => setIsExampleCopied(false), 1500);
+							})}
+						/>
+						<ButtonWidget
+							variant="primary"
+							size="small"
+							borderRadius="12px"
+							text={t("projects.site.to-editor")}
+							onClick={onEditor}
+						/>
+					</div>
+				</div>
+			)}
 			<Note>{t(project.site.isPublic ? "projects.site.note" : "projects.interface.note")}</Note>
 		</CardWidget>
 	);
@@ -653,7 +713,11 @@ const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
 
 Logs.displayName = "Projects.Logs";
 
-const Permissions: React.FC<{ permissions: ProjectPermission[]; onChange: (permission: ProjectPermission, isGranted: boolean) => void }> = ({ permissions, onChange }) => {
+const Permissions: React.FC<{
+	permissions: ProjectPermission[];
+	onChange: (permission: ProjectPermission, isGranted: boolean) => void;
+	onInterface: () => void;
+}> = ({ permissions, onChange, onInterface }) => {
 	const { t } = useTranslation();
 
 	return (
@@ -663,8 +727,16 @@ const Permissions: React.FC<{ permissions: ProjectPermission[]; onChange: (permi
 					<Row
 						key={permission.key}
 						title={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
-						text={t(`projects.permissions.hints.${permission.kind}`)}
-						side={(
+						text={t(permission.kind === "public" ? "projects.permissions.public-elsewhere" : `projects.permissions.hints.${permission.kind}`)}
+						side={permission.kind === "public" ? (
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("projects.permissions.to-interface")}
+								onClick={onInterface}
+							/>
+						) : (
 							<ToggleSwitchWidget
 								label={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
 								isChecked={permission.isGranted}
