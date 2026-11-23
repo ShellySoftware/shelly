@@ -545,15 +545,15 @@
 		"domains": {
 			"title": "Domains",
 			"add": "Connect a domain",
-			"needs-permission": "First allow the project its own domain in the Permissions tab",
+			"needs-permission": "Domains open the project's public site — first add allow.public() to shelly.config.ts",
 			"states": {
 				"active": "working",
 				"pending": "waiting for DNS"
 			},
 			"added": "connected {{time}}",
 			"remove": "Disconnect",
-			"empty": "No domains — the project's public paths are not visible from outside.",
-			"note": "A domain goes through Cloudflare Tunnel: the server keeps the outgoing connection itself, no ports on the router. A domain is connected with one CNAME record in its DNS; only this project's public paths open on it.",
+			"empty": "No domains — the project's public site opens only in the home network.",
+			"note": "A domain goes through Cloudflare Tunnel: the server keeps the outgoing connection itself, no ports on the router. A domain is connected with one CNAME record in its DNS; it opens the project's public site at the domain's root.",
 			"form": {
 				"title": "Connect a domain",
 				"subtitle": "After that Shelly shows the record to add to the domain's DNS.",
@@ -564,7 +564,7 @@
 			"record": {
 				"open": "DNS record",
 				"title": "Record for DNS",
-				"text": "Add this record to the domain's DNS in Cloudflare and keep proxying on (the orange cloud). Shelly needs no Cloudflare keys for this.",
+				"text": "Add this record to the domain's DNS in Cloudflare and keep proxying on (the orange cloud), then press Check. Shelly needs no access to your DNS.",
 				"type": "Type",
 				"name": "Name",
 				"value": "Value",
@@ -1003,8 +1003,8 @@
 			"off": "not connected",
 			"text": "Project domains go out through the tunnel. No ports on the router.",
 			"disconnect": "Disconnect",
-			"hint": "The tunnel is needed to connect domains to projects. Create it in Cloudflare Zero Trust and paste the token. Domains are then connected with a DNS record — Shelly needs no access to your DNS.",
-			"token": "Tunnel token",
+			"hint": "The tunnel is needed to connect domains to projects. In Cloudflare create an API token with the permission Account → Cloudflare Tunnel → Edit and paste it — Shelly creates the tunnel and keeps it running itself. Domains are then connected with a DNS record — Shelly needs no access to your DNS.",
+			"token": "Cloudflare API token",
 			"connect": "Connect"
 		},
 		"ai": {
@@ -1070,11 +1070,13 @@
 		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode.",
 		"file-exists": "A file or a folder with this name is already here.",
 		"not-found": "This folder no longer exists.",
-		"tunnel-rejected": "Cloudflare rejected the token. Copy it in full from the tunnel settings.",
+		"tunnel-rejected": "Cloudflare did not accept the token. It needs the permission Account → Cloudflare Tunnel → Edit.",
 		"project-config": "shelly.config.ts has a problem: {{text}}. Nothing was deployed.",
 		"project-not-running": "The project is stopped. Start it first.",
 		"project-unavailable": "The project is not answering. Look at its logs.",
-		"already-exists": "A project with this id already exists."
+		"already-exists": "A project with this id already exists.",
+		"tunnel-unavailable": "Cloudflare did not answer. Check the internet connection and try again.",
+		"tunnel-off": "Connect Cloudflare Tunnel in Settings first."
 	},
 	"device": {
 		"browser": "Browser"

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { CameraIcon, ChatIcon, FolderIcon, ImageIcon, SendIcon, ShieldDoneIcon, UploadIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
+import { CameraIcon, ChatIcon, FolderIcon, GlobeIcon, ImageIcon, SendIcon, ShieldDoneIcon, UploadIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { CloudIcon, RestoreIcon } from "@/assets/icons/custom";
 import overviewStyles from "./overview.module.scss";
 import { FileCategory, Overview as OverviewData, ProjectIcon, TaskKind } from "@/interfaces/overview.interface";
@@ -11,7 +11,7 @@ import {
 } from "@/widget";
 import { formatBytes, formatDays, formatPercent, formatRelative, formatWeekday, pickLocalized } from "@/utils/format.util";
 
-const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon } satisfies Record<ProjectIcon, unknown>;
+const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon, globe: GlobeIcon } satisfies Record<ProjectIcon, unknown>;
 const TASK_ICONS = { snapshot: RestoreIcon, scrub: ShieldDoneIcon, previews: ImageIcon, "cloud-copy": UploadIcon } satisfies Record<TaskKind, unknown>;
 const CATEGORY_COLORS: Record<FileCategory, string> = {
 	photos: "var(--base-color-category-photos)",

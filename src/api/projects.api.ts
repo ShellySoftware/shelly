@@ -41,9 +41,11 @@ export const projectsApi = {
 	openSite: (url: string): Promise<void> => command<void>("site_open", { url }, async () => {
 		window.open(url, "_blank");
 	}),
-	addDomain: (_id: string, name: string): Promise<ProjectDomain> => mocked(() => domainMock(name), 1000),
-	checkDomain: (_id: string, name: string): Promise<ProjectDomain["state"]> => mocked(() => domainCheckMock(name), 1200),
-	removeDomain: (_id: string, _name: string): Promise<void> => mocked(() => undefined, 700),
+	addDomain: (id: string, name: string): Promise<ProjectDomain> => previewOr(() => request<ProjectDomain>("POST", `${at(id)}/domains`, { name }), () => domainMock(name), 1000),
+	checkDomain: (id: string, name: string): Promise<ProjectDomain["state"]> => previewOr(
+		() => request<{ state: ProjectDomain["state"] }>("POST", `${at(id)}/domains/check`, { name }).then(result => result.state), () => domainCheckMock(name), 1200
+	),
+	removeDomain: (id: string, name: string): Promise<void> => previewOr(() => request<void>("DELETE", `${at(id)}/domains/${encodeURIComponent(name)}`), () => undefined, 700),
 	openPage: (id: string): Promise<string | null> => command<string>("project_page_open", { project: id }).catch(() => null),
 	closePage: (url: string): void => void command("project_page_close", { url }).catch(() => undefined),
 	openInBrowser: (id: string, theme: "light" | "dark", language: string): Promise<void> => command<void>("project_open_in_browser", { project: id, theme, language })

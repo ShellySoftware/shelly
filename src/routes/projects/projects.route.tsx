@@ -253,7 +253,6 @@ export const ProjectsRoute: React.FC = () => {
 	const isInvalid = !!project && hasErrors(project.schema, draft);
 	const volume = project?.schema.some(field => field.kind === "volume") ? String(project.values.volume ?? "") : null;
 	const shownDomain = project?.domains.find(item => item.name === recordOf) ?? null;
-	const isGranted = (kind: ProjectPermission["kind"]) => !!project?.permissions.some(permission => permission.kind === kind && permission.isGranted);
 
 	return (
 		<main>
@@ -352,7 +351,7 @@ export const ProjectsRoute: React.FC = () => {
 								{tab === "domains" && (
 									<Projects.Domains
 										domains={project.domains}
-										canAdd={isGranted("domain")}
+										canAdd={project.permissions.some(permission => permission.kind === "public")}
 										removing={removingDomain}
 										onAdd={() => {
 											setDomainError(null);

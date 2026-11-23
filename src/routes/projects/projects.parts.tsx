@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
-import { CameraIcon, ChatIcon, FolderIcon, PaperIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
+import { CameraIcon, ChatIcon, FolderIcon, GlobeIcon, PaperIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, ExternalIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "./projects.module.scss";
 import { dialogApi } from "@/api/dialog.api";
@@ -18,7 +18,7 @@ import { formatDays, formatRelative, pickLocalized } from "@/utils/format.util";
 import { PROTECTED_FILES, fileRows, projectInterface } from "@/utils/project-code.util";
 import { numberError } from "@/utils/project-settings.util";
 
-const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon } satisfies Record<ProjectIcon, unknown>;
+const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon, globe: GlobeIcon } satisfies Record<ProjectIcon, unknown>;
 
 const Logo: React.FC<{ project: Project; size: number }> = ({ project, size }) => {
 	const Icon = PROJECT_ICONS[project.icon];

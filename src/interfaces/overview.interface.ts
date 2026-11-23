@@ -1,7 +1,7 @@
 import { Localized } from "@/interfaces/localized.interface";
 import { VdevKind } from "@/interfaces/storage.interface";
 
-export type ProjectIcon = "folder" | "camera" | "bot" | "music";
+export type ProjectIcon = "folder" | "camera" | "bot" | "music" | "globe";
 export type TaskKind = "snapshot" | "scrub" | "previews" | "cloud-copy";
 export type TaskSchedule = "hourly" | "nightly" | "daily" | "monthly";
 export type FileCategory = "photos" | "videos" | "documents" | "other";
