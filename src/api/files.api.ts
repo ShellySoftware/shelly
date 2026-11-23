@@ -26,6 +26,12 @@ export const filesApi = {
 		() => true,
 		900
 	),
+	previewOpen: (volume: string, path: string): Promise<string | null> => previewOr(
+		() => command<string>("files_preview_open", { volume, path }),
+		() => null,
+		300
+	),
+	previewClose: (url: string): void => void command("files_preview_close", { url }).catch(() => undefined),
 	share: (volume: string, path: string, days: number): Promise<FileShare> => previewOr(() => request<FileShare>("POST", "/files/share", { volume, path, days }), () => fileShareMock(volume, path, days), 700),
 	trash: (volume: string): Promise<TrashEntry[]> => previewOr(() => request<TrashEntry[]>("GET", `/files/trash?${query({ volume })}`), () => fileTrashMock(volume), 250),
 	restore: (id: number): Promise<void> => previewOr(() => request<void>("POST", "/files/trash/restore", { id }), () => fileRestoreMock(id), 500),

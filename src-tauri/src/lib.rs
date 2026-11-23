@@ -31,6 +31,7 @@ pub fn run() {
             app.manage(backend::realtime::Realtime::default());
             app.manage(application::notifier::Notifier::default());
             app.manage(backend::pages::Pages::default());
+            app.manage(backend::previews::Previews::default());
             app.manage(restore::MainWindowRestore::default());
             application::ui::tray::create_tray(app.handle())?;
             application::session::start_realtime(app.handle());
@@ -55,6 +56,12 @@ pub fn run() {
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn(async move {
                 responder.respond(backend::pages::handle(app, request).await);
+            });
+        })
+        .register_asynchronous_uri_scheme_protocol(backend::previews::SCHEME, |context, request, responder| {
+            let app = context.app_handle().clone();
+            tauri::async_runtime::spawn(async move {
+                responder.respond(backend::previews::handle(app, request).await);
             });
         })
         .invoke_handler(commands::handler::handler!())

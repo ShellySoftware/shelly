@@ -9,6 +9,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { dialogApi } from "@/api/dialog.api";
 import { filesApi } from "@/api/files.api";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
+import { FileViewerPopup } from "@/routes/files/file-viewer.popup";
 import { Files } from "@/routes/files/files.parts";
 import {
 	ButtonWidget, CardWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
@@ -45,6 +46,7 @@ export const FilesRoute: React.FC = () => {
 	const nameRef = useRef<HTMLInputElement>(null);
 	const uploadRef = useRef<HTMLInputElement>(null);
 	const [isDownloading, setIsDownloading] = useState(false);
+	const [viewing, setViewing] = useState<FileEntry | null>(null);
 	const load = useCallback(async () => {
 		setVolumes(await filesApi.volumes());
 	}, []);
@@ -84,12 +86,16 @@ export const FilesRoute: React.FC = () => {
 		});
 	}
 
+	const openEntry = (entry: FileEntry) => {
+		if (entry.kind === "folder") open({ path: entry.path });
+		else setViewing(entry);
+	}
+
 	const reload = () => setReloads(current => current + 1);
 	const needle = query.trim().toLowerCase();
 	const shown = (entries ?? []).filter(entry => entry.name.toLowerCase().includes(needle)).sort((first, second) => (
 		first.kind === second.kind ? first.name.localeCompare(second.name, i18n.language) : first.kind === "folder" ? -1 : 1
 	));
-	const selectedEntry = entries?.find(entry => entry.path === selected) ?? null;
 	const entered = name.trim();
 	const isNameValid = !!entered && !/[\\/]/.test(entered) && entered !== "." && entered !== "..";
 
@@ -240,7 +246,7 @@ export const FilesRoute: React.FC = () => {
 							isTrash={isTrash}
 							onOpen={(opened, trashOpened) => open({ volume: opened, isTrash: trashOpened })}
 						/>
-						<CardWidget className={isTrash ? filesStyles.files__wide : undefined}>
+						<CardWidget>
 							{isTrash ? (
 								<div className={filesStyles.toolbar}>
 									<StyledTextWidget
@@ -334,7 +340,8 @@ export const FilesRoute: React.FC = () => {
 									entries={shown}
 									selected={selected}
 									onSelect={setSelected}
-									onOpen={entry => open({ path: entry.path })}
+									onOpen={openEntry}
+									onDownload={entry => void download(entry)}
 									onShare={startShare}
 									onRename={startRename}
 									onRemove={entry => void remove(entry)}
@@ -358,23 +365,6 @@ export const FilesRoute: React.FC = () => {
 								</StyledTextWidget>
 							)}
 						</CardWidget>
-						{!isTrash && (
-							<Files.Details
-								entry={selectedEntry}
-								folder={{
-									name: path ? path.slice(path.lastIndexOf("/") + 1) : volume,
-									items: entries?.length ?? 0,
-									sizeBytes: (entries ?? []).reduce((sum, entry) => sum + entry.sizeBytes, 0)
-								}}
-								isBusy={isRemoving}
-								isDownloading={isDownloading}
-								onOpen={entry => open({ path: entry.path })}
-								onDownload={entry => void download(entry)}
-								onShare={startShare}
-								onRename={startRename}
-								onRemove={entry => void remove(entry)}
-							/>
-						)}
 					</div>
 				)}
 			</SkeletonRevealWidget>
@@ -542,6 +532,13 @@ export const FilesRoute: React.FC = () => {
 					{t("files.trash.confirm-text", { count: trash?.length ?? 0 })}
 				</StyledTextWidget>
 			</PopupWidget>
+			<FileViewerPopup
+				volume={volume}
+				entry={viewing}
+				isDownloading={isDownloading}
+				onDownload={entry => void download(entry)}
+				onClose={() => setViewing(null)}
+			/>
 		</main>
 	);
 }

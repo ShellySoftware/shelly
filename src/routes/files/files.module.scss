@@ -18,13 +18,9 @@
 
 .files__grid {
 	display: grid;
-	grid-template-columns: 240px minmax(0, 1fr) 300px;
+	grid-template-columns: 240px minmax(0, 1fr);
 	gap: 14px;
 	align-items: start;
-}
-
-.files__wide {
-	grid-column: 2 / -1;
 }
 
 .places__items {
@@ -225,60 +221,6 @@
 	padding-bottom: var(--spacing-medium);
 }
 
-.details__header {
-	display: flex;
-	gap: var(--spacing-medium);
-	align-items: center;
-	margin-bottom: var(--spacing-large);
-}
-
-.details__icon {
-	display: grid;
-	flex-shrink: 0;
-	place-items: center;
-	width: 44px;
-	height: 44px;
-	color: var(--base-color-text-secondary);
-	background-color: var(--base-color-bg-tertiary);
-	border-radius: var(--border-radius-12px);
-}
-
-.details__name {
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.details__rows {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-small);
-}
-
-.details__row {
-	display: flex;
-	gap: var(--spacing-medium);
-	justify-content: space-between;
-}
-
-.details__actions {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-small);
-	margin-top: var(--spacing-large);
-
-	& > * {
-		width: 100%;
-	}
-}
-
-.details__wide {
-	display: flex;
-
-	& > * {
-		flex: 1;
-	}
-}
-
 .popup__form {
 	--reveal-gap: var(--spacing-large);
 
@@ -303,8 +245,51 @@
 	.files__grid {
 		grid-template-columns: 220px minmax(0, 1fr);
 	}
+}
 
-	.files__grid > :nth-child(3) {
-		grid-column: 2;
-	}
+.viewer {
+	display: grid;
+	place-items: center;
+	min-height: 220px;
+}
+
+.viewer__media {
+	display: block;
+	max-width: 100%;
+	max-height: calc(100vh - 320px);
+	border-radius: var(--border-radius-12px);
+}
+
+.viewer__audio {
+	width: 100%;
+}
+
+.viewer__document {
+	width: 100%;
+	height: calc(100vh - 320px);
+	min-height: 360px;
+	border: 0;
+	border-radius: var(--border-radius-12px);
+}
+
+.viewer__text {
+	width: 100%;
+	max-height: calc(100vh - 320px);
+	padding: var(--spacing-medium) var(--spacing-large);
+	margin: 0;
+	overflow: auto;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	tab-size: 4;
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: var(--border-radius-12px);
+}
+
+.viewer__message {
+	margin-top: var(--spacing-small);
+	color: var(--base-color-text-secondary);
+	text-align: center;
 }

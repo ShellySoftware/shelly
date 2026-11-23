@@ -9,6 +9,8 @@ macro_rules! handler {
             crate::commands::app::app_set_device_notifications,
             crate::commands::files::files_upload,
             crate::commands::files::files_download,
+            crate::commands::files::files_preview_open,
+            crate::commands::files::files_preview_close,
             crate::commands::editor::editor_open,
             crate::commands::dialog::dialog_pick_files,
             crate::commands::dialog::dialog_pick_image,

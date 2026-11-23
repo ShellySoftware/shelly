@@ -8,6 +8,7 @@ import filesStyles from "./files.module.scss";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import { ButtonWidget, CardWidget, DropdownMenuWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget } from "@/widget";
+import { previewKind } from "@/utils/file-preview.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 
 const EntryIcon: React.FC<{ kind: "folder" | "file"; name: string; size: number }> = ({ kind, name, size }) => {
@@ -155,10 +156,11 @@ const List: React.FC<{
 	selected: string | null;
 	onSelect: (path: string | null) => void;
 	onOpen: (entry: FileEntry) => void;
+	onDownload: (entry: FileEntry) => void;
 	onShare: (entry: FileEntry) => void;
 	onRename: (entry: FileEntry) => void;
 	onRemove: (entry: FileEntry) => void;
-}> = ({ entries, selected, onSelect, onOpen, onShare, onRename, onRemove }) => {
+}> = ({ entries, selected, onSelect, onOpen, onDownload, onShare, onRename, onRemove }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const menuRef = useRef<DropdownMenuHandle>(null);
@@ -207,9 +209,9 @@ const List: React.FC<{
 						}
 					)}
 					onClick={() => onSelect(entry.path)}
-					onDoubleClick={() => entry.kind === "folder" && onOpen(entry)}
+					onDoubleClick={() => (entry.kind === "folder" || previewKind(entry.name)) && onOpen(entry)}
 					onKeyDown={event => {
-						if (event.key === "Enter" && entry.kind === "folder") onOpen(entry);
+						if (event.key === "Enter" && (entry.kind === "folder" || previewKind(entry.name))) onOpen(entry);
 					}}
 					onContextMenu={event => {
 						event.preventDefault();
@@ -260,7 +262,8 @@ const List: React.FC<{
 				ref={menuRef}
 				label={t("files.menu.label")}
 				items={target ? [
-					...(target.kind === "folder" ? [{ label: t("files.actions.open"), onClick: () => onOpen(target) }] : []),
+					...(target.kind === "folder" || previewKind(target.name) ? [{ label: t("files.actions.open"), onClick: () => onOpen(target) }] : []),
+					...(target.kind === "file" ? [{ label: t("files.actions.download"), onClick: () => onDownload(target) }] : []),
 					{ label: t("files.actions.share"), onClick: () => onShare(target) },
 					{ label: t("files.actions.rename"), onClick: () => onRename(target) },
 					{ divider: true as const },
@@ -272,134 +275,6 @@ const List: React.FC<{
 }
 
 List.displayName = "Files.List";
-
-const Details: React.FC<{
-	entry: FileEntry | null;
-	folder: { name: string; items: number; sizeBytes: number };
-	isBusy: boolean;
-	isDownloading: boolean;
-	onOpen: (entry: FileEntry) => void;
-	onDownload: (entry: FileEntry) => void;
-	onShare: (entry: FileEntry) => void;
-	onRename: (entry: FileEntry) => void;
-	onRemove: (entry: FileEntry) => void;
-}> = ({ entry, folder, isBusy, isDownloading, onOpen, onDownload, onShare, onRename, onRemove }) => {
-	const { t, i18n } = useTranslation();
-	const language = i18n.language;
-	const rows: [string, string][] = entry ? [
-		[t("files.details.kind"), t(`files.details.kinds.${entry.kind}`)],
-		[t("files.list.size"), formatBytes(entry.sizeBytes, language)],
-		...(entry.items === null ? [] : [[t("files.details.inside"), t("files.list.items", { count: entry.items })] as [string, string]]),
-		[t("files.list.modified"), formatRelative(entry.modifiedAt, language)]
-	] : [
-		[t("files.details.inside"), t("files.list.items", { count: folder.items })],
-		[t("files.list.size"), formatBytes(folder.sizeBytes, language)]
-	];
-
-	return (
-		<CardWidget title={entry ? undefined : t("files.details.folder")}>
-			{entry && (
-				<div className={filesStyles.details__header}>
-					<span
-						aria-hidden
-						className={clsx(
-							filesStyles.details__icon,
-							{
-								[filesStyles["row__icon--folder"]]: entry.kind === "folder"
-							}
-						)}
-					>
-						<EntryIcon
-							kind={entry.kind}
-							name={entry.name}
-							size={22}
-						/>
-					</span>
-					<StyledTextWidget
-						size="s16"
-						weight="w600"
-						className={filesStyles.details__name}
-					>
-						{entry.name}
-					</StyledTextWidget>
-				</div>
-			)}
-			<div className={filesStyles.details__rows}>
-				{rows.map(([label, value]) => (
-					<div
-						key={label}
-						className={filesStyles.details__row}
-					>
-						<StyledTextWidget
-							size="s14"
-							weight="w400"
-							className={filesStyles.text}
-						>
-							{label}
-						</StyledTextWidget>
-						<StyledTextWidget
-							size="s14"
-							weight="w500"
-						>
-							{value}
-						</StyledTextWidget>
-					</div>
-				))}
-			</div>
-			{entry ? (
-				<div className={filesStyles.details__actions}>
-					{entry.kind === "folder" ? (
-						<ButtonWidget
-							variant="primary"
-							borderRadius="12px"
-							text={t("files.actions.open")}
-							onClick={() => onOpen(entry)}
-						/>
-					) : (
-						<div className={filesStyles.details__wide}>
-							<ButtonWidget
-								variant="primary"
-								borderRadius="12px"
-								text={t("files.actions.download")}
-								isLoading={isDownloading}
-								onClick={() => onDownload(entry)}
-							/>
-						</div>
-					)}
-					<ButtonWidget
-						variant="secondary"
-						borderRadius="12px"
-						text={t("files.actions.share")}
-						onClick={() => onShare(entry)}
-					/>
-					<ButtonWidget
-						variant="secondary"
-						borderRadius="12px"
-						text={t("files.actions.rename")}
-						onClick={() => onRename(entry)}
-					/>
-					<ButtonWidget
-						variant="secondary"
-						borderRadius="12px"
-						text={t("files.actions.remove")}
-						isLoading={isBusy}
-						onClick={() => onRemove(entry)}
-					/>
-				</div>
-			) : (
-				<StyledTextWidget
-					size="s12"
-					weight="w400"
-					className={filesStyles.note}
-				>
-					{t("files.details.hint")}
-				</StyledTextWidget>
-			)}
-		</CardWidget>
-	);
-}
-
-Details.displayName = "Files.Details";
 
 const Trash: React.FC<{ items: TrashEntry[]; busy: number | null; onRestore: (item: TrashEntry) => void }> = ({ items, busy, onRestore }) => {
 	const { t, i18n } = useTranslation();
@@ -495,18 +370,9 @@ const Skeleton: React.FC = () => (
 			/>
 			<Rows />
 		</CardWidget>
-		<CardWidget>
-			<SkeletonHeadingWidget width={110} />
-			<SkeletonRowsWidget
-				rows={2}
-				lines={1}
-				side={80}
-				gap={12}
-			/>
-		</CardWidget>
 	</div>
 );
 
 Skeleton.displayName = "Files.Skeleton";
 
-export const Files = { EntryIcon, Places, Breadcrumbs, List, Details, Trash, Rows, Skeleton }
+export const Files = { EntryIcon, Places, Breadcrumbs, List, Trash, Rows, Skeleton }

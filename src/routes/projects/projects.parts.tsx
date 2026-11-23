@@ -715,7 +715,17 @@ const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
 
 Logs.displayName = "Projects.Logs";
 
-const Schema: React.FC<{ source: string; note: string }> = ({ source, note }) => {
+const SETTINGS_EXAMPLE = `settings: {
+  volume: setting.volume(),
+  enabled: setting.toggle()
+}`;
+
+const PERMISSIONS_EXAMPLE = `permissions: [
+  allow.volume("tank/files"),
+  allow.notifications()
+]`;
+
+const Schema: React.FC<{ source: string; note: string; title?: string }> = ({ source, note, title }) => {
 	const { t } = useTranslation();
 
 	return (
@@ -724,7 +734,7 @@ const Schema: React.FC<{ source: string; note: string }> = ({ source, note }) =>
 				size="s12"
 				weight="w600"
 			>
-				{t("projects.schema.title")}
+				{title ?? t("projects.schema.title")}
 			</StyledTextWidget>
 			<StyledTextWidget
 				size="s12"
@@ -750,6 +760,16 @@ const Permissions: React.FC<{
 
 	return (
 		<CardWidget title={t("projects.permissions.title")}>
+			{permissions.length === 0 && (
+				<>
+					<Empty>{t("projects.permissions.empty")}</Empty>
+					<Schema
+						source={PERMISSIONS_EXAMPLE}
+						title={t("projects.schema.how-title")}
+						note={t("projects.schema.how-permissions")}
+					/>
+				</>
+			)}
 			<div className={projectsStyles.rows}>
 				{permissions.map(permission => (
 					<Row
@@ -774,10 +794,12 @@ const Permissions: React.FC<{
 					/>
 				))}
 			</div>
-			<Schema
-				source={source}
-				note={t("projects.schema.permissions-note")}
-			/>
+			{permissions.length > 0 && (
+				<Schema
+					source={source}
+					note={t("projects.schema.permissions-note")}
+				/>
+			)}
 			<Note>{t("projects.permissions.note")}</Note>
 		</CardWidget>
 	);
@@ -1019,4 +1041,21 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Projects.Skeleton";
 
-export const Projects = { Logo, List, Field, Row, Note, Empty, Interface, Code, Api, Domains, Logs, Permissions, Status, Schema, TabsSkeleton, DetailSkeleton, Skeleton }
+const SettingsEmpty: React.FC = () => {
+	const { t } = useTranslation();
+
+	return (
+		<>
+			<Empty>{t("projects.settings.empty")}</Empty>
+			<Schema
+				source={SETTINGS_EXAMPLE}
+				title={t("projects.schema.how-title")}
+				note={t("projects.schema.how-settings")}
+			/>
+		</>
+	);
+}
+
+SettingsEmpty.displayName = "Projects.SettingsEmpty";
+
+export const Projects = { Logo, List, Field, Row, Note, Empty, Interface, Code, Api, Domains, Logs, Permissions, Status, Schema, SettingsEmpty, TabsSkeleton, DetailSkeleton, Skeleton }

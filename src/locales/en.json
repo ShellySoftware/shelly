@@ -251,17 +251,8 @@
 			"download": "Download",
 			"share": "Share",
 			"rename": "Rename",
-			"remove": "Move to trash"
-		},
-		"details": {
-			"folder": "This folder",
-			"kind": "Kind",
-			"kinds": {
-				"folder": "folder",
-				"file": "file"
-			},
-			"inside": "Inside",
-			"hint": "Select a file or a folder to see the actions. A double click opens a folder, the right button opens the menu."
+			"remove": "Move to trash",
+			"view": "View"
 		},
 		"folder": {
 			"title": "New folder",
@@ -296,7 +287,13 @@
 			"confirm-text_one": "{{count}} item will be removed for good. It can only be brought back from a restore point.",
 			"confirm-text_other": "{{count}} items will be removed for good. They can only be brought back from a restore point."
 		},
-		"download-title": "Save the file"
+		"download-title": "Save the file",
+		"viewer": {
+			"close": "Close",
+			"unavailable": "Viewing works in the Shelly app — in this preview there is no server.",
+			"failed": "This file could not be shown. Download it to open it on this computer.",
+			"cut": "Only the first {{size}} are shown — download the file to see all of it."
+		}
 	},
 	"storage": {
 		"title": "Storage",
@@ -503,7 +500,8 @@
 			"change": "Change",
 			"no-folders": "No folders chosen",
 			"folders-soon": "Arrives with Files",
-			"secret": "Not set"
+			"secret": "Not set",
+			"empty": "The project has no settings."
 		},
 		"logo": {
 			"title": "Icon",
@@ -530,7 +528,10 @@
 		"schema": {
 			"title": "Schema in the project code",
 			"note": "The project only describes the fields — labels, checks, saving and this form come from the Shelly core.",
-			"permissions-note": "The project asks for permissions in code — you decide here which of them it gets. A permission that is not in the code cannot be given."
+			"permissions-note": "The project asks for permissions in code — you decide here which of them it gets. A permission that is not in the code cannot be given.",
+			"how-title": "How to add",
+			"how-settings": "Describe the fields in shelly.config.ts and deploy — Shelly builds the form, checks and saving itself:",
+			"how-permissions": "Ask for what the project needs in shelly.config.ts and deploy — then you decide here what it gets:"
 		},
 		"api": {
 			"title": "API and WebSockets",
@@ -615,7 +616,8 @@
 			},
 			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working.",
 			"public-elsewhere": "Turned on together with the public site on the Interface tab.",
-			"to-interface": "Go to the Interface"
+			"to-interface": "Go to the Interface",
+			"empty": "The project asks for nothing — it has no access to volumes, the internet, notifications and the rest."
 		},
 		"create": {
 			"title": "New project",

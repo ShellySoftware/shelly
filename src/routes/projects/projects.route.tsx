@@ -385,44 +385,48 @@ export const ProjectsRoute: React.FC = () => {
 											</TagWidget>
 										)}
 									>
-										<div className={projectsStyles.form}>
-											{project.schema.map(field => (
-												<Projects.Field
-													key={field.key}
-													field={field}
-													value={draft[field.key]}
-													volumes={data.volumes}
-													onChange={value => {
-														setIsSaved(false);
-														setDraft({ ...draft, [field.key]: value });
-													}}
+										{project.schema.length === 0 ? <Projects.SettingsEmpty /> : (
+											<>
+												<div className={projectsStyles.form}>
+													{project.schema.map(field => (
+														<Projects.Field
+															key={field.key}
+															field={field}
+															value={draft[field.key]}
+															volumes={data.volumes}
+															onChange={value => {
+																setIsSaved(false);
+																setDraft({ ...draft, [field.key]: value });
+															}}
+														/>
+													))}
+												</div>
+												<ActionsWidget
+													status={isSaved ? t("projects.settings.saved") : null}
+													className={projectsStyles.form__actions}
+												>
+													<ButtonWidget
+														variant="secondary"
+														borderRadius="12px"
+														text={t("projects.settings.reset")}
+														isDisabled={!isChanged || isSaving}
+														onClick={() => setDraft(project.values)}
+													/>
+													<ButtonWidget
+														variant="primary"
+														borderRadius="12px"
+														text={t("projects.settings.save")}
+														isLoading={isSaving}
+														isDisabled={!isChanged || isInvalid}
+														onClick={() => void save().catch(() => undefined)}
+													/>
+												</ActionsWidget>
+												<Projects.Schema
+													source={project.schemaSource}
+													note={t("projects.schema.note")}
 												/>
-											))}
-										</div>
-										<ActionsWidget
-											status={isSaved ? t("projects.settings.saved") : null}
-											className={projectsStyles.form__actions}
-										>
-											<ButtonWidget
-												variant="secondary"
-												borderRadius="12px"
-												text={t("projects.settings.reset")}
-												isDisabled={!isChanged || isSaving}
-												onClick={() => setDraft(project.values)}
-											/>
-											<ButtonWidget
-												variant="primary"
-												borderRadius="12px"
-												text={t("projects.settings.save")}
-												isLoading={isSaving}
-												isDisabled={!isChanged || isInvalid}
-												onClick={() => void save().catch(() => undefined)}
-											/>
-										</ActionsWidget>
-										<Projects.Schema
-											source={project.schemaSource}
-											note={t("projects.schema.note")}
-										/>
+											</>
+										)}
 									</CardWidget>
 								)}
 								{tab !== "interface" && (

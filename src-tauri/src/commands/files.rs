@@ -98,3 +98,13 @@ pub async fn files_download(app: AppHandle, window: WebviewWindow, volume: Strin
     tokio::fs::rename(&partial, &target).await.map_err(|_| ApiError::new(0, "storage"))?;
     Ok(true)
 }
+
+#[tauri::command]
+pub fn files_preview_open(app: AppHandle, volume: String, path: String) -> Result<String, ApiError> {
+    crate::backend::previews::open(&app, &volume, &path)
+}
+
+#[tauri::command]
+pub fn files_preview_close(app: AppHandle, url: String) {
+    crate::backend::previews::close(&app, &url);
+}

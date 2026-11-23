@@ -83,7 +83,7 @@ fn core_path(project: &str, rest: &str, query: Option<&str>) -> Option<String> {
     Some(format!("/projects/{project}/page/{file}"))
 }
 
-fn capped_range(range: &str) -> String {
+pub fn capped_range(range: &str) -> String {
     let Some(start) = range.strip_prefix("bytes=").and_then(|value| value.strip_suffix('-')).and_then(|value| value.parse::<u64>().ok()) else {
         return range.to_string();
     };
