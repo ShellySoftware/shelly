@@ -112,10 +112,23 @@ export const fileUploadMock = (volume: string, path: string, uploads: FileUpload
 	});
 }
 
-export const fileShareMock = (volume: string, path: string, days: number): FileShare => ({
-	url: `https://files.example.com/share/${btoa(`${volume}/${path}`).replace(/[^a-z0-9]/gi, "").slice(0, 16).toLowerCase()}`,
-	expiresAt: Date.now() + days * DAY
-});
+const shares = new Map<string, number>([["tank/files/Documents", 2]]);
+
+export const fileShareMock = (volume: string, path: string, days: number): FileShare => {
+	shares.set(`${volume}/${path}`, (shares.get(`${volume}/${path}`) ?? 0) + 1);
+	return {
+		url: `https://files.example.com/share/${btoa(encodeURIComponent(`${volume}/${path}`)).replace(/[^a-z0-9]/gi, "").slice(0, 16).toLowerCase()}`,
+		expiresAt: Date.now() + days * DAY
+	}
+}
+
+export const fileShareCountMock = (volume: string, path: string): { count: number } => ({ count: shares.get(`${volume}/${path}`) ?? 0 });
+
+export const fileCloseSharesMock = (volume: string, path: string): { closed: number } => {
+	const closed = shares.get(`${volume}/${path}`) ?? 0;
+	shares.delete(`${volume}/${path}`);
+	return { closed }
+}
 
 export const fileTrashMock = (volume: string): TrashEntry[] => trash.filter(item => item.volume === volume).map(({ content: _content, ...item }) => item);
 

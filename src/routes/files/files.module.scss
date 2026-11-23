@@ -293,3 +293,13 @@
 	color: var(--base-color-text-secondary);
 	text-align: center;
 }
+
+.share__open {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-medium);
+	padding: var(--spacing-small) var(--spacing-small) var(--spacing-small) var(--spacing-large);
+	border-radius: 12px;
+	background-color: var(--base-color-bg-tertiary);
+}

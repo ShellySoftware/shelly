@@ -263,7 +263,10 @@
 			"expires": "The link will live for {{time}}.",
 			"copy": "Copy",
 			"copied": "Copied",
-			"done": "Done"
+			"done": "Done",
+			"open_one": "{{count}} link is open",
+			"open_other": "{{count}} links are open",
+			"close-all": "Close all"
 		},
 		"trash": {
 			"title": "Trash",

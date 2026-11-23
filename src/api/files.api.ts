@@ -3,7 +3,7 @@ import { previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import {
-	fileCreateFolderMock, fileEmptyTrashMock, fileListMock, fileRemoveMock, fileRenameMock, fileRestoreMock, fileShareMock, fileTrashMock, fileUploadMock,
+	fileCreateFolderMock, fileEmptyTrashMock, fileListMock, fileRemoveMock, fileRenameMock, fileRestoreMock, fileShareMock, fileShareCountMock, fileCloseSharesMock, fileTrashMock, fileUploadMock,
 	fileVolumesMock
 } from "@/mock/files.mock";
 import { whileNativeDialog } from "@/utils/native-dialog.util";
@@ -33,6 +33,8 @@ export const filesApi = {
 	),
 	previewClose: (url: string): void => void command("files_preview_close", { url }).catch(() => undefined),
 	share: (volume: string, path: string, days: number): Promise<FileShare> => previewOr(() => request<FileShare>("POST", "/files/share", { volume, path, days }), () => fileShareMock(volume, path, days), 700),
+	shareCount: (volume: string, path: string): Promise<{ count: number }> => previewOr(() => request<{ count: number }>("GET", `/files/shares?${query({ volume, path })}`), () => fileShareCountMock(volume, path), 200),
+	closeShares: (volume: string, path: string): Promise<{ closed: number }> => previewOr(() => request<{ closed: number }>("POST", "/files/shares/close", { volume, path }), () => fileCloseSharesMock(volume, path), 500),
 	trash: (volume: string): Promise<TrashEntry[]> => previewOr(() => request<TrashEntry[]>("GET", `/files/trash?${query({ volume })}`), () => fileTrashMock(volume), 250),
 	restore: (id: number): Promise<void> => previewOr(() => request<void>("POST", "/files/trash/restore", { id }), () => fileRestoreMock(id), 500),
 	emptyTrash: (volume: string): Promise<void> => previewOr(() => request<void>("POST", "/files/trash/empty", { volume }), () => fileEmptyTrashMock(volume), 700)

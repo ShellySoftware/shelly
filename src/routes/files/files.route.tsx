@@ -40,6 +40,8 @@ export const FilesRoute: React.FC = () => {
 	const [sharing, setSharing] = useState<FileEntry | null>(null);
 	const [shareDays, setShareDays] = useState("7");
 	const [share, setShare] = useState<FileShare | null>(null);
+	const [openShares, setOpenShares] = useState(0);
+	const [isClosingShares, setIsClosingShares] = useState(false);
 	const [isSharing, setIsSharing] = useState(false);
 	const [isCopied, setIsCopied] = useState(false);
 	const [isEmptying, setIsEmptying] = useState(false);
@@ -192,6 +194,7 @@ export const FilesRoute: React.FC = () => {
 		setIsSharing(true);
 		try {
 			setShare(await filesApi.share(volume, sharing.path, Number(shareDays)));
+			setOpenShares(count => count + 1);
 		} finally {
 			setIsSharing(false);
 		}
@@ -224,7 +227,21 @@ export const FilesRoute: React.FC = () => {
 	const startShare = (entry: FileEntry) => {
 		setShare(null);
 		setIsCopied(false);
+		setOpenShares(0);
 		setSharing(entry);
+		void filesApi.shareCount(volume, entry.path).then(({ count }) => setOpenShares(count)).catch(() => undefined);
+	}
+
+	const closeShares = async () => {
+		if (!sharing) return;
+		setIsClosingShares(true);
+		try {
+			await filesApi.closeShares(volume, sharing.path);
+			setOpenShares(0);
+			setShare(null);
+		} finally {
+			setIsClosingShares(false);
+		}
 	}
 
 	const startRename = (entry: FileEntry) => {
@@ -517,6 +534,24 @@ export const FilesRoute: React.FC = () => {
 								</StyledTextWidget>
 							</>
 						)}
+						<RevealWidget isOpen={openShares > 0}>
+							<div className={filesStyles.share__open}>
+								<StyledTextWidget
+									size="s12"
+									weight="w500"
+									className={filesStyles.text}
+								>
+									{t("files.share.open", { count: openShares })}
+								</StyledTextWidget>
+								<ButtonWidget
+									variant="secondary"
+									borderRadius="12px"
+									text={t("files.share.close-all")}
+									isLoading={isClosingShares}
+									onClick={() => void closeShares().catch(() => undefined)}
+								/>
+							</div>
+						</RevealWidget>
 					</div>
 				)}
 			</PopupWidget>
