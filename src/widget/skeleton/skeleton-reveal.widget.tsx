@@ -16,7 +16,7 @@ export const SkeletonRevealWidget = React.memo<{
 	style?: React.CSSProperties;
 	onRevealed?: () => void;
 }>(({ ready, skeleton, children, className, style, onRevealed }) => (
-	<AnimatePresence mode="wait">
+	<AnimatePresence mode="popLayout">
 		{!ready && skeleton !== null && (
 			<motion.div
 				key="skeleton"
