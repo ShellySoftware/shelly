@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import projectsStyles from "./projects.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { editorApi } from "@/api/editor.api";
 import { projectsApi } from "@/api/projects.api";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
+import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { Projects } from "@/routes/projects/projects.parts";
 import { ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -39,11 +41,19 @@ export const ProjectsRoute: React.FC = () => {
 	const [recordOf, setRecordOf] = useState<string | null>(null);
 	const [isChecking, setIsChecking] = useState(false);
 	const [copied, setCopied] = useState<string | null>(null);
+	const [isDeleting, setIsDeleting] = useState(false);
+	const [isRemoving, setIsRemoving] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
+	const [isCreating, setIsCreating] = useState(false);
 	const domainRef = useRef<HTMLInputElement>(null);
 	const load = useCallback(async () => {
 		setData(await projectsApi.list());
 	}, []);
 	const { status } = useRealtimeNode("projects", load);
+	useRealtimeEvent("projects:updated", () => {
+		void load().catch(() => undefined);
+		if (id) void projectsApi.get(id).then(setProject).catch(() => undefined);
+	});
 	const listed = data?.projects.find(item => item.id === id) ?? null;
 	const draft = project && edited?.id === project.id ? edited.values : project?.values ?? {};
 	const setDraft = (values: SettingValues) => project && setEdited({ id: project.id, values });
@@ -181,6 +191,23 @@ export const ProjectsRoute: React.FC = () => {
 		}
 	}
 
+	const remove = async () => {
+		if (!project || isRemoving) return;
+		setIsRemoving(true);
+		setDeleteError(null);
+		try {
+			await projectsApi.remove(project.id);
+			setData(current => current && { ...current, projects: current.projects.filter(item => item.id !== project.id) });
+			setProject(null);
+			setIsDeleting(false);
+			navigate("/projects", { replace: true });
+		} catch (caught) {
+			setDeleteError(errorMessage(caught));
+		} finally {
+			setIsRemoving(false);
+		}
+	}
+
 	const restart = async () => {
 		if (!project) return;
 		setBusy("restart");
@@ -225,7 +252,20 @@ export const ProjectsRoute: React.FC = () => {
 					replace
 				/>
 			)}
-			{(!data || !listed) && status !== "error" && <Projects.Skeleton />}
+			{data && data.projects.length === 0 && (
+				<CardWidget title={t("projects.empty.title")}>
+					<div className={projectsStyles.empty}>
+						<p>{t("projects.empty.text")}</p>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("projects.empty.create")}
+							onClick={() => setIsCreating(true)}
+						/>
+					</div>
+				</CardWidget>
+			)}
+			{(!data || (!listed && data.projects.length > 0)) && status !== "error" && <Projects.Skeleton />}
 			{data && listed && (
 				<div className={projectsStyles.projects__tabs}>
 					<SegmentedControlWidget
@@ -356,6 +396,10 @@ export const ProjectsRoute: React.FC = () => {
 											busy={busy}
 											onRun={isRunning => void run(isRunning).catch(() => undefined)}
 											onRestart={() => void restart().catch(() => undefined)}
+											onDelete={() => {
+												setDeleteError(null);
+												setIsDeleting(true);
+											}}
 											onLogo={logo => void setLogo(logo).catch(() => undefined)}
 										/>
 										{tab === "settings" && <Projects.Schema source={project.schemaSource} />}
@@ -480,6 +524,41 @@ export const ProjectsRoute: React.FC = () => {
 					</div>
 				)}
 			</PopupWidget>
+			<PopupWidget
+				isOpen={isDeleting && !!project}
+				title={t("projects.delete.title", { name: project ? pickLocalized(project.name, i18n.language) : "" })}
+				subtitle={t("projects.delete.subtitle")}
+				closeLabel={t("projects.delete.close")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("projects.delete.cancel")}
+							onClick={() => setIsDeleting(false)}
+						/>
+						<ButtonWidget
+							variant="danger"
+							borderRadius="12px"
+							text={t("projects.delete.submit")}
+							isLoading={isRemoving}
+							onClick={() => void remove()}
+						/>
+					</>
+				)}
+				onClose={() => setIsDeleting(false)}
+			>
+				<div className={projectsStyles.create}>
+					<NoticeWidget tone="warning">{t("projects.delete.kept")}</NoticeWidget>
+					<RevealWidget isOpen={!!deleteError}>
+						<NoticeWidget>{deleteError}</NoticeWidget>
+					</RevealWidget>
+				</div>
+			</PopupWidget>
+			<CreateProjectPopup
+				isOpen={isCreating}
+				onClose={() => setIsCreating(false)}
+			/>
 		</main>
 	);
 }

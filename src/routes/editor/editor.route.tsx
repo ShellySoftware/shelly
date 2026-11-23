@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import editorStyles from "./editor.module.scss";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
@@ -39,6 +40,7 @@ export const EditorRoute: React.FC = () => {
 		setIsMissing(!found);
 	}, [id]);
 	const { status } = useRealtimeNode("projects", load);
+	useRealtimeEvent("projects:updated", () => void load().catch(() => undefined));
 	const isRevealed = useRevealOnce("editor", id, !!project);
 
 	useEffect(() => {

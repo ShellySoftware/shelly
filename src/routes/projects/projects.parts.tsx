@@ -248,27 +248,30 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 	const { t, i18n } = useTranslation();
 	const [reloads, setReloads] = useState(0);
 	const [loaded, setLoaded] = useState(-1);
-	const [address, setAddress] = useState<string | null>(null);
+	const [address, setAddress] = useState<{ project: string; url: string | null } | null>(null);
 	const frameRef = useRef<HTMLIFrameElement>(null);
 	const theme = useAppliedTheme();
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
 	const page = projectInterface(project);
-	const source = address ? `${address}?${new URLSearchParams({ theme, language })}` : null;
+	const opened = address?.project === project.id ? address : null;
+	const source = opened?.url ? `${opened.url}?${new URLSearchParams({ theme, language })}` : null;
+	const fallback = opened && !opened.url ? page : null;
 
 	useEffect(() => {
 		if (!project.isRunning) return;
 		let isActive = true;
-		let opened: string | null = null;
+		let openedUrl: string | null = null;
 		void projectsApi.openPage(project.id).then(url => {
-			if (!url) return;
-			if (!isActive) return projectsApi.closePage(url);
-			opened = url;
-			setAddress(url);
+			if (!isActive) {
+				if (url) projectsApi.closePage(url);
+				return;
+			}
+			openedUrl = url;
+			setAddress({ project: project.id, url });
 		});
 		return () => {
 			isActive = false;
-			setAddress(null);
-			if (opened) projectsApi.closePage(opened);
+			if (openedUrl) projectsApi.closePage(openedUrl);
 		}
 	}, [project.id, project.isRunning]);
 
@@ -291,24 +294,26 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 				/>
 			)}
 		>
-			{project.isRunning && (source || page) ? (
+			{project.isRunning && (!opened || source || fallback) ? (
 				<div className={projectsStyles.frame}>
-					{loaded !== reloads && (
+					{(loaded !== reloads || !opened) && (
 						<SkeletonWidget
 							rounded="12px"
 							className={projectsStyles.frame__skeleton}
 						/>
 					)}
-					<iframe
-						key={`${reloads}:${address ?? ""}`}
-						ref={frameRef}
-						title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
-						sandbox="allow-scripts allow-forms"
-						allow="fullscreen; autoplay"
-						{...(source ? { src: source } : { srcDoc: page ?? "" })}
-						className={clsx(projectsStyles.frame__page, { [projectsStyles["frame__page--loaded"]]: loaded === reloads })}
-						onLoad={() => setLoaded(reloads)}
-					/>
+					{opened && (
+						<iframe
+							key={reloads}
+							ref={frameRef}
+							title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
+							sandbox="allow-scripts allow-forms"
+							allow="fullscreen; autoplay"
+							{...(source ? { src: source } : { srcDoc: fallback ?? "" })}
+							className={clsx(projectsStyles.frame__page, { [projectsStyles["frame__page--loaded"]]: loaded === reloads })}
+							onLoad={() => setLoaded(reloads)}
+						/>
+					)}
 				</div>
 			) : <Empty>{t("projects.interface.stopped")}</Empty>}
 			<Note>{t("projects.interface.note")}</Note>
@@ -582,7 +587,8 @@ const Status: React.FC<{
 	onRun: (isRunning: boolean) => void;
 	onRestart: () => void;
 	onLogo: (logo: string | null) => void;
-}> = ({ project, volume, busy, onRun, onRestart, onLogo }) => {
+	onDelete: () => void;
+}> = ({ project, volume, busy, onRun, onRestart, onLogo, onDelete }) => {
 	const { t, i18n } = useTranslation();
 	const fileRef = useRef<HTMLInputElement>(null);
 	const [isTooBig, setIsTooBig] = useState(false);
@@ -723,6 +729,13 @@ const Status: React.FC<{
 					isLoading={busy === "restart"}
 					isDisabled={!project.isRunning || (busy !== null && busy !== "restart")}
 					onClick={onRestart}
+				/>
+				<ButtonWidget
+					variant="tertiary"
+					borderRadius="12px"
+					text={t("projects.delete.button")}
+					isDisabled={busy !== null}
+					onClick={onDelete}
 				/>
 			</div>
 		</CardWidget>

@@ -24,6 +24,10 @@ export const projectsApi = {
 	setPermission: (id: string, permission: string, isGranted: boolean): Promise<boolean> => previewOr(
 		() => request<{ isGranted: boolean }>("POST", `${at(id)}/permissions`, { key: permission, isGranted }).then(result => result.isGranted), () => isGranted, 500
 	),
+	create: (id: string, name: string): Promise<Project> => previewOr(
+		() => request<Project>("POST", "/projects", { id, name }), () => ({ ...projectsMock().projects[0], id, name: { en: name, ru: name } }), 700
+	),
+	remove: (id: string): Promise<void> => previewOr(() => request<void>("DELETE", at(id)), () => undefined, 700),
 	setLogo: (_id: string, logo: string | null): Promise<string | null> => mocked(() => logo, 600),
 	setEndpointPublic: (_id: string, _endpoint: string, isPublic: boolean): Promise<boolean> => mocked(() => isPublic, 500),
 	addDomain: (_id: string, name: string): Promise<ProjectDomain> => mocked(() => domainMock(name), 1000),

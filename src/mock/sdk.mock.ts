@@ -380,7 +380,7 @@ const DOCS: Doc[] = [
 		module: "@shelly/sdk/ui",
 		name: "app.theme",
 		signature: "app.theme: \"light\" | \"dark\"",
-		summary: { en: "The theme Shelly shows right now, so the page can look like a part of the app.", ru: "Тема, которая сейчас в Shelly, чтобы страница выглядела частью приложения." },
+		summary: { en: "The theme Shelly shows right now, so the page can look like a part of the app. Shelly also puts it on <html data-theme> before the page draws, so CSS can use :root[data-theme=\"dark\"] without a flash.", ru: "Тема, которая сейчас в Shelly, чтобы страница выглядела частью приложения. Shelly ещё и ставит её в <html data-theme> до первой отрисовки, так что в CSS можно писать :root[data-theme=\"dark\"] без вспышки." },
 		parameters: [],
 		permission: null,
 		example: "document.documentElement.dataset.theme = app.theme;"

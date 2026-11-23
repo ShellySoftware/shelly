@@ -1,0 +1,149 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { DiceIcon } from "@/assets/icons/custom";
+import projectsStyles from "./projects.module.scss";
+import { projectsApi } from "@/api/projects.api";
+import { ButtonIconWidget, ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import { errorMessage } from "@/utils/api-error.util";
+import { slugOf } from "@/utils/slug.util";
+
+const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
+const ID_LENGTH = 32;
+
+const ADJECTIVES = ["quiet", "bright", "swift", "calm", "brave", "lucky", "sunny", "misty", "silver", "golden", "little", "cozy", "wild", "gentle", "clever", "happy"];
+const NOUNS = ["river", "otter", "falcon", "meadow", "harbor", "comet", "maple", "fox", "lantern", "island", "panda", "orbit", "garden", "pixel", "cloud", "breeze"];
+
+const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+
+const randomId = (name: string): string => {
+	const tail = `${pick(NOUNS)}-${10 + Math.floor(Math.random() * 90)}`;
+	const head = slugOf(name, ID_LENGTH - tail.length - 1) || pick(ADJECTIVES);
+	return `${head}-${tail}`;
+}
+
+export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const [name, setName] = useState("");
+	const [id, setId] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [isCreating, setIsCreating] = useState(false);
+	const nameRef = useRef<HTMLInputElement>(null);
+	const shownId = id ?? slugOf(name);
+	const idProblem = shownId && !ID_PATTERN.test(shownId) ? t("projects.create.id-invalid") : undefined;
+	const isReady = !!name.trim() && ID_PATTERN.test(shownId);
+
+	useEffect(() => {
+		if (!isOpen) return;
+		setName("");
+		setId(null);
+		setError(null);
+		const frame = requestAnimationFrame(() => nameRef.current?.focus());
+		return () => cancelAnimationFrame(frame);
+	}, [isOpen]);
+
+	const create = async () => {
+		if (!isReady || isCreating) return;
+		setIsCreating(true);
+		setError(null);
+		try {
+			const created = await projectsApi.create(shownId, name.trim());
+			onClose();
+			navigate(`/editor/${created.id}`);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsCreating(false);
+		}
+	}
+
+	return (
+		<PopupWidget
+			isOpen={isOpen}
+			title={t("projects.create.title")}
+			subtitle={t("projects.create.subtitle")}
+			closeLabel={t("projects.create.close")}
+			footer={(
+				<>
+					<ButtonWidget
+						variant="secondary"
+						borderRadius="12px"
+						text={t("projects.create.cancel")}
+						onClick={onClose}
+					/>
+					<ButtonWidget
+						variant="primary"
+						borderRadius="12px"
+						type="submit"
+						form="create-project-form"
+						text={t("projects.create.submit")}
+						isLoading={isCreating}
+						isDisabled={!isReady}
+					/>
+				</>
+			)}
+			onClose={onClose}
+		>
+			<form
+				id="create-project-form"
+				className={projectsStyles.create}
+				onSubmit={event => {
+					event.preventDefault();
+					void create();
+				}}
+			>
+				<InputFloatingWidget
+					ref={nameRef}
+					type="text"
+					name="project-name"
+					maxLength={40}
+					placeholder={t("projects.create.name")}
+					value={name}
+					onChange={event => {
+						setError(null);
+						setName(event.target.value);
+					}}
+				/>
+				<div className={projectsStyles.create__field}>
+					<InputFloatingWidget
+						type="text"
+						name="project-id"
+						maxLength={32}
+						placeholder={t("projects.create.id")}
+						value={shownId}
+						isError={!!idProblem}
+						errorMessage={idProblem}
+						iconRight={(
+							<TooltipWidget text={t("projects.create.random-hint")}>
+								<ButtonIconWidget
+									icon={DiceIcon}
+									label={t("projects.create.random")}
+									size={20}
+									onClick={() => {
+										setError(null);
+										setId(randomId(name));
+									}}
+								/>
+							</TooltipWidget>
+						)}
+						onChange={event => {
+							setError(null);
+							setId(event.target.value.toLowerCase());
+						}}
+					/>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={projectsStyles.create__hint}
+					>
+						{t("projects.create.id-hint", { id: shownId || "my-project" })}
+					</StyledTextWidget>
+				</div>
+				<RevealWidget isOpen={!!error}>
+					<NoticeWidget>{error}</NoticeWidget>
+				</RevealWidget>
+			</form>
+		</PopupWidget>
+	);
+}

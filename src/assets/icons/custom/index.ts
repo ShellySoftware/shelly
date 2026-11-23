@@ -4,6 +4,7 @@ export * from "@/assets/icons/custom/icons/check.icon";
 export * from "@/assets/icons/custom/icons/chevron-down.icon";
 export * from "@/assets/icons/custom/icons/close.icon";
 export * from "@/assets/icons/custom/icons/cloud.icon";
+export * from "@/assets/icons/custom/icons/dice.icon";
 export * from "@/assets/icons/custom/icons/disk.icon";
 export * from "@/assets/icons/custom/icons/folder-plus.icon";
 export * from "@/assets/icons/custom/icons/loupe.icon";

@@ -50,8 +50,7 @@
 			"label": "New",
 			"project": "Project",
 			"upload": "Upload files",
-			"snapshot": "Restore point",
-			"soon": "Creating projects will come later"
+			"snapshot": "Restore point"
 		},
 		"search": {
 			"open": "Search · Ctrl+K",
@@ -613,6 +612,33 @@
 				"network": "Reach this address on the internet. Every other address stays closed."
 			},
 			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working."
+		},
+		"create": {
+			"title": "New project",
+			"subtitle": "Shelly makes the starting files; the editor opens right after.",
+			"name": "Name",
+			"id": "Id",
+			"id-hint": "Its address will be /apps/{{id}}. The id cannot be changed later.",
+			"id-invalid": "2–32 small latin letters, digits or -, starting with a letter",
+			"submit": "Create",
+			"cancel": "Cancel",
+			"close": "Close",
+			"random": "Make up an id",
+			"random-hint": "Make up a random id"
+		},
+		"delete": {
+			"button": "Delete the project",
+			"title": "Delete {{name}}?",
+			"subtitle": "The project stops, and its code, settings and logs are deleted.",
+			"kept": "Files on volumes stay where they are — Shelly does not touch them.",
+			"submit": "Delete",
+			"cancel": "Cancel",
+			"close": "Close"
+		},
+		"empty": {
+			"title": "No projects yet",
+			"text": "A project is a small app of your own on this server: a bot, a gallery, a player. Make the first one.",
+			"create": "Create a project"
 		}
 	},
 	"editor": {

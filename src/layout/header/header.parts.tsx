@@ -16,6 +16,7 @@ import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { NotificationKind, ShellyNotification } from "@/interfaces/notification.interface";
 import { Overview } from "@/interfaces/overview.interface";
 import { ButtonIconWidget, ButtonWidget, DropdownMenuWidget, InputSearchWidget, PopupWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
+import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 import { serverName } from "@/utils/server-name.util";
 
@@ -66,29 +67,36 @@ Server.displayName = "Header.Server";
 const Create: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const [isCreating, setIsCreating] = useState(false);
 
 	return (
-		<DropdownMenuWidget
-			variant="plain"
-			label={t("header.create.label")}
-			trigger={(
-				<span className={headerStyles.create}>
-					<PlusIcon size={18} />
-					<StyledTextWidget
-						size="s14"
-						weight="w600"
-						className={headerStyles.create__text}
-					>
-						{t("header.create.label")}
-					</StyledTextWidget>
-				</span>
-			)}
-			items={[
-				{ label: t("header.create.project"), icon: BoxIcon, disabledHint: t("header.create.soon"), onClick: () => undefined },
-				{ label: t("header.create.upload"), icon: UploadIcon, onClick: () => navigate("/files") },
-				{ label: t("header.create.snapshot"), icon: RestoreIcon, onClick: () => navigate("/storage") }
-			]}
-		/>
+		<>
+			<DropdownMenuWidget
+				variant="plain"
+				label={t("header.create.label")}
+				trigger={(
+					<span className={headerStyles.create}>
+						<PlusIcon size={18} />
+						<StyledTextWidget
+							size="s14"
+							weight="w600"
+							className={headerStyles.create__text}
+						>
+							{t("header.create.label")}
+						</StyledTextWidget>
+					</span>
+				)}
+				items={[
+					{ label: t("header.create.project"), icon: BoxIcon, onClick: () => setIsCreating(true) },
+					{ label: t("header.create.upload"), icon: UploadIcon, onClick: () => navigate("/files") },
+					{ label: t("header.create.snapshot"), icon: RestoreIcon, onClick: () => navigate("/storage") }
+				]}
+			/>
+			<CreateProjectPopup
+				isOpen={isCreating}
+				onClose={() => setIsCreating(false)}
+			/>
+		</>
 	);
 }
 
