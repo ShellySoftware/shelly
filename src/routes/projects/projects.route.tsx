@@ -14,14 +14,19 @@ import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
 import { hasErrors, isSame } from "@/utils/project-settings.util";
 
+let lastProjectId: string | null = null;
+
 const TABS: ProjectTab[] = ["interface", "code", "settings", "api", "domains", "logs", "permissions"];
 
 export const ProjectsRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
-	const { id, tab: tabParam } = useParams();
+	const { id: idParam, tab: tabParam } = useParams();
 	const tab = TABS.find(item => item === tabParam) ?? "settings";
 	const [data, setData] = useCachedState<ProjectsData>("projects");
+	const id = !data || data.projects.some(item => item.id === idParam)
+		? idParam
+		: (data.projects.find(item => item.id === lastProjectId) ?? data.projects[0])?.id;
 	const [project, setProject] = useCachedState<Project>(`project:${id ?? ""}`);
 	const [edited, setEdited] = useState<{ id: string; values: SettingValues } | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
@@ -42,6 +47,10 @@ export const ProjectsRoute: React.FC = () => {
 	const listed = data?.projects.find(item => item.id === id) ?? null;
 	const draft = project && edited?.id === project.id ? edited.values : project?.values ?? {};
 	const setDraft = (values: SettingValues) => project && setEdited({ id: project.id, values });
+
+	useEffect(() => {
+		if (id) lastProjectId = id;
+	}, [id]);
 
 	useEffect(() => {
 		setIsSaved(false);
@@ -210,9 +219,9 @@ export const ProjectsRoute: React.FC = () => {
 					{t("projects.failed")}
 				</NoticeWidget>
 			)}
-			{data && !listed && data.projects.length > 0 && (
+			{listed && id !== idParam && (
 				<Navigate
-					to={`/projects/${data.projects[0].id}`}
+					to={`/projects/${listed.id}`}
 					replace
 				/>
 			)}

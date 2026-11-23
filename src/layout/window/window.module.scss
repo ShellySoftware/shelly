@@ -1,3 +1,5 @@
+@use "@/assets/styles/mixins" as *;
+
 .window-layout {
 	display: flex;
 	flex-direction: column;
@@ -5,10 +7,12 @@
 	overflow: hidden;
 
 	&__content {
+		@include scrollbar;
 		display: flex;
 		flex: 1;
 		flex-direction: column;
 		min-height: 0;
 		overflow-y: auto;
+		scrollbar-gutter: stable both-edges;
 	}
 }

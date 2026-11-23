@@ -4,6 +4,7 @@
 	@include scrollbar;
 	overflow-x: hidden;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 
 	:root[data-engine="webkit"] & {
 		will-change: transform;
