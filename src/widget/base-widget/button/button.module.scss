@@ -167,10 +167,10 @@
 
 	&--danger {
 		color: var(--base-color-on-accent);
-		background-color: var(--base-color-danger);
+		background-color: var(--base-color-danger-solid);
 
 		&.button-widget--interactive:hover {
-			background-color: rgba(var(--base-color-danger-rgb), 0.8);
+			background-color: rgba(var(--base-color-danger-solid-rgb), 0.85);
 		}
 	}
 
