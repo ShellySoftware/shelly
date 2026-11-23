@@ -28,6 +28,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             app.manage(application::session::AppState::open(data_dir));
             app.manage(backend::realtime::Realtime::default());
+            app.manage(backend::pages::Pages::default());
             app.manage(restore::MainWindowRestore::default());
             application::ui::tray::create_tray(app.handle())?;
             application::session::start_realtime(app.handle());
@@ -47,6 +48,12 @@ pub fn run() {
                 let _ = window.show();
             }
             Ok(())
+        })
+        .register_asynchronous_uri_scheme_protocol(backend::pages::SCHEME, |context, request, responder| {
+            let app = context.app_handle().clone();
+            tauri::async_runtime::spawn(async move {
+                responder.respond(backend::pages::handle(app, request).await);
+            });
         })
         .invoke_handler(commands::handler::handler!())
         .run(tauri::generate_context!())

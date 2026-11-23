@@ -42,6 +42,18 @@ pub fn client() -> &'static reqwest::Client {
     })
 }
 
+pub fn streaming_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .connect_timeout(REQUEST_TIMEOUT)
+            .timeout(Duration::from_secs(120))
+            .user_agent(concat!("Shelly/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .unwrap_or_default()
+    })
+}
+
 pub async fn send(origin: &str, method: Method, path: &str, token: Option<&str>, body: Option<&Value>) -> Result<Value, ApiError> {
     let mut request = client().request(method, format!("{origin}/api{path}"));
     if let Some(token) = token {

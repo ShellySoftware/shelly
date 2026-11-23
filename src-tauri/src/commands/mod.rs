@@ -4,6 +4,7 @@ pub mod dialog;
 pub mod editor;
 pub mod handler;
 pub mod owner;
+pub mod pages;
 pub mod realtime;
 pub mod server;
 pub mod session;

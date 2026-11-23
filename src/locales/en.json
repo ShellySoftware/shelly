@@ -1006,7 +1006,11 @@
 		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode.",
 		"file-exists": "A file or a folder with this name is already here.",
 		"not-found": "This folder no longer exists.",
-		"tunnel-rejected": "Cloudflare rejected the token. Copy it in full from the tunnel settings."
+		"tunnel-rejected": "Cloudflare rejected the token. Copy it in full from the tunnel settings.",
+		"project-config": "shelly.config.ts has a problem: {{text}}. Nothing was deployed.",
+		"project-not-running": "The project is stopped. Start it first.",
+		"project-unavailable": "The project is not answering. Look at its logs.",
+		"already-exists": "A project with this id already exists."
 	},
 	"device": {
 		"browser": "Browser"

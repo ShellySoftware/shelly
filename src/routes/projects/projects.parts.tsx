@@ -1,11 +1,13 @@
 import clsx from "clsx";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import { CameraIcon, ChatIcon, FolderIcon, PaperIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "./projects.module.scss";
 import { dialogApi } from "@/api/dialog.api";
+import { projectsApi } from "@/api/projects.api";
+import { useAppliedTheme } from "@/hooks/applied-theme.use";
 import { ProjectIcon } from "@/interfaces/overview.interface";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, ProjectTab, SettingField, SettingValue } from "@/interfaces/projects.interface";
 import {
@@ -246,7 +248,33 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 	const { t, i18n } = useTranslation();
 	const [reloads, setReloads] = useState(0);
 	const [loaded, setLoaded] = useState(-1);
+	const [address, setAddress] = useState<string | null>(null);
+	const frameRef = useRef<HTMLIFrameElement>(null);
+	const theme = useAppliedTheme();
+	const language = i18n.language.startsWith("ru") ? "ru" : "en";
 	const page = projectInterface(project);
+	const source = address ? `${address}?${new URLSearchParams({ theme, language })}` : null;
+
+	useEffect(() => {
+		if (!project.isRunning) return;
+		let isActive = true;
+		let opened: string | null = null;
+		void projectsApi.openPage(project.id).then(url => {
+			if (!url) return;
+			if (!isActive) return projectsApi.closePage(url);
+			opened = url;
+			setAddress(url);
+		});
+		return () => {
+			isActive = false;
+			setAddress(null);
+			if (opened) projectsApi.closePage(opened);
+		}
+	}, [project.id, project.isRunning]);
+
+	useEffect(() => {
+		frameRef.current?.contentWindow?.postMessage({ type: "shelly:app", theme, language }, "*");
+	}, [theme, language]);
 
 	return (
 		<CardWidget
@@ -263,7 +291,7 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 				/>
 			)}
 		>
-			{project.isRunning && page ? (
+			{project.isRunning && (source || page) ? (
 				<div className={projectsStyles.frame}>
 					{loaded !== reloads && (
 						<SkeletonWidget
@@ -272,10 +300,12 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 						/>
 					)}
 					<iframe
-						key={reloads}
+						key={`${reloads}:${address ?? ""}`}
+						ref={frameRef}
 						title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
 						sandbox="allow-scripts allow-forms"
-						srcDoc={page}
+						allow="fullscreen; autoplay"
+						{...(source ? { src: source } : { srcDoc: page ?? "" })}
 						className={clsx(projectsStyles.frame__page, { [projectsStyles["frame__page--loaded"]]: loaded === reloads })}
 						onLoad={() => setLoaded(reloads)}
 					/>

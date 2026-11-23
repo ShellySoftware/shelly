@@ -20,6 +20,8 @@ macro_rules! handler {
             crate::commands::owner::owner_setup_finish,
 
             crate::commands::api::api_request,
+            crate::commands::pages::project_page_open,
+            crate::commands::pages::project_page_close,
             crate::commands::realtime::realtime_is_connected
         ]
     };

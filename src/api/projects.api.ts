@@ -1,18 +1,34 @@
-import { mocked } from "@/api/mock.api";
+import { request } from "@/api/http.api";
+import { mocked, previewOr } from "@/api/mock.api";
+import { command } from "@/api/tauri.api";
 import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, SettingValues } from "@/interfaces/projects.interface";
 import { deployMock, domainCheckMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
 
+const at = (id: string): string => `/projects/${encodeURIComponent(id)}`;
+
 export const projectsApi = {
-	list: (): Promise<Projects> => mocked(() => projectsMock()),
-	get: (id: string): Promise<Project> => mocked(() => projectMock(id)),
-	save: (_id: string, values: SettingValues): Promise<SettingValues> => mocked(() => values, 700),
-	setRunning: (_id: string, isRunning: boolean): Promise<boolean> => mocked(() => isRunning, 900),
-	restart: (_id: string): Promise<number> => mocked(() => Date.now(), 1200),
+	list: (): Promise<Projects> => previewOr(() => request<Projects>("GET", "/projects"), () => projectsMock()),
+	get: (id: string): Promise<Project> => previewOr(() => request<Project>("GET", at(id)), () => projectMock(id)),
+	save: (id: string, values: SettingValues): Promise<SettingValues> => previewOr(
+		() => request<{ values: SettingValues }>("POST", `${at(id)}/settings`, { values }).then(result => result.values), () => values, 700
+	),
+	setRunning: (id: string, isRunning: boolean): Promise<boolean> => previewOr(
+		() => request<{ isRunning: boolean }>("POST", `${at(id)}/running`, { isRunning }).then(result => result.isRunning), () => isRunning, 900
+	),
+	restart: (id: string): Promise<number> => previewOr(
+		() => request<{ startedAt: number }>("POST", `${at(id)}/restart`).then(result => result.startedAt), () => Date.now(), 1200
+	),
+	deploy: (id: string, version: string, changes: ProjectFileChange[]): Promise<ProjectDeploy> => previewOr(
+		() => request<ProjectDeploy>("POST", `${at(id)}/deploy`, { version, changes }), () => deployMock(version, changes), 1600
+	),
+	setPermission: (id: string, permission: string, isGranted: boolean): Promise<boolean> => previewOr(
+		() => request<{ isGranted: boolean }>("POST", `${at(id)}/permissions`, { key: permission, isGranted }).then(result => result.isGranted), () => isGranted, 500
+	),
 	setLogo: (_id: string, logo: string | null): Promise<string | null> => mocked(() => logo, 600),
-	deploy: (_id: string, version: string, changes: ProjectFileChange[]): Promise<ProjectDeploy> => mocked(() => deployMock(version, changes), 1600),
 	setEndpointPublic: (_id: string, _endpoint: string, isPublic: boolean): Promise<boolean> => mocked(() => isPublic, 500),
 	addDomain: (_id: string, name: string): Promise<ProjectDomain> => mocked(() => domainMock(name), 1000),
 	checkDomain: (_id: string, name: string): Promise<ProjectDomain["state"]> => mocked(() => domainCheckMock(name), 1200),
 	removeDomain: (_id: string, _name: string): Promise<void> => mocked(() => undefined, 700),
-	setPermission: (_id: string, _permission: string, isGranted: boolean): Promise<boolean> => mocked(() => isGranted, 500)
+	openPage: (id: string): Promise<string | null> => command<string>("project_page_open", { project: id }).catch(() => null),
+	closePage: (url: string): void => void command("project_page_close", { url }).catch(() => undefined)
 }
