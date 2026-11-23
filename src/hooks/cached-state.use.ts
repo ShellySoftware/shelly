@@ -9,6 +9,10 @@ session.subscribe(() => {
 
 const read = <T>(key: string): T | null => (cache.get(key) as T | undefined) ?? null;
 
+export const primeCache = <T>(key: string, value: T) => {
+	cache.set(key, value);
+}
+
 export const useCachedState = <T>(key: string): [T | null, (next: SetStateAction<T | null>) => void] => {
 	const [state, setState] = useState(() => ({ key, value: read<T>(key) }));
 	if (state.key !== key) setState({ key, value: read<T>(key) });
@@ -21,5 +25,5 @@ export const useCachedState = <T>(key: string): [T | null, (next: SetStateAction
 			return { key, value }
 		});
 	}, [key]);
-	return [state.key === key ? state.value : read<T>(key), set];
+	return [state.key === key ? state.value ?? read<T>(key) : read<T>(key), set];
 }

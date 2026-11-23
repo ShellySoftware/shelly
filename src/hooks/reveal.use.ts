@@ -23,6 +23,10 @@ const revealedSet = (scope: string): Set<string> => {
 	return revealed;
 }
 
+export const markRevealed = (scope: string, id: string) => {
+	revealedSet(scope).add(id);
+}
+
 export const useWasRevealed = (scope: string, id: string | undefined): boolean => (
 	useRef(!!id && revealedSet(scope).has(id)).current
 );
@@ -30,8 +34,9 @@ export const useWasRevealed = (scope: string, id: string | undefined): boolean =
 export const useRevealOnce = (scope: string, id: string | undefined, isLoaded: boolean): boolean => {
 	const revealed = revealedSet(scope);
 	const wasRevealed = useWasRevealed(scope, id);
+	const wasLoadedAtStart = useRef(isLoaded).current;
 	const isRevealReady = useRevealDelay(isLoaded);
-	const isReady = isLoaded && (wasRevealed || isRevealReady);
+	const isReady = isLoaded && (wasRevealed || wasLoadedAtStart || isRevealReady);
 
 	useEffect(() => {
 		if (isReady && id) revealed.add(id);

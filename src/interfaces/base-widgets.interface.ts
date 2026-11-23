@@ -139,7 +139,7 @@ export interface TextAreaWidgetProps {
 	isDisabled?: boolean;
 }
 
-export type InputSearchSize = "standard" | "small";
+export type InputSearchSize = "standard" | "small" | "compact";
 
 export interface InputSearchWidgetProps {
 	value: string;

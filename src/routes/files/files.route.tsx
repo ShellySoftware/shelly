@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { PlusIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
-import { useCachedState } from "@/hooks/cached-state.use";
+import { primeCache, useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { dialogApi } from "@/api/dialog.api";
@@ -20,6 +20,7 @@ import { errorMessage } from "@/utils/api-error.util";
 type Naming = { mode: "folder" } | { mode: "rename"; entry: FileEntry }
 
 const SHARE_DAYS = ["1", "7", "30"];
+const SLOW_LOADING_MS = 300;
 
 export const FilesRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
@@ -48,15 +49,35 @@ export const FilesRoute: React.FC = () => {
 	const [isDownloading, setIsDownloading] = useState(false);
 	const [viewing, setViewing] = useState<FileEntry | null>(null);
 	const load = useCallback(async () => {
-		setVolumes(await filesApi.volumes());
+		const found = await filesApi.volumes();
+		setVolumes(found);
+		await Promise.all(found.flatMap(item => [
+			filesApi.list(item.name, "").then(list => primeCache(`files:${item.name}:`, list)).catch(() => undefined),
+			filesApi.trash(item.name).then(list => primeCache(`files-trash:${item.name}`, list)).catch(() => undefined)
+		]));
 	}, []);
 	const { status } = useRealtimeNode("files", load);
-	const isRevealed = useRevealOnce("section", "files", !!volumes);
 	const volume = params.get("volume") ?? volumes?.[0]?.name ?? "";
 	const path = params.get("path") ?? "";
 	const isTrash = params.get("view") === "trash";
 	const [entries, setEntries] = useCachedState<FileEntry[]>(`files:${volume}:${path}`);
 	const [trash, setTrash] = useCachedState<TrashEntry[]>(`files-trash:${volume}`);
+	const [isSlow, setIsSlow] = useState(false);
+	const isRevealed = useRevealOnce("section", "files", !!volumes && (isTrash ? !!trash : !!entries));
+	const lastEntries = useRef<FileEntry[] | null>(null);
+	const lastTrash = useRef<TrashEntry[] | null>(null);
+	if (entries) lastEntries.current = entries;
+	if (trash) lastTrash.current = trash;
+	const isMissing = isTrash ? !trash : !entries;
+	const shownEntries = entries ?? (isSlow ? null : lastEntries.current);
+	const shownTrash = trash ?? (isSlow ? null : lastTrash.current);
+
+	useEffect(() => {
+		setIsSlow(false);
+		if (!isMissing) return;
+		const timer = setTimeout(() => setIsSlow(true), SLOW_LOADING_MS);
+		return () => clearTimeout(timer);
+	}, [volume, path, isTrash, isMissing]);
 
 	useEffect(() => {
 		if (!volume) return;
@@ -93,7 +114,7 @@ export const FilesRoute: React.FC = () => {
 
 	const reload = () => setReloads(current => current + 1);
 	const needle = query.trim().toLowerCase();
-	const shown = (entries ?? []).filter(entry => entry.name.toLowerCase().includes(needle)).sort((first, second) => (
+	const shown = (shownEntries ?? []).filter(entry => entry.name.toLowerCase().includes(needle)).sort((first, second) => (
 		first.kind === second.kind ? first.name.localeCompare(second.name, i18n.language) : first.kind === "folder" ? -1 : 1
 	));
 	const entered = name.trim();
@@ -275,7 +296,7 @@ export const FilesRoute: React.FC = () => {
 									/>
 									<InputSearchWidget
 										borderRadius="12px"
-										size="small"
+										size="compact"
 										value={query}
 										placeholder={t("files.search")}
 										clearLabel={t("files.search-clear")}
@@ -319,10 +340,10 @@ export const FilesRoute: React.FC = () => {
 									<NoticeWidget>{error}</NoticeWidget>
 								</div>
 							</RevealWidget>
-							{(isTrash ? !trash : !entries) && !error && <Files.Rows />}
-							{isTrash && trash && (trash.length > 0 ? (
+							{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows />}
+							{isTrash && shownTrash && (shownTrash.length > 0 ? (
 								<Files.Trash
-									items={trash}
+									items={shownTrash}
 									busy={restoring}
 									onRestore={item => void restore(item)}
 								/>
@@ -335,7 +356,7 @@ export const FilesRoute: React.FC = () => {
 									{t("files.trash.none")}
 								</StyledTextWidget>
 							))}
-							{!isTrash && entries && (shown.length > 0 ? (
+							{!isTrash && shownEntries && (shown.length > 0 ? (
 								<Files.List
 									entries={shown}
 									selected={selected}

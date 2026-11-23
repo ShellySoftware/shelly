@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import projectsStyles from "./projects.module.scss";
-import { useCachedState } from "@/hooks/cached-state.use";
+import { primeCache, useCachedState } from "@/hooks/cached-state.use";
+import { markRevealed, useRevealOnce } from "@/hooks/reveal.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { editorApi } from "@/api/editor.api";
@@ -10,7 +11,7 @@ import { projectsApi } from "@/api/projects.api";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { Projects } from "@/routes/projects/projects.parts";
-import { ActionsWidget, ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, TagWidget } from "@/widget";
+import { ActionsWidget, ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, SkeletonWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
@@ -51,7 +52,11 @@ export const ProjectsRoute: React.FC = () => {
 	const [isSwitchingSite, setIsSwitchingSite] = useState(false);
 	const domainRef = useRef<HTMLInputElement>(null);
 	const load = useCallback(async () => {
-		setData(await projectsApi.list());
+		const found = await projectsApi.list();
+		setData(found);
+		await Promise.all(found.projects.map(item => (
+			projectsApi.get(item.id).then(details => primeCache(`project:${item.id}`, details)).catch(() => undefined)
+		)));
 	}, []);
 	const { status } = useRealtimeNode("projects", load);
 	useRealtimeEvent("projects:updated", () => {
@@ -59,6 +64,9 @@ export const ProjectsRoute: React.FC = () => {
 		if (id) void projectsApi.get(id).then(setProject).catch(() => undefined);
 	});
 	const listed = data?.projects.find(item => item.id === id) ?? null;
+	const isPageLoaded = !!data && (data.projects.length === 0 || (!!listed && !!project));
+	const isPageRevealed = useRevealOnce("section", "projects", isPageLoaded);
+	if (isPageRevealed && listed) markRevealed("project", listed.id);
 	const draft = project && edited?.id === project.id ? edited.values : project?.values ?? {};
 	const setDraft = (values: SettingValues) => project && setEdited({ id: project.id, values });
 
@@ -257,7 +265,16 @@ export const ProjectsRoute: React.FC = () => {
 	return (
 		<main>
 			<div className={projectsStyles.projects__hello}>
-				<h1>{listed ? pickLocalized(listed.name, i18n.language) : t("projects.title")}</h1>
+				<h1>
+					{isPageRevealed && data ? (listed ? pickLocalized(listed.name, i18n.language) : t("projects.title")) : (
+						<SkeletonWidget
+							width={200}
+							height={30}
+							rounded="12px"
+							className={projectsStyles.title__skeleton}
+						/>
+					)}
+				</h1>
 				<p>{t("projects.subtitle")}</p>
 			</div>
 			{status === "error" && !data && (
@@ -282,7 +299,7 @@ export const ProjectsRoute: React.FC = () => {
 					replace
 				/>
 			)}
-			{data && data.projects.length === 0 && (
+			{isPageRevealed && data && data.projects.length === 0 && (
 				<CardWidget title={t("projects.empty.title")}>
 					<div className={projectsStyles.empty}>
 						<p>{t("projects.empty.text")}</p>
@@ -295,8 +312,8 @@ export const ProjectsRoute: React.FC = () => {
 					</div>
 				</CardWidget>
 			)}
-			{(!data || (!listed && data.projects.length > 0)) && status !== "error" && <Projects.Skeleton />}
-			{data && listed && (
+			{!isPageRevealed && status !== "error" && <Projects.Skeleton />}
+			{isPageRevealed && data && listed && (
 				<div className={projectsStyles.projects__tabs}>
 					<SegmentedControlWidget
 						label={t("projects.tabs.label")}
@@ -310,7 +327,7 @@ export const ProjectsRoute: React.FC = () => {
 					/>
 				</div>
 			)}
-			{data && listed && (
+			{isPageRevealed && data && listed && (
 				<div className={projectsStyles.projects__grid}>
 					<Projects.List
 						projects={data.projects}

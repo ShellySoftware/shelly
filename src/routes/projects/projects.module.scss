@@ -3,6 +3,11 @@
 .projects__hello {
 	margin: 28px 0 18px;
 
+	.title__skeleton {
+		display: inline-block;
+		vertical-align: middle;
+	}
+
 	h1 {
 		margin: 0 0 var(--spacing-extra-small);
 		font-size: 30px;

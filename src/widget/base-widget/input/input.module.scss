@@ -210,6 +210,11 @@
 		height: 42px;
 	}
 
+	&--compact {
+		height: 36px;
+		font-size: 14px;
+	}
+
 	&--radius-12px {
 		border-radius: var(--border-radius-12px);
 	}
