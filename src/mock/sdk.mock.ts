@@ -139,10 +139,10 @@ const DOCS: Doc[] = [
 	{
 		name: "storage.remote",
 		signature: "storage.remote(name: string): Bucket",
-		summary: { en: "Opens a connected external storage by the name it has in Shelly.", ru: "Открывает подключённое внешнее хранилище по его названию в Shelly." },
+		summary: { en: "Opens a connected outside storage (R2, B2, Amazon S3 or another S3) by its name in Shelly. It has the same list, read, write, move, remove and info as a volume; the keys stay in Shelly and never reach the project.", ru: "Открывает подключённое внешнее хранилище (R2, B2, Amazon S3 или другой S3) по его названию в Shelly. У него те же list, read, write, move, remove и info, что у тома; ключи остаются в Shelly и в проект не попадают." },
 		parameters: [{ name: "name", text: { en: "The storage name from the Storage section, like archive.", ru: "Название хранилища из раздела «Хранилища», например archive." } }],
 		permission: "remote",
-		example: "const archive = storage.remote(\"archive\");\nawait archive.write(\"backup.zip\", data);"
+		example: "const archive = storage.remote(\"archive\");\nawait archive.write(\"backups/2026-11.zip\", data);\nconst files = await archive.list(\"backups\");"
 	},
 	{
 		module: "@shelly/sdk/ui",
