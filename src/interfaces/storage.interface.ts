@@ -44,6 +44,7 @@ export interface Pool {
 	totalBytes: number;
 	isMirrored: boolean;
 	lastScrubAt: number | null;
+	scrubPercent: number | null;
 }
 
 export interface Snapshot {

@@ -94,7 +94,8 @@ export const storageMock = (now = Date.now()): Storage => {
 			usedBytes: 2.58 * TERABYTE,
 			totalBytes: 4 * TERABYTE * (layout === "mirrors" ? 2 : layout === "raidz" ? 3 : 1),
 			isMirrored: vdevs.every(vdev => vdev.kind !== "single"),
-			lastScrubAt: now - 3 * DAY
+			lastScrubAt: now - 3 * DAY,
+			scrubPercent: null
 		},
 		vdevs,
 		freeDisks: [layout === "single" ? SDB() : disk("sde", "Seagate IronWolf 4 TB", "/dev/sde", "ZW61…7QP", 30, 2)],

@@ -314,7 +314,9 @@
 			"none_one": "none ({{count}} disk)",
 			"none_other": "none ({{count}} disks)",
 			"scrub": "Last check",
-			"never": "not yet"
+			"never": "not yet",
+			"scrub-start": "Check",
+			"scrubbing": "running · {{percent}}%"
 		},
 		"rename": {
 			"open": "Rename",
@@ -380,11 +382,10 @@
 		"add": {
 			"title": "Add a disk",
 			"subtitle": "A second disk of the same size turns the pool into a mirror. The data stays where it is — ZFS copies it to the new disk itself.",
-			"found": "Free disk found",
+			"found": "Choose a free disk",
 			"none": "No free disks found. Connect a disk and open this window again.",
 			"mirror": "Make a mirror",
-			"warning": "Everything on the chosen disk will be erased.",
-			"soon": "Works once the backend is ready"
+			"warning": "Everything on the chosen disk will be erased."
 		},
 		"replace": {
 			"title": "Replace the disk",
@@ -1270,7 +1271,12 @@
 		"remote-no-bucket": "There is no such bucket. Check the name and the region.",
 		"remote-wrong-region": "The bucket is in another region.",
 		"remote-unreachable": "The storage did not answer. Check the address and the server's internet.",
-		"remote-exists": "A storage with this name is already connected."
+		"remote-exists": "A storage with this name is already connected.",
+		"storage-plain": "The server has no ZFS pool.",
+		"storage-busy": "The pool is busy with a disk replacement or another action. Try again later.",
+		"storage-failed": "ZFS could not run the command: {{message}}",
+		"pool-in-use": "Projects use volumes of this pool. Remove their volume access first, or they lose their files.",
+		"pool-mirrored": "The pool has no single disk left — it is already mirrored."
 	},
 	"device": {
 		"browser": "Browser"

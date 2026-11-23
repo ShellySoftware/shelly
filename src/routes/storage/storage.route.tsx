@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import storageStyles from "./storage.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
@@ -9,7 +9,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { storageApi } from "@/api/storage.api";
 import { Disk, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
 import { Storage } from "@/routes/storage/storage.parts";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, SkeletonRevealWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
 
@@ -20,11 +20,15 @@ export const StorageRoute: React.FC = () => {
 	const [data, setData] = useCachedState<StorageData>("storage");
 	const [details, setDetails] = useState<Disk | null>(null);
 	const [isAdding, setIsAdding] = useState(false);
+	const [addWith, setAddWith] = useState<string | null>(null);
+	const [isAttaching, setIsAttaching] = useState(false);
 	const [replacing, setReplacing] = useState<Disk | null>(null);
 	const [replaceWith, setReplaceWith] = useState<string | null>(null);
 	const [isReplacing, setIsReplacing] = useState(false);
 	const [poolName, setPoolName] = useState<string | null>(null);
 	const [isRenaming, setIsRenaming] = useState(false);
+	const [actionError, setActionError] = useState<string | null>(null);
+	const [isScrubbing, setIsScrubbing] = useState(false);
 	const enteredName = poolName?.trim() ?? "";
 	const nameProblem = !enteredName ? null
 		: !/^[A-Za-z][A-Za-z0-9_.:-]*$/.test(enteredName) ? "invalid"
@@ -43,6 +47,41 @@ export const StorageRoute: React.FC = () => {
 	const { status } = useRealtimeNode("storage", load);
 	useRealtimeEvent("storage:updated", () => void load().catch(() => undefined));
 	const isRevealed = useRevealOnce("section", "storage", !!data);
+
+	useEffect(() => {
+		setActionError(null);
+	}, [poolName === null, replacing, restoring, isAdding]);
+
+	const singleDisk = data?.vdevs.find(vdev => vdev.kind === "single")?.disks[0] ?? null;
+
+	const openAdding = () => {
+		setAddWith(data?.freeDisks.find(item => item.sizeBytes >= (singleDisk?.sizeBytes ?? 0))?.id ?? null);
+		setIsAdding(true);
+	}
+
+	const attachDisk = async () => {
+		if (!addWith) return;
+		setIsAttaching(true);
+		try {
+			await storageApi.attachDisk(addWith);
+			await load();
+			setIsAdding(false);
+		} catch (caught) {
+			setActionError(errorMessage(caught));
+		} finally {
+			setIsAttaching(false);
+		}
+	}
+
+	const scrub = async () => {
+		setIsScrubbing(true);
+		try {
+			await storageApi.scrub();
+			setData(current => current && { ...current, pool: current.pool && { ...current.pool, scrubPercent: 0 } });
+		} finally {
+			setIsScrubbing(false);
+		}
+	}
 
 	const createSnapshot = async () => {
 		setIsCreating(true);
@@ -65,6 +104,8 @@ export const StorageRoute: React.FC = () => {
 				snapshots: current.snapshots.map(snapshot => ({ ...snapshot, name: `${renamed}${snapshot.name.slice(snapshot.name.indexOf("@"))}` }))
 			});
 			setPoolName(null);
+		} catch (caught) {
+			setActionError(errorMessage(caught));
 		} finally {
 			setIsRenaming(false);
 		}
@@ -87,6 +128,8 @@ export const StorageRoute: React.FC = () => {
 				} : vdev))
 			});
 			setReplacing(null);
+		} catch (caught) {
+			setActionError(errorMessage(caught));
 		} finally {
 			setIsReplacing(false);
 		}
@@ -98,6 +141,8 @@ export const StorageRoute: React.FC = () => {
 			await storageApi.rollback(snapshot.name);
 			setData(current => current && { ...current, snapshots: current.snapshots.filter(item => item.createdAt <= snapshot.createdAt) });
 			setRestoring(null);
+		} catch (caught) {
+			setActionError(errorMessage(caught));
 		} finally {
 			setIsRollingBack(false);
 		}
@@ -157,13 +202,15 @@ export const StorageRoute: React.FC = () => {
 			>
 				{data && (
 					<>
-						{data.pool && !data.pool.isMirrored && <Storage.Banner onAdd={() => setIsAdding(true)} />}
+						{data.pool && !data.pool.isMirrored && <Storage.Banner onAdd={openAdding} />}
 						<div className={storageStyles.storage__grid}>
 							{data.pool ? (
 								<Storage.Pool
 									data={data}
 									pool={data.pool}
-								onDetails={setDetails}
+									isScrubbing={isScrubbing}
+									onDetails={setDetails}
+									onScrub={() => void scrub().catch(() => undefined)}
 									onRename={() => setPoolName(data.pool?.name ?? "")}
 									onReplace={disk => {
 										setReplaceWith(data.freeDisks.find(item => item.sizeBytes >= disk.sizeBytes)?.id ?? null);
@@ -256,14 +303,14 @@ export const StorageRoute: React.FC = () => {
 							text={t("storage.cancel")}
 							onClick={() => setIsAdding(false)}
 						/>
-						<TooltipWidget text={t("storage.add.soon")}>
-							<ButtonWidget
-								variant="primary"
-								borderRadius="12px"
-								text={t("storage.add.mirror")}
-								isDisabled
-							/>
-						</TooltipWidget>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("storage.add.mirror")}
+							isLoading={isAttaching}
+							isDisabled={!addWith}
+							onClick={() => void attachDisk().catch(() => undefined)}
+						/>
 					</>
 				)}
 				onClose={() => setIsAdding(false)}
@@ -277,12 +324,38 @@ export const StorageRoute: React.FC = () => {
 							>
 								{t("storage.add.found")}
 							</StyledTextWidget>
-							{data.freeDisks.map(disk => (
-								<Storage.Disk
-									key={disk.id}
-									disk={disk}
-								/>
-							))}
+							{data.freeDisks.map(disk => {
+								const isTooSmall = disk.sizeBytes < (singleDisk?.sizeBytes ?? 0);
+								return (
+									<button
+										key={disk.id}
+										type="button"
+										aria-pressed={addWith === disk.id}
+										disabled={isTooSmall}
+										className={clsx(
+											storageStyles.choice,
+											{
+												[storageStyles["choice--selected"]]: addWith === disk.id
+											}
+										)}
+										onClick={() => setAddWith(disk.id)}
+									>
+										<StyledTextWidget
+											size="s14"
+											weight="w600"
+										>
+											{disk.model}
+										</StyledTextWidget>
+										<StyledTextWidget
+											size="s12"
+											weight="w400"
+											className={storageStyles.popup__text}
+										>
+											{isTooSmall ? t("storage.replace.too-small") : t("storage.disk.info", { device: disk.device, serial: disk.serial, size: formatBytes(disk.sizeBytes, i18n.language) })}
+										</StyledTextWidget>
+									</button>
+								);
+							})}
 							<NoticeWidget tone="warning">{t("storage.add.warning")}</NoticeWidget>
 						</>
 					) : (
@@ -294,6 +367,7 @@ export const StorageRoute: React.FC = () => {
 							{t("storage.add.none")}
 						</StyledTextWidget>
 					)}
+					{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
 				</div>
 			</PopupWidget>
 			<PopupWidget
@@ -352,6 +426,7 @@ export const StorageRoute: React.FC = () => {
 							</StyledTextWidget>
 						</div>
 						<NoticeWidget tone="warning">{t("storage.rename.warning")}</NoticeWidget>
+						{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
 					</form>
 				)}
 			</PopupWidget>
@@ -438,6 +513,7 @@ export const StorageRoute: React.FC = () => {
 								{t("storage.add.none")}
 							</StyledTextWidget>
 						)}
+						{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
 					</div>
 				)}
 			</PopupWidget>
@@ -467,13 +543,16 @@ export const StorageRoute: React.FC = () => {
 				onClose={() => setRestoring(null)}
 			>
 				{restoring && data && (
-					<StyledTextWidget
-						size="s14"
-						weight="w400"
-						className={storageStyles.popup__text}
-					>
-						{t("storage.rollback.text", { pool: data.pool?.name ?? "", time: formatRelative(restoring.createdAt, i18n.language) })}
-					</StyledTextWidget>
+					<div className={storageStyles.popup__body}>
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={storageStyles.popup__text}
+						>
+							{t("storage.rollback.text", { pool: data.pool?.name ?? "", time: formatRelative(restoring.createdAt, i18n.language) })}
+						</StyledTextWidget>
+						{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
+					</div>
 				)}
 			</PopupWidget>
 			<PopupWidget

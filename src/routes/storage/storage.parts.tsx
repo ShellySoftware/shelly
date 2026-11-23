@@ -144,8 +144,16 @@ const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, ac
 
 Disk.displayName = "Storage.Disk";
 
-const Pool: React.FC<{ data: StorageData; pool: PoolData; onDetails: (disk: DiskData) => void; onReplace: (disk: DiskData) => void; onRename: () => void }> = ({
-	data, pool, onDetails, onReplace, onRename
+const Pool: React.FC<{
+	data: StorageData;
+	pool: PoolData;
+	isScrubbing: boolean;
+	onDetails: (disk: DiskData) => void;
+	onReplace: (disk: DiskData) => void;
+	onRename: () => void;
+	onScrub: () => void;
+}> = ({
+	data, pool, isScrubbing, onDetails, onReplace, onRename, onScrub
 }) => {
 	const { t, i18n } = useTranslation();
 	const { vdevs } = data;
@@ -169,6 +177,15 @@ const Pool: React.FC<{ data: StorageData; pool: PoolData; onDetails: (disk: Disk
 						variant="secondary"
 						size="small"
 						borderRadius="12px"
+						text={t("storage.pool.scrub-start")}
+						isLoading={isScrubbing}
+						isDisabled={pool.scrubPercent !== null || isBusy}
+						onClick={onScrub}
+					/>
+					<ButtonWidget
+						variant="secondary"
+						size="small"
+						borderRadius="12px"
 						text={t("storage.rename.open")}
 						onClick={onRename}
 					/>
@@ -187,7 +204,7 @@ const Pool: React.FC<{ data: StorageData; pool: PoolData; onDetails: (disk: Disk
 				/>
 				<Fact
 					label={t("storage.pool.scrub")}
-					value={pool.lastScrubAt === null ? t("storage.pool.never") : formatRelative(pool.lastScrubAt, language)}
+					value={pool.scrubPercent !== null ? t("storage.pool.scrubbing", { percent: Math.floor(pool.scrubPercent) }) : pool.lastScrubAt === null ? t("storage.pool.never") : formatRelative(pool.lastScrubAt, language)}
 				/>
 			</div>
 			<div className={storageStyles.disks}>
