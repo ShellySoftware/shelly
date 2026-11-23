@@ -48,6 +48,7 @@ export const ProjectsRoute: React.FC = () => {
 	const [isRemoving, setIsRemoving] = useState(false);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
+	const [isSwitchingSite, setIsSwitchingSite] = useState(false);
 	const domainRef = useRef<HTMLInputElement>(null);
 	const load = useCallback(async () => {
 		setData(await projectsApi.list());
@@ -104,6 +105,17 @@ export const ProjectsRoute: React.FC = () => {
 			apply(await projectsApi.setEndpointPublic(project.id, endpoint.id, isPublic));
 		} catch {
 			apply(endpoint.isPublic);
+		}
+	}
+
+	const setSitePublic = async (isPublic: boolean) => {
+		if (!project) return;
+		setIsSwitchingSite(true);
+		try {
+			await projectsApi.setSitePublic(project.id, isPublic);
+			setProject(await projectsApi.get(project.id));
+		} finally {
+			setIsSwitchingSite(false);
 		}
 	}
 
@@ -304,7 +316,14 @@ export const ProjectsRoute: React.FC = () => {
 					>
 						{project && (
 							<>
-								{tab === "interface" && <Projects.Interface project={project} />}
+								{tab === "interface" && (
+									<Projects.Interface
+										project={project}
+										canBePublic={isGranted("public")}
+										isSwitching={isSwitchingSite}
+										onSite={isPublic => void setSitePublic(isPublic).catch(() => undefined)}
+									/>
+								)}
 								{tab === "code" && (
 									<Projects.Code
 										project={project}

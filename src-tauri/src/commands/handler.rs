@@ -23,6 +23,7 @@ macro_rules! handler {
             crate::commands::pages::project_page_open,
             crate::commands::pages::project_page_close,
             crate::commands::pages::project_open_in_browser,
+            crate::commands::pages::site_open,
             crate::commands::realtime::realtime_is_connected
         ]
     };

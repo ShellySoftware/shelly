@@ -114,7 +114,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				[190, "error", "preview failed: Videos/trip.mkv · unsupported codec"],
 				[412, "info", "trash cleaned: 17 files · 1.1 GB"]
 			]),
-			permissions: [permission("volume", "tank/files"), permission("remote", "archive"), permission("public"), permission("domain"), permission("jobs"), permission("notify")]
+			permissions: [permission("volume", "tank/files"), permission("remote", "archive"), permission("public"), permission("domain"), permission("jobs"), permission("notify")],
+			site: { isPublic: false, addresses: [] }
 		},
 		{
 			id: "photos",
@@ -145,7 +146,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				[138, "warning", "phone is not at home, check skipped"],
 				[198, "info", "phone check: 23 new photos copied"]
 			]),
-			permissions: [permission("volume", "tank/photos"), permission("jobs"), permission("notify"), permission("public", null, false)]
+			permissions: [permission("volume", "tank/photos"), permission("jobs"), permission("notify"), permission("public", null, false)],
+			site: { isPublic: false, addresses: [] }
 		},
 		{
 			id: "bot",
@@ -173,7 +175,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				[47, "warning", "notification kept in the queue (1)"],
 				[2880, "info", "started · version 0.1.4"]
 			]),
-			permissions: [permission("public"), permission("domain"), permission("notify"), permission("network", "api.telegram.org")]
+			permissions: [permission("public"), permission("domain"), permission("notify"), permission("network", "api.telegram.org")],
+			site: { isPublic: false, addresses: [] }
 		},
 		{
 			id: "music",
@@ -202,7 +205,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				[4320, "info", "stopped by the owner"],
 				[4350, "info", "rescan finished: 1 842 tracks"]
 			]),
-			permissions: [permission("volume", "tank/music"), permission("bluetooth", "speaker"), permission("jobs"), permission("domain", null, false)]
+			permissions: [permission("volume", "tank/music"), permission("bluetooth", "speaker"), permission("jobs"), permission("domain", null, false)],
+			site: { isPublic: false, addresses: [] }
 		}
 	]
 });

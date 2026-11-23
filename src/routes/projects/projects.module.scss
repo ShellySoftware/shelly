@@ -321,6 +321,11 @@
 .row__text {
 	line-height: 1.45;
 	color: var(--base-color-text-secondary);
+
+	&--monospace {
+		font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+		word-break: break-all;
+	}
 }
 
 .row__side {

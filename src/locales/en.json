@@ -659,6 +659,15 @@
 			"title": "No projects yet",
 			"text": "A project is a small app of your own on this server: a bot, a gallery, a player. Make the first one.",
 			"create": "Create a project"
+		},
+		"site": {
+			"title": "Public site",
+			"closed": "Only you can open it. Turn it on to let anyone in your home network open the page.",
+			"needs-permission": "First allow the project public access on the Permissions tab.",
+			"copy": "Copy",
+			"copied": "Copied",
+			"open": "Open",
+			"note": "Anyone in your home network can open the page without signing in, and only the API paths you made public answer them. Files on volumes stay closed."
 		}
 	},
 	"editor": {

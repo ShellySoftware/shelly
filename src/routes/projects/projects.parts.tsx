@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import { CameraIcon, ChatIcon, FolderIcon, PaperIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
-import { ChevronDownIcon, PlusIcon } from "@/assets/icons/custom";
+import { ChevronDownIcon, ExternalIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "./projects.module.scss";
 import { dialogApi } from "@/api/dialog.api";
 import { projectsApi } from "@/api/projects.api";
@@ -206,7 +206,9 @@ const Field: React.FC<{ field: SettingField; value: SettingValue | undefined; vo
 
 Field.displayName = "Projects.Field";
 
-const Row: React.FC<{ title: React.ReactNode; text: string; side: React.ReactNode; isMonospace?: boolean }> = ({ title, text, side, isMonospace = false }) => (
+const Row: React.FC<{ title: React.ReactNode; text: string; side: React.ReactNode; isMonospace?: boolean; isTextMonospace?: boolean }> = ({
+	title, text, side, isMonospace = false, isTextMonospace = false
+}) => (
 	<div className={projectsStyles.row}>
 		<span className={projectsStyles.row__body}>
 			<StyledTextWidget
@@ -224,7 +226,12 @@ const Row: React.FC<{ title: React.ReactNode; text: string; side: React.ReactNod
 			<StyledTextWidget
 				size="s12"
 				weight="w400"
-				className={projectsStyles.row__text}
+				className={clsx(
+					projectsStyles.row__text,
+					{
+						[projectsStyles["row__text--monospace"]]: isTextMonospace
+					}
+				)}
 			>
 				{text}
 			</StyledTextWidget>
@@ -259,11 +266,13 @@ const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 Empty.displayName = "Projects.Empty";
 
-const Interface: React.FC<{ project: Project }> = ({ project }) => {
+const Interface: React.FC<{ project: Project; canBePublic: boolean; isSwitching: boolean; onSite: (isPublic: boolean) => void }> = ({ project, canBePublic, isSwitching, onSite }) => {
 	const { t, i18n } = useTranslation();
 	const [reloads, setReloads] = useState(0);
 	const [loaded, setLoaded] = useState(-1);
 	const [address, setAddress] = useState<{ project: string; url: string | null } | null>(null);
+	const [copied, setCopied] = useState(false);
+	const siteAddress = project.site.addresses[0] ?? null;
 	const frameRef = useRef<HTMLIFrameElement>(null);
 	const theme = useAppliedTheme();
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
@@ -304,6 +313,7 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 						variant="secondary"
 						size="small"
 						borderRadius="12px"
+						icon={ExternalIcon}
 						text={t("projects.interface.browser")}
 						isDisabled={!project.isRunning}
 						onClick={() => void projectsApi.openInBrowser(project.id, theme, language).catch(() => undefined)}
@@ -346,7 +356,57 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 					)}
 				</div>
 			) : <Empty>{t("projects.interface.stopped")}</Empty>}
-			<Note>{t("projects.interface.note")}</Note>
+			<div className={projectsStyles.rows}>
+				<Row
+					title={t("projects.site.title")}
+					text={project.site.isPublic && siteAddress ? siteAddress : t(canBePublic ? "projects.site.closed" : "projects.site.needs-permission")}
+					isTextMonospace={project.site.isPublic && !!siteAddress}
+					side={(
+						<>
+							{project.site.isPublic && siteAddress && (
+								<>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t(copied ? "projects.site.copied" : "projects.site.copy")}
+										onClick={() => void navigator.clipboard.writeText(siteAddress).then(() => {
+											setCopied(true);
+											setTimeout(() => setCopied(false), 1500);
+										})}
+									/>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										icon={ExternalIcon}
+										text={t("projects.site.open")}
+										onClick={() => void projectsApi.openSite(siteAddress).catch(() => undefined)}
+									/>
+								</>
+							)}
+							{!canBePublic && !project.site.isPublic ? (
+								<TooltipWidget text={t("projects.site.needs-permission")}>
+									<ToggleSwitchWidget
+										label={t("projects.site.title")}
+										isChecked={false}
+										isDisabled
+										onChange={() => undefined}
+									/>
+								</TooltipWidget>
+							) : (
+								<ToggleSwitchWidget
+									label={t("projects.site.title")}
+									isChecked={project.site.isPublic}
+									isDisabled={isSwitching}
+									onChange={onSite}
+								/>
+							)}
+						</>
+					)}
+				/>
+			</div>
+			<Note>{t(project.site.isPublic ? "projects.site.note" : "projects.interface.note")}</Note>
 		</CardWidget>
 	);
 }

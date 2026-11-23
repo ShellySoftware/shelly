@@ -29,7 +29,15 @@ export const projectsApi = {
 	),
 	remove: (id: string): Promise<void> => previewOr(() => request<void>("DELETE", at(id)), () => undefined, 700),
 	setLogo: (_id: string, logo: string | null): Promise<string | null> => mocked(() => logo, 600),
-	setEndpointPublic: (_id: string, _endpoint: string, isPublic: boolean): Promise<boolean> => mocked(() => isPublic, 500),
+	setEndpointPublic: (id: string, endpoint: string, isPublic: boolean): Promise<boolean> => previewOr(
+		() => request<{ isPublic: boolean }>("POST", `${at(id)}/endpoints`, { endpoint, isPublic }).then(result => result.isPublic), () => isPublic, 500
+	),
+	setSitePublic: (id: string, isPublic: boolean): Promise<boolean> => previewOr(
+		() => request<{ isPublic: boolean }>("POST", `${at(id)}/site`, { isPublic }).then(result => result.isPublic), () => isPublic, 500
+	),
+	openSite: (url: string): Promise<void> => command<void>("site_open", { url }, async () => {
+		window.open(url, "_blank");
+	}),
 	addDomain: (_id: string, name: string): Promise<ProjectDomain> => mocked(() => domainMock(name), 1000),
 	checkDomain: (_id: string, name: string): Promise<ProjectDomain["state"]> => mocked(() => domainCheckMock(name), 1200),
 	removeDomain: (_id: string, _name: string): Promise<void> => mocked(() => undefined, 700),
