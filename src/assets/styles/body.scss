@@ -31,6 +31,11 @@ html, body {
 		user-select: text;
 	}
 
+	input::-ms-reveal,
+	input::-ms-clear {
+		display: none;
+	}
+
 	a,
 	img {
 		-webkit-user-drag: none;

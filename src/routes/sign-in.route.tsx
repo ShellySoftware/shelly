@@ -2,16 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
 import { ownerApi } from "@/api/owner.api";
+import { useTimedError } from "@/hooks/timed-error.use";
 import { AuthLayout } from "@/layout/auth.layout";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, SecretFieldWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { serverHost } from "@/utils/server-host.util";
 import { session } from "@/utils/session.util";
 
 export const SignInRoute: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
 	const { t } = useTranslation();
 	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useTimedError();
 	const [isLoading, setIsLoading] = useState(false);
 	const passwordRef = useRef<HTMLInputElement>(null);
 	const isCodeValid = /^(\d{6}|[a-z2-7]{4}-[a-z2-7]{4})$/i.test(code.trim());
@@ -38,6 +40,7 @@ export const SignInRoute: React.FC<{ server: string; onChangeServer: () => void 
 
 	return (
 		<AuthLayout
+			screen="sign-in"
 			title={t("sign-in.title")}
 			subtitle={t("sign-in.subtitle")}
 		>
@@ -45,9 +48,8 @@ export const SignInRoute: React.FC<{ server: string; onChangeServer: () => void 
 				className={routesStyles.form}
 				onSubmit={submit}
 			>
-				<InputFloatingWidget
+				<SecretFieldWidget
 					ref={passwordRef}
-					type="password"
 					name="password"
 					placeholder={t("sign-in.password")}
 					autoComplete="current-password"

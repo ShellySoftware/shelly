@@ -9,6 +9,7 @@ export * from "@/widget/base-widget/input/input.widget";
 export * from "@/widget/base-widget/pagination/pagination.widget";
 export * from "@/widget/base-widget/popup/popup.widget";
 export * from "@/widget/base-widget/scrollbar/scrollbar.widget";
+export * from "@/widget/base-widget/secret-field/secret-field.widget";
 export * from "@/widget/base-widget/segmented-control/segmented-control.widget";
 export * from "@/widget/base-widget/select-option/select-option.widget";
 export * from "@/widget/base-widget/toggle-switch/toggle-switch.widget";

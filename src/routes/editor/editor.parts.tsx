@@ -13,7 +13,7 @@ import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/project
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { TerminalLine } from "@/interfaces/terminal.interface";
 import {
-	ButtonWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
+	ButtonWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -545,8 +545,8 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 					}}
 				/>
 				{kind === "api-key" ? (
-					<InputSimpleWidget
-						type="password"
+					<SecretFieldWidget
+						isFloating={false}
 						name="key"
 						placeholder={t("editor.ai.connect.key")}
 						value={key}

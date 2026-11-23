@@ -6,7 +6,7 @@ import { CloudIcon, DiskIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custo
 import storageStyles from "./storage.module.scss";
 import { Disk as DiskData, Storage as StorageData, DiskHealth, PoolState, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
+	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
 	SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { formatBytes, formatPercent, formatRelative, pickLocalized } from "@/utils/format.util";
@@ -470,16 +470,21 @@ const RemoteForm: React.FC<{
 }> = ({ id, form, error, onChange, onSubmit }) => {
 	const { t } = useTranslation();
 	const nameRef = useRef<HTMLInputElement>(null);
-	const field = (name: keyof RemoteStorageForm, label: string, type = "text") => (
-		<InputFloatingWidget
-			ref={name === "name" ? nameRef : undefined}
-			type={type}
-			name={name}
-			placeholder={t(`storage.remotes.form.${label}`)}
-			value={form[name]}
-			onChange={event => onChange({ ...form, [name]: event.target.value })}
-		/>
-	);
+	const field = (name: keyof RemoteStorageForm, label: string, isSecret = false) => {
+		const props = {
+			name,
+			placeholder: t(`storage.remotes.form.${label}`),
+			value: form[name],
+			onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange({ ...form, [name]: event.target.value })
+		};
+		return isSecret ? <SecretFieldWidget {...props} /> : (
+			<InputFloatingWidget
+				{...props}
+				ref={name === "name" ? nameRef : undefined}
+				type="text"
+			/>
+		);
+	}
 
 	useEffect(() => {
 		nameRef.current?.focus();
@@ -507,7 +512,7 @@ const RemoteForm: React.FC<{
 			{field("account", "account")}
 			{field("bucket", "bucket")}
 			{field("accessKeyId", "access-key")}
-			{field("secretAccessKey", "secret-key", "password")}
+			{field("secretAccessKey", "secret-key", true)}
 			<RevealWidget isOpen={!!error}>
 				<NoticeWidget>{error}</NoticeWidget>
 			</RevealWidget>

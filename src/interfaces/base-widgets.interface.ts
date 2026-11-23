@@ -122,6 +122,10 @@ export interface InputWidgetProps {
 	isPicker?: boolean;
 }
 
+export interface SecretFieldWidgetProps extends Omit<InputWidgetProps, "type" | "iconRight" | "isPicker"> {
+	isFloating?: boolean;
+}
+
 export interface TextAreaWidgetProps {
 	name: string;
 	value: string;

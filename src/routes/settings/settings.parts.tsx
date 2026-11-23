@@ -9,7 +9,7 @@ import { settingsApi } from "@/api/settings.api";
 import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SegmentedControlWidget,
+	ButtonWidget, CardWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
 	SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -78,22 +78,22 @@ const Security: React.FC<{ security: SettingsData["security"]; onCodes: () => vo
 	const isShort = form.next.length > 0 && form.next.length < 12;
 	const isMismatch = form.repeat.length > 0 && form.repeat !== form.next;
 	const isComplete = !!form.current && form.next.length >= 12 && form.repeat === form.next && /^\d{6}$/.test(form.code.trim());
-	const field = (name: keyof typeof form, type: string, problem?: string) => (
-		<InputFloatingWidget
-			type={type}
-			name={name}
-			autoComplete={name === "current" ? "current-password" : name === "code" ? "one-time-code" : "new-password"}
-			placeholder={t(`settings.security.password.${name}`)}
-			value={form[name]}
-			isError={!!problem}
-			errorMessage={problem}
-			onChange={event => {
+	const field = (name: keyof typeof form, problem?: string) => {
+		const props = {
+			name,
+			autoComplete: name === "current" ? "current-password" : name === "code" ? "one-time-code" : "new-password",
+			placeholder: t(`settings.security.password.${name}`),
+			value: form[name],
+			isError: !!problem,
+			errorMessage: problem,
+			onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
 				setError(null);
 				setIsChanged(false);
 				setForm({ ...form, [name]: event.target.value });
-			}}
-		/>
-	);
+			}
+		};
+		return name === "code" ? <InputFloatingWidget {...props} type="text" /> : <SecretFieldWidget {...props} />;
+	}
 
 	const save = async () => {
 		if (!isComplete || isSaving) return;
@@ -138,10 +138,10 @@ const Security: React.FC<{ security: SettingsData["security"]; onCodes: () => vo
 					>
 						{t("settings.security.password.last", { time: formatRelative(changedAt, i18n.language) })}
 					</StyledTextWidget>
-					{field("current", "password")}
-					{field("next", "password", isShort ? t("settings.security.password.short") : undefined)}
-					{field("repeat", "password", isMismatch ? t("settings.security.password.mismatch") : undefined)}
-					{field("code", "text")}
+					{field("current")}
+					{field("next", isShort ? t("settings.security.password.short") : undefined)}
+					{field("repeat", isMismatch ? t("settings.security.password.mismatch") : undefined)}
+					{field("code")}
 					<RevealWidget isOpen={!!error}>
 						<NoticeWidget>{error}</NoticeWidget>
 					</RevealWidget>
@@ -390,8 +390,7 @@ const Server: React.FC<{
 						>
 							{t("settings.tunnel.hint")}
 						</StyledTextWidget>
-						<InputFloatingWidget
-							type="password"
+						<SecretFieldWidget
 							name="tunnel-token"
 							placeholder={t("settings.tunnel.token")}
 							value={token}
@@ -509,8 +508,7 @@ const Ai: React.FC = () => {
 						/>
 					</span>
 					{kind === "api-key" ? (
-						<InputFloatingWidget
-							type="password"
+						<SecretFieldWidget
 							name="ai-key"
 							placeholder={t("editor.ai.connect.key")}
 							value={key}

@@ -9,7 +9,7 @@ import { dialogApi } from "@/api/dialog.api";
 import { ProjectIcon } from "@/interfaces/overview.interface";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, ProjectTab, SettingField, SettingValue } from "@/interfaces/projects.interface";
 import {
-	ButtonWidget, CardWidget, InputSimpleWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget,
+	ButtonWidget, CardWidget, InputSimpleWidget, SecretFieldWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget
 } from "@/widget";
 import { formatDays, formatRelative, pickLocalized } from "@/utils/format.util";
@@ -158,8 +158,8 @@ const Field: React.FC<{ field: SettingField; value: SettingValue | undefined; vo
 				);
 			case "secret":
 				return (
-					<InputSimpleWidget
-						type="password"
+					<SecretFieldWidget
+						isFloating={false}
 						name={field.key}
 						autoComplete="off"
 						placeholder={t("projects.settings.secret")}
