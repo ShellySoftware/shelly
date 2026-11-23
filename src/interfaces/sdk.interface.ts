@@ -6,7 +6,11 @@ export interface SdkParameter {
 	text: Localized;
 }
 
+export const SDK_MODULES = ["@shelly/sdk", "@shelly/sdk/ui", "@shelly/sdk/react", "@shelly/sdk/vue"] as const;
+export type SdkModule = typeof SDK_MODULES[number];
+
 export interface SdkDoc {
+	module: SdkModule;
 	name: string;
 	signature: string;
 	summary: Localized;

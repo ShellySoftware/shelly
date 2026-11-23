@@ -65,7 +65,7 @@ export interface ProjectLog {
 	text: string;
 }
 
-export type PermissionKind = "volume" | "remote" | "bluetooth" | "public" | "domain" | "jobs" | "notify";
+export type PermissionKind = "volume" | "remote" | "bluetooth" | "public" | "domain" | "jobs" | "notify" | "network";
 
 export interface ProjectPermission {
 	key: string;

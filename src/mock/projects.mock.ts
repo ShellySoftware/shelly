@@ -40,7 +40,7 @@ export const domainMock = (name: string, now = Date.now()): ProjectDomain => {
 const files = (id: string, permissions: string, settings: string, main: string, ui: string | null): ProjectFile[] => [
 	{
 		path: "shelly.config.ts",
-		content: `import { defineProject, ${[...new Set(`${permissions} ${settings}`.match(/[a-zA-Z0-9]+(?=\()/g))].join(", ")} } from "@shelly/sdk";\n\nexport default defineProject({\n\tid: "${id}",\n\tpermissions: [${permissions}],\n\t${settings.replace(/\n {4}/g, "\n\t\t\t").replace(/\n {2}/g, "\n\t\t").replace(/\n}$/, "\n\t}")}\n});`
+		content: `import { ${["defineProject", ...(permissions ? ["allow"] : []), ...(/\bsetting\./.test(settings) ? ["setting"] : [])].join(", ")} } from "@shelly/sdk";\n\nexport default defineProject({\n\tid: "${id}",\n\tpermissions: [${permissions}],\n\t${settings.replace(/\n {4}/g, "\n\t\t\t").replace(/\n {2}/g, "\n\t\t").replace(/\n}$/, "\n\t}")}\n});`
 	},
 	{ path: "src/main.ts", content: main },
 	...(ui ? [{ path: "ui/index.html", content: ui }] : []),
@@ -95,8 +95,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				{ key: "cloudCopy", kind: "folders", label: { en: "Cloud copy", ru: "Копия в облако" }, hint: { en: "Folders copied encrypted outside the server.", ru: "Папки, которые копируются зашифрованно вне сервера." } }
 			],
 			values: { volume: "tank/files", trashDays: 30, videoPreviews: true, shareLinkTtl: "7d", cloudCopy: ["Documents", "Photos/2026"] },
-			schemaSource: "settings: {\n  volume: volume(),\n  trashDays: number({\n    min: 1, max: 365,\n    default: 30\n  }),\n  videoPreviews: toggle(),\n  shareLinkTtl: choice(\n    [\"1d\", \"7d\", \"30d\"]\n  ),\n  cloudCopy: folders()\n}",
-			files: files("files", 'volume("tank/files"), r2("archive"), jobs()', "settings: {\n  volume: volume(),\n  trashDays: number({\n    min: 1, max: 365,\n    default: 30\n  }),\n  videoPreviews: toggle(),\n  shareLinkTtl: choice(\n    [\"1d\", \"7d\", \"30d\"]\n  ),\n  cloudCopy: folders()\n}", "import { http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst files = storage.volume(settings.volume);\n\nhttp.get(\"/list\", async request => files.list(request.query.path ?? \"/\"));\n\nhttp.post(\"/upload\", async request => files.write(request.query.path, request.body));\n\njobs.every(\"1d\", async () => {\n\tawait files.trash.clean({ olderThanDays: settings.trashDays });\n});", page("Home storage", ["Documents · 214 files", "Photos · 5 120 files", "Videos · 86 files", "Music · 1 842 files"])),
+			schemaSource: "settings: {\n  volume: setting.volume(),\n  trashDays: setting.number({\n    min: 1, max: 365,\n    default: 30\n  }),\n  videoPreviews: setting.toggle(),\n  shareLinkTtl: setting.choice(\n    [\"1d\", \"7d\", \"30d\"]\n  ),\n  cloudCopy: setting.folders()\n}",
+			files: files("files", 'allow.volume("tank/files"), allow.remote("archive"), allow.jobs()', "settings: {\n  volume: setting.volume(),\n  trashDays: setting.number({\n    min: 1, max: 365,\n    default: 30\n  }),\n  videoPreviews: setting.toggle(),\n  shareLinkTtl: setting.choice(\n    [\"1d\", \"7d\", \"30d\"]\n  ),\n  cloudCopy: setting.folders()\n}", "import { http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst files = storage.volume(settings.volume);\n\nhttp.get(\"/list\", async request => files.list(request.query.path ?? \"/\"));\n\nhttp.post(\"/upload\", async request => files.write(request.query.path, request.body));\n\njobs.every(\"clean-trash\", \"1d\", async () => {\n\tawait files.trash.clean({ olderThanDays: settings.trashDays });\n});", page("Home storage", ["Documents · 214 files", "Photos · 5 120 files", "Videos · 86 files", "Music · 1 842 files"])),
 			siteLogo: SITE_LOGO,
 			customLogo: null,
 			endpoints: [
@@ -130,8 +130,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				{ key: "deleteFromPhone", kind: "toggle", label: { en: "Free up the phone", ru: "Освобождать телефон" }, hint: { en: "Delete photos from the phone a week after they are copied.", ru: "Удалять фото с телефона через неделю после копирования." } }
 			],
 			values: { volume: "tank/photos", interval: "1h", deleteFromPhone: false },
-			schemaSource: "settings: {\n  volume: volume(),\n  interval: choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: toggle()\n}",
-			files: files("photos", 'volume("tank/photos"), jobs(), notify()', "settings: {\n  volume: volume(),\n  interval: choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: toggle()\n}", "import { http, jobs, notify, settings, storage } from \"@shelly/sdk\";\n\nconst photos = storage.volume(settings.volume);\n\nhttp.post(\"/upload\", async request => photos.write(`inbox/${request.query.name}`, request.body));\n\njobs.every(settings.interval, async () => {\n\tconst count = await photos.sort(\"inbox\");\n\tif (count > 0) await notify(`${count} new photos`);\n});", page("Phone photos", ["Today · 6 photos", "Yesterday · 23 photos", "This week · 141 photos"])),
+			schemaSource: "settings: {\n  volume: setting.volume(),\n  interval: setting.choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: setting.toggle()\n}",
+			files: files("photos", 'allow.volume("tank/photos"), allow.jobs(), allow.notifications()', "settings: {\n  volume: setting.volume(),\n  interval: setting.choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: setting.toggle()\n}", "import { http, jobs, notifications, settings, storage } from \"@shelly/sdk\";\n\nconst photos = storage.volume(settings.volume);\n\nhttp.post(\"/upload\", async request => photos.write(`inbox/${request.query.name}`, request.body));\n\njobs.every(\"pickup\", settings.interval, async () => {\n\tconst count = await photos.sort(\"inbox\");\n\tif (count > 0) await notifications.send(`${count} new photos`);\n});", page("Phone photos", ["Today · 6 photos", "Yesterday · 23 photos", "This week · 141 photos"])),
 			siteLogo: null,
 			customLogo: null,
 			endpoints: [
@@ -161,8 +161,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				{ key: "signInAlerts", kind: "toggle", label: { en: "Sign-ins", ru: "Входы" }, hint: { en: "Tell about every new sign-in.", ru: "Сообщать о каждом новом входе." } }
 			],
 			values: { token: "", diskAlerts: true, signInAlerts: true },
-			schemaSource: "settings: {\n  token: secret(),\n  diskAlerts: toggle(),\n  signInAlerts: toggle()\n}",
-			files: files("bot", 'notify(), publicAccess()', "settings: {\n  token: secret(),\n  diskAlerts: toggle(),\n  signInAlerts: toggle()\n}", "import { events, http, settings } from \"@shelly/sdk\";\n\nconst send = (text: string) => fetch(`https://api.telegram.org/bot${settings.token}/sendMessage`, {\n\tmethod: \"POST\",\n\tbody: JSON.stringify({ text })\n});\n\nevents.on(\"disk:alert\", alert => settings.diskAlerts && send(alert.text));\n\nhttp.post(\"/webhook\", async () => ({ ok: true }));", null),
+			schemaSource: "settings: {\n  token: setting.secret(),\n  diskAlerts: setting.toggle(),\n  signInAlerts: setting.toggle()\n}",
+			files: files("bot", 'allow.notifications(), allow.public(), allow.network("api.telegram.org")', "settings: {\n  token: setting.secret(),\n  diskAlerts: setting.toggle(),\n  signInAlerts: setting.toggle()\n}", "import { http, server, settings } from \"@shelly/sdk\";\n\nconst send = (text: string) => fetch(`https://api.telegram.org/bot${settings.token}/sendMessage`, {\n\tmethod: \"POST\",\n\tbody: JSON.stringify({ text })\n});\n\nserver.on(\"disk:alert\", alert => settings.diskAlerts && send(alert.text));\n\nhttp.post(\"/webhook\", async () => ({ ok: true }));", null),
 			siteLogo: null,
 			customLogo: null,
 			endpoints: [endpoint("POST", "/apps/bot/webhook", true, 141)],
@@ -173,7 +173,7 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				[47, "warning", "notification kept in the queue (1)"],
 				[2880, "info", "started · version 0.1.4"]
 			]),
-			permissions: [permission("public"), permission("domain"), permission("notify")]
+			permissions: [permission("public"), permission("domain"), permission("notify"), permission("network", "api.telegram.org")]
 		},
 		{
 			id: "music",
@@ -188,8 +188,8 @@ export const projectsMock = (now = Date.now()): Projects => ({
 				{ key: "rescanHours", kind: "number", min: 1, max: 168, unit: { en: "hours", ru: "часов" }, label: { en: "Rescan", ru: "Пересканировать" }, hint: { en: "How often new tracks are looked for.", ru: "Как часто искать новые треки." } }
 			],
 			values: { volume: "tank/music", rescanHours: 24 },
-			schemaSource: "settings: {\n  volume: volume(),\n  rescanHours: number({\n    min: 1, max: 168,\n    default: 24\n  })\n}",
-			files: files("music", 'volume("tank/music"), bluetooth("speaker"), jobs()', "settings: {\n  volume: volume(),\n  rescanHours: number({\n    min: 1, max: 168,\n    default: 24\n  })\n}", "import { devices, http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst library = storage.volume(settings.volume);\n\nhttp.get(\"/tracks\", async () => library.list(\"/\"));\n\nhttp.get(\"/stream/:id\", async request => library.read(request.params.id));\n\njobs.every(`${settings.rescanHours}h`, async () => library.scan());\n\nexport const speaker = devices.bluetooth(\"speaker\");", page("Music", ["Now playing · nothing", "Albums · 148", "Tracks · 1 842", "Speaker · not connected"])),
+			schemaSource: "settings: {\n  volume: setting.volume(),\n  rescanHours: setting.number({\n    min: 1, max: 168,\n    default: 24\n  })\n}",
+			files: files("music", 'allow.volume("tank/music"), allow.bluetooth("speaker"), allow.jobs()', "settings: {\n  volume: setting.volume(),\n  rescanHours: setting.number({\n    min: 1, max: 168,\n    default: 24\n  })\n}", "import { devices, http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst library = storage.volume(settings.volume);\n\nhttp.get(\"/tracks\", async () => library.list(\"/\"));\n\nhttp.get(\"/stream/:id\", async request => library.read(request.params.id));\n\njobs.every(\"rescan\", `${settings.rescanHours}h`, async () => library.scan());\n\nexport const speaker = devices.bluetooth(\"speaker\");", page("Music", ["Now playing · nothing", "Albums · 148", "Tracks · 1 842", "Speaker · not connected"])),
 			siteLogo: null,
 			customLogo: null,
 			endpoints: [
@@ -205,4 +205,4 @@ export const projectsMock = (now = Date.now()): Projects => ({
 			permissions: [permission("volume", "tank/music"), permission("bluetooth", "speaker"), permission("jobs"), permission("domain", null, false)]
 		}
 	]
-})
+});

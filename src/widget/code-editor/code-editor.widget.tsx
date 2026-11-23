@@ -4,6 +4,7 @@ import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
+import { vue } from "@codemirror/lang-vue";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { unifiedMergeView } from "@codemirror/merge";
 import { EditorState, Extension } from "@codemirror/state";
@@ -61,6 +62,7 @@ const language = (path: string): Extension => {
 	if (/\.(ts|tsx|js|jsx|mjs)$/.test(path)) return javascript({ typescript: /\.tsx?$/.test(path), jsx: /x$/.test(path) });
 	if (path.endsWith(".json")) return json();
 	if (path.endsWith(".html")) return html();
+	if (path.endsWith(".vue")) return vue();
 	if (path.endsWith(".css")) return css();
 	return [];
 }

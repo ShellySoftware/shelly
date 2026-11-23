@@ -18,7 +18,7 @@ import {
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
-import { PROTECTED_FILES, fileRows, pathProblem } from "@/utils/project-code.util";
+import { PROTECTED_FILES, fileRows, pathProblem, sdkDocGroups } from "@/utils/project-code.util";
 
 type FileTarget = { kind: "root" | "folder" | "file"; path: string }
 type FileEntry = { mode: "create" | "rename"; kind: "file" | "folder"; folder: string; from: string; name: string }
@@ -372,6 +372,11 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 	const [opened, setOpened] = useState<string | null>(null);
 	const needle = query.trim().toLowerCase();
 	const found = needle ? docs.filter(doc => `${doc.name} ${pickLocalized(doc.summary, language)}`.toLowerCase().includes(needle)) : docs;
+	const listRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		listRef.current?.scrollTo({ top: 0 });
+	}, [needle]);
 
 	return (
 		<>
@@ -383,7 +388,10 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 				className={editorStyles.docs__search}
 				onChange={setQuery}
 			/>
-			<div className={editorStyles.docs__list}>
+			<div
+				ref={listRef}
+				className={editorStyles.docs__list}
+			>
 				{found.length === 0 && (
 					<StyledTextWidget
 						size="s12"
@@ -393,52 +401,85 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 						{t("editor.docs.empty")}
 					</StyledTextWidget>
 				)}
-				{found.map(doc => {
-					const isOpen = opened === doc.name;
-					return (
-						<div
-							key={doc.name}
-							className={clsx(editorStyles.doc, { [editorStyles["doc--open"]]: isOpen })}
-						>
-							<button
-								type="button"
-								aria-expanded={isOpen}
-								className={editorStyles.doc__header}
-								onClick={() => setOpened(isOpen ? null : doc.name)}
+				{sdkDocGroups(found).map(group => (
+					<section
+						key={group.key}
+						className={editorStyles.docs__group}
+					>
+						<div className={editorStyles.docs__heading}>
+							<StyledTextWidget
+								size="s14"
+								weight="w600"
 							>
-								<span className={editorStyles.doc__name}>{doc.name}</span>
-								<StyledTextWidget
-									size="s12"
-									weight="w400"
-									className={editorStyles.doc__text}
-								>
-									{pickLocalized(doc.summary, language)}
-								</StyledTextWidget>
-							</button>
-							<RevealWidget isOpen={isOpen}>
-								<div className={editorStyles.doc__body}>
-									<pre className={editorStyles.doc__code}>{doc.signature}</pre>
-									{doc.parameters.map(parameter => (
-										<StyledTextWidget
-											key={parameter.name}
-											size="s12"
-											weight="w400"
-											className={editorStyles.doc__text}
-										>
-											<b>{parameter.name}</b> — {pickLocalized(parameter.text, language)}
-										</StyledTextWidget>
-									))}
-									{doc.permission && (
-										<span>
-											<TagWidget tone="warning">{t("editor.docs.permission", { permission: t(`editor.docs.permissions.${doc.permission}`) })}</TagWidget>
-										</span>
-									)}
-									<pre className={editorStyles.doc__code}>{doc.example}</pre>
-								</div>
-							</RevealWidget>
+								{t(`editor.docs.groups.${group.key}`)}
+							</StyledTextWidget>
+							<span className={editorStyles.docs__hint}>{group.hint}</span>
 						</div>
-					);
-				})}
+						{group.sections.map(section => (
+							<div
+								key={section.key}
+								className={editorStyles.docs__section}
+							>
+								{group.sections.length > 1 && (
+									<StyledTextWidget
+										size="s12"
+										weight="w500"
+										className={editorStyles.docs__subheading}
+									>
+										{t(`editor.docs.sections.${section.key}`)}
+									</StyledTextWidget>
+								)}
+								{section.docs.map(doc => {
+									const docKey = `${doc.module}:${doc.name}`;
+									const isOpen = opened === docKey;
+									return (
+										<div
+											key={docKey}
+											className={clsx(editorStyles.doc, { [editorStyles["doc--open"]]: isOpen })}
+										>
+											<button
+												type="button"
+												aria-expanded={isOpen}
+												className={editorStyles.doc__header}
+												onClick={() => setOpened(isOpen ? null : docKey)}
+											>
+												<span className={editorStyles.doc__name}>{doc.name}</span>
+												<StyledTextWidget
+													size="s12"
+													weight="w400"
+													className={editorStyles.doc__text}
+												>
+													{pickLocalized(doc.summary, language)}
+												</StyledTextWidget>
+											</button>
+											<RevealWidget isOpen={isOpen}>
+												<div className={editorStyles.doc__body}>
+													<pre className={editorStyles.doc__code}>{doc.signature}</pre>
+													{doc.parameters.map(parameter => (
+														<StyledTextWidget
+															key={parameter.name}
+															size="s12"
+															weight="w400"
+															className={editorStyles.doc__text}
+														>
+															<b>{parameter.name}</b> — {pickLocalized(parameter.text, language)}
+														</StyledTextWidget>
+													))}
+													{doc.permission && (
+														<span>
+															<TagWidget tone="warning">{t("editor.docs.permission", { permission: t(`editor.docs.permissions.${doc.permission}`) })}</TagWidget>
+														</span>
+													)}
+													<pre className={editorStyles.doc__code}>{doc.example}</pre>
+												</div>
+											</RevealWidget>
+										</div>
+									);
+								})}
+							</div>
+						))}
+					</section>
+				))}
 			</div>
 		</>
 	);

@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { CompletionSource } from "@codemirror/autocomplete";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -16,7 +17,7 @@ import {
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
-import { codeProblems, sdkCompletions, sdkDocAt } from "@/utils/project-code.util";
+import { codeProblems, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
 
 export const EditorRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
@@ -45,7 +46,13 @@ export const EditorRoute: React.FC = () => {
 	}, []);
 
 	const settingKeys = project?.schema.map(field => field.key).join(",") ?? "";
-	const completions = useMemo(() => sdkCompletions(docs, settingKeys ? settingKeys.split(",") : [], i18n.language), [docs, settingKeys, i18n.language]);
+	const pageSettingKeys = project?.schema.filter(field => field.kind !== "secret").map(field => field.key).join(",") ?? "";
+	const scopes = useMemo(() => new Map(SDK_SCOPES.map(scope => {
+		const own = docs.filter(doc => scope.includes(doc.module));
+		const keys = scope.includes("@shelly/sdk/ui") ? pageSettingKeys : settingKeys;
+		return [scope.join("+"), { docs: own, completions: sdkCompletions(own, keys ? keys.split(",") : [], i18n.language) }];
+	})), [docs, settingKeys, pageSettingKeys, i18n.language]);
+	const scopeOf = (path: string): { docs: SdkDoc[]; completions: CompletionSource } => scopes.get(sdkScopeOf(path).join("+")) as { docs: SdkDoc[]; completions: CompletionSource };
 
 	if (!project || !isRevealed) {
 		return (
@@ -171,9 +178,9 @@ export const EditorRoute: React.FC = () => {
 								original={project.files.find(item => item.path === file.path)?.content ?? ""}
 								revision={revision}
 								label={t("editor.content", { path: file.path })}
-								completions={completions}
+								completions={scopeOf(file.path).completions}
 								hover={text => {
-									const doc = sdkDocAt(docs, text);
+									const doc = sdkDocAt(scopeOf(file.path).docs, text);
 									return doc ? { title: doc.signature, text: pickLocalized(doc.summary, i18n.language) } : null;
 								}}
 								onChange={content => touch({ [file.path]: content })}

@@ -1,12 +1,14 @@
 import { CompletionSource } from "@codemirror/autocomplete";
 import { Project, ProjectFile } from "@/interfaces/projects.interface";
-import { SdkDoc } from "@/interfaces/sdk.interface";
+import { SdkDoc, SdkModule } from "@/interfaces/sdk.interface";
 import { pickLocalized } from "@/utils/format.util";
 
 export const INTERFACE_FILE = "ui/index.html";
 export const PROTECTED_FILES = ["shelly.config.ts", "src/main.ts", "package.json"];
 
-export type CodeProblem = "package-json" | "sdk-dependency" | "config-import" | "config-define" | "config-id";
+export type CodeProblem = "package-json" | "sdk-dependency" | "config-import" | "config-define" | "config-id" | "ui-framework" | "ui-package";
+export const UI_FRAMEWORKS = ["react", "vue"] as const;
+export type UiFramework = typeof UI_FRAMEWORKS[number];
 export type PathProblem = "invalid" | "exists";
 
 export interface FileRow {
@@ -36,6 +38,16 @@ export const pathProblem = (path: string, paths: string[]): PathProblem | null =
 	return paths.some(existing => existing === path || existing.startsWith(`${path}/`)) ? "exists" : null;
 }
 
+const hasDependency = (manifest: string | undefined, name: string): boolean => {
+	try {
+		const parsed: unknown = JSON.parse(manifest ?? "");
+		const dependencies = typeof parsed === "object" && parsed !== null ? (parsed as { dependencies?: Record<string, unknown> }).dependencies : undefined;
+		return typeof dependencies?.[name] === "string";
+	} catch {
+		return false;
+	}
+}
+
 export const codeProblems = (id: string, files: ProjectFile[]): CodeProblem[] => {
 	const problems: CodeProblem[] = [];
 	const manifest = files.find(file => file.path === "package.json")?.content ?? "";
@@ -50,6 +62,11 @@ export const codeProblems = (id: string, files: ProjectFile[]): CodeProblem[] =>
 	if (!/import\s*\{[^}]*\bdefineProject\b[^}]*\}\s*from\s*["']@shelly\/sdk["']/.test(config)) problems.push("config-import");
 	if (!/export\s+default\s+defineProject\s*\(/.test(config)) problems.push("config-define");
 	if (!new RegExp(`\\bid:\\s*["']${id}["']`).test(config)) problems.push("config-id");
+	const framework = /\bui\s*:\s*\{[^}]*\bframework\s*:\s*["']([^"']*)["']/.exec(config)?.[1];
+	if (framework !== undefined) {
+		if (!UI_FRAMEWORKS.includes(framework as UiFramework)) problems.push("ui-framework");
+		else if (!hasDependency(files.find(file => file.path === "ui/package.json")?.content, framework)) problems.push("ui-package");
+	}
 	return problems;
 }
 
@@ -77,6 +94,51 @@ export const sdkCompletions = (docs: SdkDoc[], settingKeys: string[], language: 
 		}),
 		validFor: /^\w*$/
 	}
+}
+
+export type SdkDocGroupKey = "config" | "server" | "page" | "react" | "vue";
+
+export interface SdkDocGroup {
+	key: SdkDocGroupKey;
+	hint: string;
+	sections: { key: string; docs: SdkDoc[] }[];
+}
+
+const SDK_GROUPS: { key: SdkDocGroupKey; hint: string; module: SdkModule }[] = [
+	{ key: "config", hint: "shelly.config.ts", module: "@shelly/sdk" },
+	{ key: "server", hint: "@shelly/sdk", module: "@shelly/sdk" },
+	{ key: "page", hint: "@shelly/sdk/ui", module: "@shelly/sdk/ui" },
+	{ key: "react", hint: "@shelly/sdk/react", module: "@shelly/sdk/react" },
+	{ key: "vue", hint: "@shelly/sdk/vue", module: "@shelly/sdk/vue" }
+];
+
+const CONFIG_SECTIONS = ["defineProject", "allow", "setting"];
+
+const SECTION_ORDER = [
+	"defineProject", "allow", "setting", "settings", "api", "storage", "volume", "media", "http", "request", "live", "jobs", "database", "store",
+	"devices", "server", "notifications", "project", "app", "log", "useApi", "useLive", "useMedia", "useAppTheme"
+];
+
+const sectionRank = (key: string): number => {
+	const index = SECTION_ORDER.indexOf(key);
+	return index === -1 ? SECTION_ORDER.length : index;
+}
+
+const sectionOf = (doc: SdkDoc): string => doc.name.split(".")[0];
+
+export const sdkDocGroups = (docs: SdkDoc[]): SdkDocGroup[] => SDK_GROUPS.flatMap(group => {
+	const own = docs.filter(doc => doc.module === group.module && (group.key === "config") === (doc.module === "@shelly/sdk" && CONFIG_SECTIONS.includes(sectionOf(doc))));
+	const keys = [...new Set(own.map(sectionOf))].sort((left, right) => sectionRank(left) - sectionRank(right));
+	return own.length > 0 ? [{ key: group.key, hint: group.hint, sections: keys.map(key => ({ key, docs: own.filter(doc => sectionOf(doc) === key) })) }] : [];
+});
+
+export const SDK_SCOPES: SdkModule[][] = [["@shelly/sdk"], ["@shelly/sdk/ui"], ["@shelly/sdk/ui", "@shelly/sdk/react"], ["@shelly/sdk/ui", "@shelly/sdk/vue"]];
+
+export const sdkScopeOf = (path: string): SdkModule[] => {
+	if (!path.startsWith("ui/")) return SDK_SCOPES[0];
+	if (/\.(jsx|tsx)$/.test(path)) return SDK_SCOPES[2];
+	if (path.endsWith(".vue")) return SDK_SCOPES[3];
+	return SDK_SCOPES[1];
 }
 
 export const sdkDocAt = (docs: SdkDoc[], text: string): SdkDoc | null => docs.find(doc => doc.name === text) ?? docs.find(doc => text.endsWith(`.${doc.name}`)) ?? null;

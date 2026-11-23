@@ -443,7 +443,7 @@
 				"bucket": "Bucket",
 				"access-key": "Access Key ID",
 				"secret-key": "Secret Access Key",
-				"hint": "Projects reach the storage by this name: storage.r2(\"{{name}}\").",
+				"hint": "Projects reach the storage by this name: storage.remote(\"{{name}}\").",
 				"submit": "Connect"
 			},
 			"remove": {
@@ -599,7 +599,8 @@
 				"public": "Public access",
 				"domain": "Own domain",
 				"jobs": "Scheduled jobs",
-				"notify": "Notifications"
+				"notify": "Notifications",
+				"network": "Internet: {{target}}"
 			},
 			"hints": {
 				"volume": "Read and write files in this volume.",
@@ -608,7 +609,8 @@
 				"public": "Open its paths to everyone, without signing in to Shelly.",
 				"domain": "Answer on its own domain through Cloudflare Tunnel.",
 				"jobs": "Run its code on a schedule, even when the app is closed.",
-				"notify": "Send notifications to the app."
+				"notify": "Send notifications to the app.",
+				"network": "Reach this address on the internet. Every other address stays closed."
 			},
 			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working."
 		}
@@ -641,7 +643,9 @@
 			"sdk-dependency": "package.json must keep the \"@shelly/sdk\" dependency.",
 			"config-import": "shelly.config.ts must keep the defineProject import from \"@shelly/sdk\".",
 			"config-define": "shelly.config.ts must export defineProject({ … }) by default.",
-			"config-id": "shelly.config.ts must keep id: \"{{id}}\"."
+			"config-id": "shelly.config.ts must keep id: \"{{id}}\".",
+			"ui-framework": "ui.framework in shelly.config.ts can be only \"react\" or \"vue\".",
+			"ui-package": "ui/package.json must list the framework from ui.framework in its dependencies."
 		},
 		"missing": "There is no such project.",
 		"bottom": {
@@ -657,6 +661,39 @@
 			"search": "Find a function",
 			"clear": "Clear the search",
 			"empty": "Nothing found.",
+			"groups": {
+				"config": "Project description",
+				"server": "Server code",
+				"page": "Project page",
+				"react": "React",
+				"vue": "Vue"
+			},
+			"sections": {
+				"volume": "Volume methods",
+				"request": "The request in a handler",
+				"live": "Live updates",
+				"store": "Key–value store",
+				"project": "About the project",
+				"api": "Requests to the project's server",
+				"app": "Theme, language and messages",
+				"useApi": "Requests to the project's server",
+				"useLive": "Live updates",
+				"useAppTheme": "Theme and language",
+				"defineProject": "Project",
+				"allow": "Permissions",
+				"setting": "Settings fields",
+				"settings": "Setting values",
+				"storage": "Storage",
+				"http": "HTTP and sockets",
+				"jobs": "Background jobs",
+				"database": "Database",
+				"devices": "Devices",
+				"server": "Server events",
+				"notifications": "Notifications",
+				"log": "Logs",
+				"media": "Images, video and audio",
+				"useMedia": "Images, video and audio"
+			},
 			"permission": "needs permission: {{permission}}",
 			"permissions": {
 				"volume": "volume",
@@ -665,7 +702,8 @@
 				"public": "public access",
 				"domain": "own domain",
 				"jobs": "scheduled jobs",
-				"notify": "notifications"
+				"notify": "notifications",
+				"network": "internet address"
 			}
 		},
 		"side": {
@@ -802,7 +840,7 @@
 		"enabled": "The “{{name}}” task is on",
 		"run": "Run",
 		"empty": "No such tasks.",
-		"note": "Project tasks are declared in their code with jobs.every and jobs.schedule. Here you can turn them off or run them off schedule; click a task to see its past runs.",
+		"note": "Project tasks are declared in their code with jobs.every and jobs.cron. Here you can turn them off or run them off schedule; click a task to see its past runs.",
 		"details": {
 			"subtitle": "{{schedule}} · {{source}}",
 			"runs": "Latest runs"

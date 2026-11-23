@@ -1,13 +1,132 @@
-import { SdkDoc } from "@/interfaces/sdk.interface";
+import { PermissionKind } from "@/interfaces/projects.interface";
+import { Localized } from "@/interfaces/localized.interface";
+import { SdkDoc, SdkParameter } from "@/interfaces/sdk.interface";
 
-export const sdkDocsMock = (): SdkDoc[] => [
+type Doc = Omit<SdkDoc, "module"> & Partial<Pick<SdkDoc, "module">>;
+
+const HTTP_PATH: SdkParameter = { name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } };
+const HTTP_HANDLER: SdkParameter = { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } };
+const SQL_VALUES: SdkParameter = { name: "values", text: { en: "Values for the ? placeholders.", ru: "Значения для подстановок ?." } };
+const LOG_TEXT: SdkParameter = { name: "text", text: { en: "The line.", ru: "Строка." } };
+
+const http = (method: "get" | "post" | "put" | "delete"): Doc => ({
+	name: `http.${method}`,
+	signature: `http.${method}(path: string, handler: (request: Request) => unknown): void`,
+	summary: {
+		en: `Answers ${method.toUpperCase()} requests on a path of the project. The path is private until you make it public in the app.`,
+		ru: `Отвечает на запросы ${method.toUpperCase()} по пути проекта. Путь приватный, пока вы не сделаете его публичным в приложении.`
+	},
+	parameters: [HTTP_PATH, HTTP_HANDLER],
+	permission: null,
+	example: `http.${method}("/tracks", async request => {\n\treturn library.list(request.query.path ?? "/");\n});`
+});
+
+const log = (level: "info" | "warn" | "error", summary: Localized): Doc => ({
+	name: `log.${level}`,
+	signature: `log.${level}(text: string): void`,
+	summary,
+	parameters: [LOG_TEXT],
+	permission: null,
+	example: `log.${level}("rescan finished");`
+});
+
+const allow = (name: string, kind: PermissionKind, target: SdkParameter | null, summary: Localized, example: string): Doc => ({
+	name: `allow.${name}`,
+	signature: `allow.${name}(${target ? `${target.name}: string` : ""}): Permission`,
+	summary,
+	parameters: target ? [target] : [],
+	permission: kind,
+	example
+});
+
+const MEDIA_VOLUME: SdkParameter = { name: "volume", text: { en: "The volume the file is on. Usually taken from settings; the project needs allow.volume for it.", ru: "Том, на котором лежит файл. Обычно берётся из настроек; проекту нужно allow.volume на него." } };
+const MEDIA_PATH: SdkParameter = { name: "path", text: { en: "The file path inside the volume, like covers/album.jpg.", ru: "Путь к файлу внутри тома, например covers/album.jpg." } };
+
+const media = (kind: "image" | "video" | "audio", summary: Localized, example: string): Doc => ({
+	module: "@shelly/sdk/ui",
+	name: `media.${kind}`,
+	signature: `media.${kind}(volume: string, path: string): Promise<MediaFile>`,
+	summary,
+	parameters: [MEDIA_VOLUME, MEDIA_PATH],
+	permission: "volume",
+	example
+});
+
+const VOLUME_PATH: SdkParameter = { name: "path", text: { en: "A path inside the volume, like photos/2026.", ru: "Путь внутри тома, например photos/2026." } };
+
+const method = (name: string, args: string, result: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
+	name: `volume.${name}`,
+	signature: `volume.${name}(${args}): ${result}`,
+	summary: { en: `${summary.en} The same works on what storage.remote gives.`, ru: `${summary.ru} То же работает и для storage.remote.` },
+	parameters,
+	permission: null,
+	example
+});
+
+const api = (method: "get" | "post" | "put" | "delete", args: string, summary: Localized, example: string): Doc => ({
+	module: "@shelly/sdk/ui",
+	name: `api.${method}`,
+	signature: `api.${method}<Data>(${args}): Promise<Data>`,
+	summary,
+	parameters: [
+		{ name: "path", text: { en: "The handler path, like /videos. Errors from http.error come back as an exception with the status.", ru: "Путь обработчика, например /videos. Ошибки из http.error приходят исключением со статусом." } },
+		...(args.includes("body") ? [{ name: "body", text: { en: "Anything that can be turned into JSON.", ru: "Всё, что превращается в JSON." } }] : [])
+	],
+	permission: null,
+	example
+});
+
+const setting = (name: string, signature: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
+	name: `setting.${name}`,
+	signature: `setting.${name}(${signature}): Setting`,
+	summary,
+	parameters,
+	permission: null,
+	example
+});
+
+const JOB_NAME: SdkParameter = { name: "name", text: { en: "A short name, like clean-trash. The Tasks section shows the task under it, and lets you turn it off or run it by hand.", ru: "Короткое имя, например clean-trash. Под ним задача видна в разделе «Задачи», где её можно выключить или запустить вручную." } };
+
+const DOCS: Doc[] = [
 	{
 		name: "defineProject",
 		signature: "defineProject(config: ProjectConfig): ProjectConfig",
 		summary: { en: "Describes the project: id, permissions and the settings schema. The core reads it without starting the project.", ru: "Описывает проект: id, разрешения и схему настроек. Ядро читает описание, не запуская проект." },
-		parameters: [{ name: "config", text: { en: "The id, the permissions the project asks for and its settings.", ru: "Id, разрешения, которые просит проект, и его настройки." } }],
+		parameters: [
+			{ name: "config", text: { en: "The id, the permissions the project asks for and its settings.", ru: "Id, разрешения, которые просит проект, и его настройки." } },
+			{ name: "ui", text: {
+				en: "Optional: { framework: \"react\" } or { framework: \"vue\" }. Then the core installs the packages from ui/package.json on deploy, builds the ui folder with Vite and serves ui/dist. A failed build lands in the logs and the old version keeps running. Without ui, ui/index.html is served as it is.",
+				ru: "Необязательно: { framework: \"react\" } или { framework: \"vue\" }. Тогда при выкладке ядро ставит пакеты из ui/package.json, собирает папку ui через Vite и отдаёт ui/dist. Если сборка упала, ошибка попадает в логи, а работать продолжает старая версия. Без ui страница ui/index.html отдаётся как есть."
+			} }
+		],
 		permission: null,
-		example: "export default defineProject({\n\tid: \"music\",\n\tpermissions: [volume(\"tank/music\")],\n\tsettings: { volume: volume() }\n});"
+		example: "export default defineProject({\n\tid: \"cinema\",\n\tpermissions: [allow.volume(\"tank/videos\")],\n\tsettings: { volume: setting.volume() },\n\tui: { framework: \"react\" }\n});"
+	},
+	allow("volume", "volume", { name: "name", text: { en: "The ZFS volume, like tank/music.", ru: "Том ZFS, например tank/music." } },
+		{ en: "Asks for access to a ZFS volume.", ru: "Просит доступ к тому ZFS." }, "allow.volume(\"tank/music\")"),
+	allow("remote", "remote", { name: "name", text: { en: "The storage name from the Storage section.", ru: "Название хранилища из раздела «Хранилища»." } },
+		{ en: "Asks for access to a connected external storage.", ru: "Просит доступ к подключённому внешнему хранилищу." }, "allow.remote(\"archive\")"),
+	allow("bluetooth", "bluetooth", { name: "name", text: { en: "The device name from the Devices section.", ru: "Название устройства из раздела «Устройства»." } },
+		{ en: "Asks for access to a paired Bluetooth device.", ru: "Просит доступ к сопряжённому Bluetooth-устройству." }, "allow.bluetooth(\"speaker\")"),
+	allow("public", "public", null, { en: "Lets the project have paths that work without signing in.", ru: "Разрешает проекту пути, которые работают без входа." }, "allow.public()"),
+	allow("domain", "domain", null, { en: "Lets the project be connected to its own domain.", ru: "Разрешает подключить к проекту собственный домен." }, "allow.domain()"),
+	allow("jobs", "jobs", null, { en: "Lets the project run background tasks.", ru: "Разрешает проекту фоновые задачи." }, "allow.jobs()"),
+	allow("notifications", "notify", null, { en: "Lets the project send notifications to the app.", ru: "Разрешает проекту присылать уведомления в приложение." }, "allow.notifications()"),
+	setting("volume", "", { en: "A ZFS volume picked in the project settings.", ru: "Том ZFS, который выбирают в настройках проекта." }, [], "volume: setting.volume()"),
+	setting("number", "options: { min: number; max: number; default: number }", { en: "A whole number within limits.", ru: "Целое число в заданных пределах." },
+		[{ name: "options", text: { en: "The smallest and largest value and the starting one.", ru: "Наименьшее, наибольшее и начальное значение." } }], "trashDays: setting.number({ min: 1, max: 365, default: 30 })"),
+	setting("toggle", "", { en: "A switch that is on or off.", ru: "Переключатель: включено или выключено." }, [], "videoPreviews: setting.toggle()"),
+	setting("choice", "options: string[]", { en: "One value out of a list.", ru: "Одно значение из списка." },
+		[{ name: "options", text: { en: "The values to choose from.", ru: "Значения, из которых выбирают." } }], "interval: setting.choice([\"15m\", \"1h\", \"6h\"])"),
+	setting("folders", "", { en: "Folders picked in the project settings.", ru: "Папки, которые выбирают в настройках проекта." }, [], "cloudCopy: setting.folders()"),
+	setting("secret", "", { en: "A token or a key. It is stored encrypted and never shown again in full.", ru: "Токен или ключ. Хранится в зашифрованном виде и целиком больше не показывается." }, [], "token: setting.secret()"),
+	{
+		name: "settings",
+		signature: "settings: Record<string, SettingValue>",
+		summary: { en: "The current values of the project's settings. The keys come from the schema in shelly.config.ts.", ru: "Текущие значения настроек проекта. Ключи — из схемы в shelly.config.ts." },
+		parameters: [],
+		permission: null,
+		example: "const library = storage.volume(settings.volume);"
 	},
 	{
 		name: "storage.volume",
@@ -18,92 +137,93 @@ export const sdkDocsMock = (): SdkDoc[] => [
 		example: "const files = storage.volume(settings.volume);\nconst list = await files.list(\"/\");"
 	},
 	{
-		name: "storage.r2",
-		signature: "storage.r2(name: string): Bucket",
-		summary: { en: "Opens a connected external storage (R2) by the name it has in Shelly.", ru: "Открывает подключённое внешнее хранилище (R2) по его названию в Shelly." },
+		name: "storage.remote",
+		signature: "storage.remote(name: string): Bucket",
+		summary: { en: "Opens a connected external storage by the name it has in Shelly.", ru: "Открывает подключённое внешнее хранилище по его названию в Shelly." },
 		parameters: [{ name: "name", text: { en: "The storage name from the Storage section, like archive.", ru: "Название хранилища из раздела «Хранилища», например archive." } }],
 		permission: "remote",
-		example: "const archive = storage.r2(\"archive\");\nawait archive.write(\"backup.zip\", data);"
+		example: "const archive = storage.remote(\"archive\");\nawait archive.write(\"backup.zip\", data);"
 	},
 	{
-		name: "http.get",
-		signature: "http.get(path: string, handler: (request: Request) => unknown): void",
-		summary: { en: "Answers GET requests on a path of the project. The path is private until you make it public in the app.", ru: "Отвечает на запросы GET по пути проекта. Путь приватный, пока вы не сделаете его публичным в приложении." },
-		parameters: [{ name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } }, { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } }],
+		module: "@shelly/sdk/ui",
+		name: "settings",
+		signature: "settings: Readonly<Record<string, SettingValue>>",
+		summary: { en: "The project's settings on its page, read only. The same keys as on the server; secret settings are left out, so a token never reaches the page.", ru: "Настройки проекта на его странице, только для чтения. Ключи те же, что на сервере; секретные настройки сюда не попадают, поэтому токен никогда не окажется на странице." },
+		parameters: [],
 		permission: null,
-		example: "http.get(\"/tracks\", async request => {\n\treturn library.list(request.query.path ?? \"/\");\n});"
+		example: "import { media, settings } from \"@shelly/sdk/ui\";\n\nconst cover = await media.image(settings.volume, \"covers/album.jpg\");"
 	},
+	media("image", {
+		en: "Shows a picture from a volume in the project's interface. The file gets no address of its own: the core checks the permission and hands the page a blob: link that works only there and only while the page is open. Use the link in your own <img> or as a CSS background, styled any way you like. Call revoke() when the picture is gone.",
+		ru: "Показывает картинку с тома в интерфейсе проекта. У файла нет своего адреса: ядро проверяет разрешение и отдаёт странице ссылку blob:, которая работает только на ней и только пока она открыта. Ссылку ставите в свой <img> или в фон через CSS, оформление любое. Когда картинка больше не нужна, вызовите revoke()."
+	}, "const cover = await media.image(settings.volume, \"covers/album.jpg\");\ndocument.querySelector(\".cover\").src = cover.url;"),
+	media("video", {
+		en: "Plays a video from a volume. The video streams in parts through a blob: link, so it starts at once and can be rewound, and the file has no address of its own. Put the link into a <video> without controls and build your own player: buttons, progress bar, any design. Call revoke() when the player closes.",
+		ru: "Проигрывает видео с тома. Видео идёт частями через ссылку blob:, поэтому начинается сразу и перематывается, а у файла нет своего адреса. Ссылку ставите в <video> без controls и делаете свой плеер: кнопки, полоса прогресса, любой дизайн. Когда плеер закрывается, вызовите revoke()."
+	}, "const clip = await media.video(settings.volume, \"videos/trip.mp4\");\nconst player = document.querySelector(\"video\");\nplayer.src = clip.url;\nplayButton.onclick = () => player.paused ? player.play() : player.pause();"),
+	media("audio", {
+		en: "Plays music or any sound from a volume. Like video, it streams through a blob: link and can be rewound, and the file has no address of its own. Put the link into an <audio> without controls and draw your own player: cover, track list, buttons, any design. Call revoke() when the track changes.",
+		ru: "Проигрывает музыку или любой звук с тома. Как и видео, идёт потоком через ссылку blob: и перематывается, а у файла нет своего адреса. Ссылку ставите в <audio> без controls и рисуете свой плеер: обложка, список треков, кнопки, любой дизайн. При смене трека вызовите revoke()."
+	}, "const track = await media.audio(settings.volume, \"music/intro.mp3\");\nconst audio = new Audio(track.url);\nawait audio.play();\nnextButton.onclick = () => track.revoke();"),
+	http("get"),
+	http("post"),
+	http("put"),
+	http("delete"),
 	{
-		name: "http.post",
-		signature: "http.post(path: string, handler: (request: Request) => unknown): void",
-		summary: { en: "Answers POST requests on a path of the project. The path is private until you make it public in the app.", ru: "Отвечает на запросы POST по пути проекта. Путь приватный, пока вы не сделаете его публичным в приложении." },
-		parameters: [{ name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } }, { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } }],
+		name: "http.socket",
+		signature: "http.socket(path: string, handler: (socket: Socket) => void): void",
+		summary: { en: "Opens a WebSocket on a path of the project.", ru: "Открывает вебсокет по пути проекта." },
+		parameters: [{ name: "path", text: { en: "The path inside /apps/<project>.", ru: "Путь внутри /apps/<проект>." } }, { name: "handler", text: { en: "Called for every connected client.", ru: "Вызывается для каждого подключившегося клиента." } }],
 		permission: null,
-		example: "http.post(\"/tracks\", async request => {\n\treturn library.list(request.query.path ?? \"/\");\n});"
-	},
-	{
-		name: "http.put",
-		signature: "http.put(path: string, handler: (request: Request) => unknown): void",
-		summary: { en: "Answers PUT requests on a path of the project. The path is private until you make it public in the app.", ru: "Отвечает на запросы PUT по пути проекта. Путь приватный, пока вы не сделаете его публичным в приложении." },
-		parameters: [{ name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } }, { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } }],
-		permission: null,
-		example: "http.put(\"/tracks\", async request => {\n\treturn library.list(request.query.path ?? \"/\");\n});"
-	},
-	{
-		name: "http.delete",
-		signature: "http.delete(path: string, handler: (request: Request) => unknown): void",
-		summary: { en: "Answers DELETE requests on a path of the project. The path is private until you make it public in the app.", ru: "Отвечает на запросы DELETE по пути проекта. Путь приватный, пока вы не сделаете его публичным в приложении." },
-		parameters: [{ name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } }, { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } }],
-		permission: null,
-		example: "http.delete(\"/tracks\", async request => {\n\treturn library.list(request.query.path ?? \"/\");\n});"
-	},
-	{
-		name: "ws.channel",
-		signature: "ws.channel(path: string, handler: (socket: Socket) => void): void",
-		summary: { en: "Opens a WebSocket channel of the project.", ru: "Открывает канал вебсокета проекта." },
-		parameters: [{ name: "path", text: { en: "The channel path inside /apps/<project>.", ru: "Путь канала внутри /apps/<проект>." } }, { name: "handler", text: { en: "Called for every connected client.", ru: "Вызывается для каждого подключившегося клиента." } }],
-		permission: null,
-		example: "ws.channel(\"/player\", socket => {\n\tsocket.on(\"pause\", () => player.pause());\n});"
+		example: "http.socket(\"/player\", socket => {\n\tsocket.on(\"pause\", () => player.pause());\n});"
 	},
 	{
 		name: "jobs.every",
-		signature: "jobs.every(interval: string, handler: () => Promise<void>): void",
+		signature: "jobs.every(name: string, interval: string, handler: () => Promise<void>): void",
 		summary: { en: "Runs the code at a fixed interval, even when the app is closed.", ru: "Запускает код с заданным интервалом, даже когда приложение закрыто." },
-		parameters: [{ name: "interval", text: { en: "Like 15m, 1h or 1d.", ru: "Например 15m, 1h или 1d." } }, { name: "handler", text: { en: "The job. A failed run lands in the logs and is retried next time.", ru: "Сама задача. Упавший запуск попадает в логи и повторяется в следующий раз." } }],
+		parameters: [JOB_NAME, { name: "interval", text: { en: "Like 15m, 1h or 1d.", ru: "Например 15m, 1h или 1d." } }, { name: "handler", text: { en: "The job. A failed run lands in the logs and is retried next time.", ru: "Сама задача. Упавший запуск попадает в логи и повторяется в следующий раз." } }],
 		permission: "jobs",
-		example: "jobs.every(\"1d\", async () => {\n\tawait files.trash.clean({ olderThanDays: settings.trashDays });\n});"
+		example: "jobs.every(\"clean-trash\", \"1d\", async () => {\n\tawait files.trash.clean({ olderThanDays: settings.trashDays });\n});"
 	},
 	{
-		name: "jobs.schedule",
-		signature: "jobs.schedule(cron: string, handler: () => Promise<void>): void",
+		name: "jobs.cron",
+		signature: "jobs.cron(name: string, expression: string, handler: () => Promise<void>): void",
 		summary: { en: "Runs the code on a cron schedule.", ru: "Запускает код по расписанию в формате cron." },
-		parameters: [{ name: "cron", text: { en: "Five fields, like 0 3 * * * for every night at 03:00.", ru: "Пять полей, например 0 3 * * * — каждую ночь в 03:00." } }, { name: "handler", text: { en: "The job.", ru: "Сама задача." } }],
+		parameters: [JOB_NAME, { name: "expression", text: { en: "Five fields, like 0 3 * * * for every night at 03:00.", ru: "Пять полей, например 0 3 * * * — каждую ночь в 03:00." } }, { name: "handler", text: { en: "The job.", ru: "Сама задача." } }],
 		permission: "jobs",
-		example: "jobs.schedule(\"0 3 * * *\", async () => library.scan());"
+		example: "jobs.cron(\"night-scan\", \"0 3 * * *\", async () => library.scan());"
 	},
 	{
-		name: "db.query",
-		signature: "db.query<Row>(sql: string, ...values: unknown[]): Promise<Row[]>",
-		summary: { en: "Reads rows from the project's own SQLite database.", ru: "Читает строки из собственной базы SQLite проекта." },
-		parameters: [{ name: "sql", text: { en: "The query with ? placeholders.", ru: "Запрос с подстановками ?." } }, { name: "values", text: { en: "Values for the placeholders.", ru: "Значения для подстановок." } }],
+		name: "database.all",
+		signature: "database.all<Row>(sql: string, ...values: unknown[]): Promise<Row[]>",
+		summary: { en: "Reads all matching rows from the project's own SQLite database.", ru: "Читает все подходящие строки из собственной базы SQLite проекта." },
+		parameters: [{ name: "sql", text: { en: "The query with ? placeholders.", ru: "Запрос с подстановками ?." } }, SQL_VALUES],
 		permission: null,
-		example: "const tracks = await db.query(\"SELECT * FROM tracks WHERE album = ?\", album);"
+		example: "const tracks = await database.all(\"SELECT * FROM tracks WHERE album = ?\", album);"
 	},
 	{
-		name: "db.run",
-		signature: "db.run(sql: string, ...values: unknown[]): Promise<void>",
+		name: "database.get",
+		signature: "database.get<Row>(sql: string, ...values: unknown[]): Promise<Row | null>",
+		summary: { en: "Reads one row, or null when nothing matches.", ru: "Читает одну строку или null, если ничего не нашлось." },
+		parameters: [{ name: "sql", text: { en: "The query with ? placeholders.", ru: "Запрос с подстановками ?." } }, SQL_VALUES],
+		permission: null,
+		example: "const track = await database.get(\"SELECT * FROM tracks WHERE id = ?\", id);"
+	},
+	{
+		name: "database.run",
+		signature: "database.run(sql: string, ...values: unknown[]): Promise<void>",
 		summary: { en: "Changes data in the project's database.", ru: "Меняет данные в базе проекта." },
-		parameters: [{ name: "sql", text: { en: "The statement with ? placeholders.", ru: "Команда с подстановками ?." } }, { name: "values", text: { en: "Values for the placeholders.", ru: "Значения для подстановок." } }],
+		parameters: [{ name: "sql", text: { en: "The statement with ? placeholders.", ru: "Команда с подстановками ?." } }, SQL_VALUES],
 		permission: null,
-		example: "await db.run(\"INSERT INTO tracks (title) VALUES (?)\", title);"
+		example: "await database.run(\"INSERT INTO tracks (title) VALUES (?)\", title);"
 	},
 	{
-		name: "db.migrate",
-		signature: "db.migrate(folder: string): Promise<void>",
+		name: "database.migrate",
+		signature: "database.migrate(folder: string): Promise<void>",
 		summary: { en: "Applies the SQL files from a folder that have not been applied yet, in name order.", ru: "Применяет SQL-файлы из папки, которые ещё не применялись, по порядку имён." },
 		parameters: [{ name: "folder", text: { en: "A folder inside the project, like migrations.", ru: "Папка внутри проекта, например migrations." } }],
 		permission: null,
-		example: "await db.migrate(\"migrations\");"
+		example: "await database.migrate(\"migrations\");"
 	},
 	{
 		name: "devices.bluetooth",
@@ -114,51 +234,241 @@ export const sdkDocsMock = (): SdkDoc[] => [
 		example: "const speaker = devices.bluetooth(\"speaker\");\nawait speaker.connect();"
 	},
 	{
-		name: "events.on",
-		signature: "events.on(name: string, handler: (event: ServerEvent) => void): void",
+		name: "server.on",
+		signature: "server.on(name: string, handler: (event: ServerEvent) => void): void",
 		summary: { en: "Listens to server events, like disk alerts and sign-ins.", ru: "Слушает события сервера, например тревоги по дискам и входы." },
 		parameters: [{ name: "name", text: { en: "The event name, like disk:alert.", ru: "Имя события, например disk:alert." } }, { name: "handler", text: { en: "Called with the event data.", ru: "Вызывается с данными события." } }],
 		permission: null,
-		example: "events.on(\"disk:alert\", alert => notify(alert.text));"
+		example: "server.on(\"disk:alert\", alert => notifications.send(alert.text));"
 	},
 	{
-		name: "notify",
-		signature: "notify(text: string): Promise<void>",
+		name: "notifications.send",
+		signature: "notifications.send(text: string): Promise<void>",
 		summary: { en: "Sends a notification to the Shelly app.", ru: "Присылает уведомление в приложение Shelly." },
 		parameters: [{ name: "text", text: { en: "The notification text.", ru: "Текст уведомления." } }],
 		permission: "notify",
-		example: "await notify(\"6 new photos\");"
+		example: "await notifications.send(\"6 new photos\");"
 	},
 	{
-		name: "settings",
-		signature: "settings: Record<string, SettingValue>",
-		summary: { en: "The current values of the project's settings. The keys come from the schema in shelly.config.ts.", ru: "Текущие значения настроек проекта. Ключи — из схемы в shelly.config.ts." },
+		module: "@shelly/sdk/react",
+		name: "useMedia",
+		signature: "useMedia(kind: \"image\" | \"video\" | \"audio\", volume: string, path: string | null): MediaFile | null",
+		summary: {
+			en: "A React hook over media.image, media.video and media.audio. Gives null while the file is on its way, then the file with its blob: link. When the path changes or the component goes away, it calls revoke() by itself.",
+			ru: "Хук React поверх media.image, media.video и media.audio. Пока файл загружается, отдаёт null, потом файл со ссылкой blob:. Когда путь меняется или компонент убирается со страницы, сам вызывает revoke()."
+		},
+		parameters: [
+			{ name: "kind", text: { en: "What to open: image, video or audio.", ru: "Что открыть: image, video или audio." } },
+			MEDIA_VOLUME,
+			{ name: "path", text: { en: "The file path inside the volume; null opens nothing.", ru: "Путь к файлу внутри тома; null — ничего не открывать." } }
+		],
+		permission: "volume",
+		example: "import { useMedia } from \"@shelly/sdk/react\";\nimport { settings } from \"@shelly/sdk/ui\";\n\nexport const Player = ({ path }: { path: string }) => {\n\tconst clip = useMedia(\"video\", settings.volume, path);\n\tif (!clip) return <p>Loading…</p>;\n\treturn <video src={clip.url} playsInline className=\"player\" />;\n}"
+	},
+	{
+		module: "@shelly/sdk/vue",
+		name: "useMedia",
+		signature: "useMedia(kind: \"image\" | \"video\" | \"audio\", volume: string, path: MaybeRefOrGetter<string | null>): Ref<MediaFile | null>",
+		summary: {
+			en: "A Vue composable over media.image, media.video and media.audio. The ref holds null while the file is on its way, then the file with its blob: link. It follows the path, and calls revoke() by itself when the path changes or the component is unmounted.",
+			ru: "Composable для Vue поверх media.image, media.video и media.audio. Пока файл загружается, в ref лежит null, потом файл со ссылкой blob:. Следит за путём и сам вызывает revoke(), когда путь меняется или компонент убирается."
+		},
+		parameters: [
+			{ name: "kind", text: { en: "What to open: image, video or audio.", ru: "Что открыть: image, video или audio." } },
+			MEDIA_VOLUME,
+			{ name: "path", text: { en: "A string, a ref or a getter; null opens nothing.", ru: "Строка, ref или геттер; null — ничего не открывать." } }
+		],
+		permission: "volume",
+		example: "<script setup lang=\"ts\">\nimport { useMedia } from \"@shelly/sdk/vue\";\nimport { settings } from \"@shelly/sdk/ui\";\n\nconst props = defineProps<{ path: string }>();\nconst clip = useMedia(\"video\", settings.volume, () => props.path);\n</script>\n\n<template>\n\t<video v-if=\"clip\" :src=\"clip.url\" playsinline class=\"player\" />\n\t<p v-else>Loading…</p>\n</template>"
+	},
+	allow("network", "network", { name: "host", text: { en: "The address the project may reach, like api.telegram.org. Every other address stays closed.", ru: "Адрес, к которому проекту можно обращаться, например api.telegram.org. Все остальные адреса закрыты." } },
+		{ en: "Lets the project reach one address on the internet. The owner sees every such address on the Permissions tab.", ru: "Разрешает проекту обращаться к одному адресу в интернете. Владелец видит каждый такой адрес на вкладке «Разрешения»." }, "allow.network(\"api.telegram.org\")"),
+	method("list", "path: string", "Promise<FileEntry[]>", { en: "Lists the files and folders in a folder: name, path, size, kind and the time of the last change.", ru: "Перечисляет файлы и папки в папке: имя, путь, размер, вид и время последнего изменения." }, [VOLUME_PATH], "const entries = await files.list(\"/photos\");"),
+	method("read", "path: string", "Promise<Uint8Array>", { en: "Reads a whole file. For big files use http.file or media.* on the page instead.", ru: "Читает файл целиком. Большие файлы лучше отдавать через http.file или media.* на странице." }, [VOLUME_PATH], "const text = new TextDecoder().decode(await files.read(\"notes/todo.txt\"));"),
+	method("write", "path: string, data: Uint8Array | string", "Promise<void>", { en: "Writes a file, making the folders on the way. An existing file is replaced.", ru: "Записывает файл и создаёт папки по пути. Существующий файл заменяется." }, [VOLUME_PATH, { name: "data", text: { en: "Bytes or text.", ru: "Байты или текст." } }], "await files.write(\"inbox/photo.jpg\", request.body);"),
+	method("move", "from: string, to: string", "Promise<void>", { en: "Moves or renames a file or a folder inside the same volume.", ru: "Перемещает или переименовывает файл или папку внутри того же тома." }, [{ name: "from", text: { en: "Where it is now.", ru: "Где лежит сейчас." } }, { name: "to", text: { en: "Where it goes.", ru: "Куда переложить." } }], "await files.move(\"inbox/photo.jpg\", \"2026/11/photo.jpg\");"),
+	method("remove", "path: string", "Promise<void>", { en: "Moves a file or a folder to the volume's trash. It can be brought back from the Files section until the trash is emptied.", ru: "Перемещает файл или папку в корзину тома. Пока корзину не очистили, файл можно вернуть в разделе «Файлы»." }, [VOLUME_PATH], "await files.remove(\"inbox/duplicate.jpg\");"),
+	method("info", "path: string", "Promise<FileEntry | null>", { en: "Gives the size, kind and time of the last change of one file, or null when there is no such file.", ru: "Отдаёт размер, вид и время последнего изменения одного файла или null, если файла нет." }, [VOLUME_PATH], "const cover = await files.info(\"covers/album.jpg\");\nif (!cover) log.warn(\"no cover\");"),
+	method("watch", "path: string, handler: (change: FileChange) => void", "() => void", { en: "Calls the handler when a file appears, changes or goes away in a folder. Gives back a function that stops watching.", ru: "Вызывает обработчик, когда в папке появляется, меняется или пропадает файл. Возвращает функцию, которая прекращает слежение." }, [VOLUME_PATH, { name: "handler", text: { en: "Gets the kind of change (added, changed, removed) and the path.", ru: "Получает вид изменения (added, changed, removed) и путь." } }], "files.watch(\"inbox\", change => {\n\tif (change.kind === \"added\") log.info(`new file ${change.path}`);\n});"),
+	{
+		name: "request",
+		signature: "request: { params: Record<string, string>; query: Record<string, string>; body: unknown; isOwner: boolean }",
+		summary: { en: "What an http handler gets. params come from the path (/share/:token), query from ?a=1, body from the request body. isOwner is false when a public path is opened without signing in to Shelly.", ru: "То, что получает обработчик http. params — из пути (/share/:token), query — из ?a=1, body — тело запроса. isOwner равно false, когда публичный путь открыли без входа в Shelly." },
 		parameters: [],
 		permission: null,
-		example: "const library = storage.volume(settings.volume);"
+		example: "http.get(\"/share/:token\", async request => {\n\tif (!request.isOwner && !await isShared(request.params.token)) throw http.error(404);\n\treturn http.file(files, request.query.path);\n});"
 	},
 	{
-		name: "log.info",
-		signature: "log.info(text: string): void",
-		summary: { en: "Writes an ordinary line to the project's logs.", ru: "Пишет обычную строку в логи проекта." },
-		parameters: [{ name: "text", text: { en: "The line.", ru: "Строка." } }],
+		name: "http.file",
+		signature: "http.file(volume: Volume | Bucket, path: string): Response",
+		summary: { en: "Answers with a file from a volume or an external storage. It is sent in parts, with the right type, and can be resumed.", ru: "Отвечает файлом с тома или из внешнего хранилища. Файл отдаётся частями, с правильным типом, и докачивается." },
+		parameters: [{ name: "volume", text: { en: "What storage.volume or storage.remote gave.", ru: "То, что вернул storage.volume или storage.remote." } }, VOLUME_PATH],
 		permission: null,
-		example: "log.info(\"rescan finished\");"
+		example: "http.get(\"/download\", async request => http.file(files, request.query.path));"
 	},
 	{
-		name: "log.warning",
-		signature: "log.warning(text: string): void",
-		summary: { en: "Writes a warning to the project's logs.", ru: "Пишет предупреждение в логи проекта." },
-		parameters: [{ name: "text", text: { en: "The line.", ru: "Строка." } }],
+		name: "http.error",
+		signature: "http.error(status: number, text?: string): HttpError",
+		summary: { en: "An error to throw from a handler: the caller gets this status and text instead of 500.", ru: "Ошибка, которую бросают из обработчика: вызывающий получит этот статус и текст вместо 500." },
+		parameters: [{ name: "status", text: { en: "Like 400, 403 or 404.", ru: "Например 400, 403 или 404." } }, { name: "text", text: { en: "An optional explanation.", ru: "Необязательное пояснение." } }],
 		permission: null,
-		example: "log.warning(\"rescan finished\");"
+		example: "if (!request.query.path) throw http.error(400, \"path is required\");"
 	},
 	{
-		name: "log.error",
-		signature: "log.error(text: string): void",
-		summary: { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." },
-		parameters: [{ name: "text", text: { en: "The line.", ru: "Строка." } }],
+		name: "live.send",
+		signature: "live.send(channel: string, data: unknown): void",
+		summary: { en: "Sends data to every open page of the project. The page gets it with live.on. Simpler than a socket when the page only has to show fresh data.", ru: "Отправляет данные всем открытым страницам проекта. Страница получает их через live.on. Проще вебсокета, когда странице нужно только показывать свежие данные." },
+		parameters: [{ name: "channel", text: { en: "A name the page listens to, like tracks.", ru: "Имя, которое слушает страница, например tracks." } }, { name: "data", text: { en: "Anything that can be turned into JSON.", ru: "Всё, что превращается в JSON." } }],
 		permission: null,
-		example: "log.error(\"rescan finished\");"
-	}
+		example: "live.send(\"tracks\", await library.list(\"/\"));"
+	},
+	{
+		name: "store.get",
+		signature: "store.get<Value>(key: string): Promise<Value | null>",
+		summary: { en: "Reads a value from the project's small key–value store. Handy for things like the last track or the last check; for tables use database.", ru: "Читает значение из небольшого хранилища «ключ — значение» проекта. Удобно для мелочей вроде последнего трека или времени проверки; для таблиц — database." },
+		parameters: [{ name: "key", text: { en: "Any name, like last-track.", ru: "Любое имя, например last-track." } }],
+		permission: null,
+		example: "const last = await store.get<string>(\"last-track\");"
+	},
+	{
+		name: "store.set",
+		signature: "store.set(key: string, value: unknown): Promise<void>",
+		summary: { en: "Saves a value under a key. The value is kept as JSON, up to 64 KB.", ru: "Сохраняет значение под ключом. Значение хранится как JSON, до 64 КБ." },
+		parameters: [{ name: "key", text: { en: "The name.", ru: "Имя." } }, { name: "value", text: { en: "Anything that can be turned into JSON.", ru: "Всё, что превращается в JSON." } }],
+		permission: null,
+		example: "await store.set(\"last-track\", track.id);"
+	},
+	{
+		name: "store.remove",
+		signature: "store.remove(key: string): Promise<void>",
+		summary: { en: "Removes a key.", ru: "Удаляет ключ." },
+		parameters: [{ name: "key", text: { en: "The name.", ru: "Имя." } }],
+		permission: null,
+		example: "await store.remove(\"last-track\");"
+	},
+	{
+		name: "project",
+		signature: "project: { id: string; version: string; address: string }",
+		summary: { en: "What the project is: its id, the deployed version and the address it answers on, like https://files.example.com or https://server/apps/files.", ru: "Сведения о проекте: id, выложенная версия и адрес, по которому он отвечает, например https://files.example.com или https://server/apps/files." },
+		parameters: [],
+		permission: null,
+		example: "const link = `${project.address}/share/${token}`;"
+	},
+	api("get", "path: string", { en: "Sends a GET request to the project's own server. The address and the owner's sign-in are added by themselves; what the handler returned comes back as data.", ru: "Отправляет запрос GET на сервер своего проекта. Адрес и вход владельца подставляются сами; что вернул обработчик, приходит как данные." }, "const videos = await api.get(\"/videos\");"),
+	api("post", "path: string, body?: unknown", { en: "Sends a POST request to the project's own server with a JSON body.", ru: "Отправляет запрос POST на сервер своего проекта с телом в JSON." }, "await api.post(\"/playlists\", { name: \"Evening\" });"),
+	api("put", "path: string, body?: unknown", { en: "Sends a PUT request to the project's own server with a JSON body.", ru: "Отправляет запрос PUT на сервер своего проекта с телом в JSON." }, "await api.put(\"/playlists/1\", { name: \"Night\" });"),
+	api("delete", "path: string", { en: "Sends a DELETE request to the project's own server.", ru: "Отправляет запрос DELETE на сервер своего проекта." }, "await api.delete(\"/playlists/1\");"),
+	{
+		module: "@shelly/sdk/ui",
+		name: "api.upload",
+		signature: "api.upload(path: string, file: File, options?: { onProgress?: (part: number) => void }): Promise<unknown>",
+		summary: { en: "Sends a file to a POST handler of the project, in parts, with progress. The handler gets it in request.body.", ru: "Отправляет файл в обработчик POST проекта частями и с прогрессом. Обработчик получает его в request.body." },
+		parameters: [{ name: "path", text: { en: "The handler path, like /upload.", ru: "Путь обработчика, например /upload." } }, { name: "file", text: { en: "A file from <input type=\"file\"> or drag and drop.", ru: "Файл из <input type=\"file\"> или перетаскивания." } }, { name: "onProgress", text: { en: "Gets a number from 0 to 1.", ru: "Получает число от 0 до 1." } }],
+		permission: null,
+		example: "await api.upload(`/upload?name=${file.name}`, file, {\n\tonProgress: part => (bar.value = part)\n});"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "live.on",
+		signature: "live.on(channel: string, handler: (data: unknown) => void): () => void",
+		summary: { en: "Gets what the server sends with live.send. Comes back by itself after the connection drops. Gives back a function that stops listening.", ru: "Получает то, что сервер отправляет через live.send. После обрыва связи подключается сам. Возвращает функцию, которая прекращает приём." },
+		parameters: [{ name: "channel", text: { en: "The same name as in live.send.", ru: "То же имя, что в live.send." } }, { name: "handler", text: { en: "Gets the data.", ru: "Получает данные." } }],
+		permission: null,
+		example: "const stop = live.on(\"tracks\", tracks => render(tracks));"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.theme",
+		signature: "app.theme: \"light\" | \"dark\"",
+		summary: { en: "The theme Shelly shows right now, so the page can look like a part of the app.", ru: "Тема, которая сейчас в Shelly, чтобы страница выглядела частью приложения." },
+		parameters: [],
+		permission: null,
+		example: "document.documentElement.dataset.theme = app.theme;"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.language",
+		signature: "app.language: \"en\" | \"ru\"",
+		summary: { en: "The language of Shelly.", ru: "Язык Shelly." },
+		parameters: [],
+		permission: null,
+		example: "title.textContent = app.language === \"ru\" ? \"Музыка\" : \"Music\";"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.on",
+		signature: "app.on(event: \"theme\" | \"language\", handler: (value: string) => void): () => void",
+		summary: { en: "Calls the handler when the theme or the language changes in Shelly. Gives back a function that stops listening.", ru: "Вызывает обработчик, когда в Shelly меняется тема или язык. Возвращает функцию, которая прекращает слежение." },
+		parameters: [{ name: "event", text: { en: "theme or language.", ru: "theme или language." } }, { name: "handler", text: { en: "Gets the new value.", ru: "Получает новое значение." } }],
+		permission: null,
+		example: "app.on(\"theme\", theme => (document.documentElement.dataset.theme = theme));"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.toast",
+		signature: "app.toast(text: string, options?: { tone?: \"neutral\" | \"success\" | \"warning\" }): void",
+		summary: { en: "Shows a short message in Shelly's own style at the bottom of the window.", ru: "Показывает короткое сообщение в стиле Shelly внизу окна." },
+		parameters: [{ name: "text", text: { en: "The message.", ru: "Сообщение." } }, { name: "tone", text: { en: "neutral by default.", ru: "По умолчанию neutral." } }],
+		permission: null,
+		example: "app.toast(\"Playlist saved\", { tone: \"success\" });"
+	},
+	{
+		module: "@shelly/sdk/react",
+		name: "useApi",
+		signature: "useApi<Data>(path: string | null): { data: Data | null; error: Error | null; isLoading: boolean; reload: () => void }",
+		summary: { en: "Loads data from the project's own server with api.get and keeps it in the component. null as the path loads nothing.", ru: "Загружает данные с сервера своего проекта через api.get и держит их в компоненте. null вместо пути — ничего не загружать." },
+		parameters: [{ name: "path", text: { en: "The handler path, like /videos.", ru: "Путь обработчика, например /videos." } }],
+		permission: null,
+		example: "const { data: videos, isLoading } = useApi<Video[]>(\"/videos\");"
+	},
+	{
+		module: "@shelly/sdk/react",
+		name: "useLive",
+		signature: "useLive<Data>(channel: string, initial: Data): Data",
+		summary: { en: "Gives the latest data the server sent with live.send, starting from initial.", ru: "Отдаёт последние данные, которые сервер прислал через live.send; до первых данных — initial." },
+		parameters: [{ name: "channel", text: { en: "The same name as in live.send.", ru: "То же имя, что в live.send." } }, { name: "initial", text: { en: "What to show before the first message.", ru: "Что показывать до первого сообщения." } }],
+		permission: null,
+		example: "const tracks = useLive<Track[]>(\"tracks\", []);"
+	},
+	{
+		module: "@shelly/sdk/react",
+		name: "useAppTheme",
+		signature: "useAppTheme(): { theme: \"light\" | \"dark\"; language: \"en\" | \"ru\" }",
+		summary: { en: "The theme and the language of Shelly; the component redraws when they change.", ru: "Тема и язык Shelly; компонент перерисовывается, когда они меняются." },
+		parameters: [],
+		permission: null,
+		example: "const { theme } = useAppTheme();\nreturn <main data-theme={theme}>…</main>;"
+	},
+	{
+		module: "@shelly/sdk/vue",
+		name: "useApi",
+		signature: "useApi<Data>(path: MaybeRefOrGetter<string | null>): { data: Ref<Data | null>; error: Ref<Error | null>; isLoading: Ref<boolean>; reload: () => void }",
+		summary: { en: "Loads data from the project's own server with api.get and loads it again when the path changes. null as the path loads nothing.", ru: "Загружает данные с сервера своего проекта через api.get и загружает заново, когда путь меняется. null вместо пути — ничего не загружать." },
+		parameters: [{ name: "path", text: { en: "A string, a ref or a getter.", ru: "Строка, ref или геттер." } }],
+		permission: null,
+		example: "const { data: videos, isLoading } = useApi<Video[]>(\"/videos\");"
+	},
+	{
+		module: "@shelly/sdk/vue",
+		name: "useLive",
+		signature: "useLive<Data>(channel: string, initial: Data): Ref<Data>",
+		summary: { en: "A ref with the latest data the server sent with live.send, starting from initial.", ru: "Ref с последними данными, которые сервер прислал через live.send; до первых данных — initial." },
+		parameters: [{ name: "channel", text: { en: "The same name as in live.send.", ru: "То же имя, что в live.send." } }, { name: "initial", text: { en: "What to show before the first message.", ru: "Что показывать до первого сообщения." } }],
+		permission: null,
+		example: "const tracks = useLive<Track[]>(\"tracks\", []);"
+	},
+	{
+		module: "@shelly/sdk/vue",
+		name: "useAppTheme",
+		signature: "useAppTheme(): { theme: Ref<\"light\" | \"dark\">; language: Ref<\"en\" | \"ru\"> }",
+		summary: { en: "Refs with the theme and the language of Shelly.", ru: "Ref с темой и языком Shelly." },
+		parameters: [],
+		permission: null,
+		example: "const { theme } = useAppTheme();"
+	},
+	log("info", { en: "Writes an ordinary line to the project's logs.", ru: "Пишет обычную строку в логи проекта." }),
+	log("warn", { en: "Writes a warning to the project's logs.", ru: "Пишет предупреждение в логи проекта." }),
+	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
+
+export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => ({ module: "@shelly/sdk", ...doc }));
