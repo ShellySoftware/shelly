@@ -5,11 +5,12 @@ import { NavLink } from "react-router-dom";
 import settingsStyles from "./settings.module.scss";
 import { Theme, useTheme } from "@/hooks/theme.use";
 import { aiApi } from "@/api/ai.api";
+import { ExternalIcon } from "@/assets/icons/custom";
 import { settingsApi } from "@/api/settings.api";
 import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
+	ButtonWidget, CardWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
 	SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -249,6 +250,8 @@ const Sessions: React.FC<{ sessions: Session[]; busy: string | null; onEnd: (ses
 
 Sessions.displayName = "Settings.Sessions";
 
+const GUIDE_STEPS = ["page", "scratch", "tunnel", "account", "resources", "create", "domains"] as const;
+
 const Server: React.FC<{
 	server: SettingsData["server"];
 	tunnel: SettingsData["tunnel"];
@@ -264,6 +267,7 @@ const Server: React.FC<{
 	const [token, setToken] = useState("");
 	const [isConnecting, setIsConnecting] = useState(false);
 	const [tunnelError, setTunnelError] = useState<string | null>(null);
+	const [isGuideOpen, setIsGuideOpen] = useState(false);
 
 	const rename = async () => {
 		setIsRenaming(true);
@@ -416,10 +420,64 @@ const Server: React.FC<{
 								isLoading={isConnecting}
 								isDisabled={!token.trim()}
 							/>
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("settings.tunnel.guide.open")}
+								onClick={() => setIsGuideOpen(true)}
+							/>
 						</div>
 					</form>
 				)}
 			</CardWidget>
+			<PopupWidget
+				isOpen={isGuideOpen}
+				title={t("settings.tunnel.guide.title")}
+				subtitle={t("settings.tunnel.guide.subtitle")}
+				closeLabel={t("settings.close")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							icon={ExternalIcon}
+							text={t("settings.tunnel.guide.cloudflare")}
+							onClick={() => void settingsApi.openHelp("cloudflare-tokens").catch(() => undefined)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("settings.tunnel.guide.done")}
+							onClick={() => setIsGuideOpen(false)}
+						/>
+					</>
+				)}
+				onClose={() => setIsGuideOpen(false)}
+			>
+				<ol className={settingsStyles.guide}>
+					{GUIDE_STEPS.map(step => (
+						<li
+							key={step}
+							className={settingsStyles.guide__step}
+						>
+							<StyledTextWidget
+								size="s14"
+								weight="w600"
+							>
+								{t(`settings.tunnel.guide.steps.${step}.title`)}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={settingsStyles.text}
+							>
+								{t(`settings.tunnel.guide.steps.${step}.text`)}
+							</StyledTextWidget>
+						</li>
+					))}
+				</ol>
+				<NoticeWidget>{t("settings.tunnel.guide.warning")}</NoticeWidget>
+			</PopupWidget>
 		</>
 	);
 }

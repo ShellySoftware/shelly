@@ -23,11 +23,19 @@ pub fn project_page_close(app: AppHandle, url: String) {
 #[tauri::command]
 pub fn site_open(url: String) -> Result<(), ApiError> {
     let is_site = (url.starts_with("http://") || url.starts_with("https://"))
-        && url.contains("/api/site/")
         && url.chars().all(|char| char.is_ascii_alphanumeric() || ":/.-_".contains(char));
     if !is_site {
         return Err(ApiError::new(0, "invalid-input"));
     }
+    open::that_detached(url).map_err(|_| ApiError::new(0, "unknown"))
+}
+
+#[tauri::command]
+pub fn help_open(page: String) -> Result<(), ApiError> {
+    let url = match page.as_str() {
+        "cloudflare-tokens" => "https://dash.cloudflare.com/profile/api-tokens",
+        _ => return Err(ApiError::new(0, "invalid-input")),
+    };
     open::that_detached(url).map_err(|_| ApiError::new(0, "unknown"))
 }
 

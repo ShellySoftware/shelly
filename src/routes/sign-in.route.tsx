@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
 import { ownerApi } from "@/api/owner.api";
-import { useTimedError } from "@/hooks/timed-error.use";
 import { AuthLayout } from "@/layout/auth.layout";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, SecretFieldWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -13,7 +12,7 @@ export const SignInRoute: React.FC<{ server: string; onChangeServer: () => void 
 	const { t } = useTranslation();
 	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
-	const [error, setError] = useTimedError();
+	const [error, setError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const passwordRef = useRef<HTMLInputElement>(null);
 	const isCodeValid = /^(\d{6}|[a-z2-7]{4}-[a-z2-7]{4})$/i.test(code.trim());

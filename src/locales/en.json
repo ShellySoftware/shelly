@@ -1003,9 +1003,47 @@
 			"off": "not connected",
 			"text": "Project domains go out through the tunnel. No ports on the router.",
 			"disconnect": "Disconnect",
-			"hint": "The tunnel is needed to connect domains to projects. In Cloudflare create an API token with the permission Account → Cloudflare Tunnel → Edit and paste it — Shelly creates the tunnel and keeps it running itself. Domains are then connected with a DNS record — Shelly needs no access to your DNS.",
+			"hint": "The tunnel opens project sites from the internet on your domains — no ports on the router. It needs a Cloudflare API token; see how to get one below.",
 			"token": "Cloudflare API token",
-			"connect": "Connect"
+			"connect": "Connect",
+			"guide": {
+				"open": "How to get a token",
+				"title": "How to connect Cloudflare Tunnel",
+				"subtitle": "You need a free Cloudflare account and a domain added to it.",
+				"cloudflare": "Open Cloudflare",
+				"done": "Got it",
+				"warning": "Don't give the token more than needed: DNS access, Read all resources and other ready-made sets are not needed by Shelly.",
+				"steps": {
+					"page": {
+						"title": "Open API tokens",
+						"text": "Use Open Cloudflare below, or dash.cloudflare.com → profile → API Tokens. Press Create Token."
+					},
+					"scratch": {
+						"title": "Choose Start from scratch",
+						"text": "In Policies it is the top item marked Custom. The ready-made sets don't fit."
+					},
+					"tunnel": {
+						"title": "Add Cloudflare Tunnel → Edit",
+						"text": "Start typing tunnel. The level may be called Edit or Write. If there is no such item, Cloudflare One Connector: cloudflared → Write is the same."
+					},
+					"account": {
+						"title": "Add Account Settings → Read",
+						"text": "Read only: Shelly uses it to find the account to create the tunnel in."
+					},
+					"resources": {
+						"title": "Choose your account",
+						"text": "In Account Resources — Include and your account."
+					},
+					"create": {
+						"title": "Create the token and paste it here",
+						"text": "Create Token → copy the token, Cloudflare shows it once. Paste it in the field and press Connect. Shelly creates the tunnel itself."
+					},
+					"domains": {
+						"title": "Connect domains",
+						"text": "Then in a project: the Domains tab → Connect a domain. Shelly shows one CNAME record for the domain's DNS — add it in Cloudflare and press Check."
+					}
+				}
+			}
 		},
 		"ai": {
 			"title": "AI in the editor",

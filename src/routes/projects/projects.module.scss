@@ -216,16 +216,7 @@
 }
 
 .form__actions {
-	display: flex;
-	gap: var(--spacing-medium);
-	justify-content: flex-end;
 	margin-top: var(--spacing-large);
-}
-
-.saved {
-	display: flex;
-	justify-content: flex-end;
-	padding-top: var(--spacing-medium);
 }
 
 .field {

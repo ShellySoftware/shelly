@@ -123,6 +123,43 @@
 
 .form__actions {
 	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-small);
+}
+
+.guide {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-medium);
+	padding: 0;
+	margin: 0 0 var(--spacing-large);
+	list-style: none;
+	counter-reset: step;
+}
+
+.guide__step {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-left: 34px;
+	counter-increment: step;
+
+	&::before {
+		position: absolute;
+		top: 0;
+		left: 0;
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--base-color-text-primary);
+		content: counter(step);
+		background-color: var(--base-color-bg-tertiary);
+		border-radius: 50%;
+	}
 }
 
 .codes {

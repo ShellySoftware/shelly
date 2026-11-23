@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
 import { serverApi } from "@/api/server.api";
-import { useTimedError } from "@/hooks/timed-error.use";
 import { AuthLayout } from "@/layout/auth.layout";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -12,7 +11,7 @@ import { serverHost } from "@/utils/server-host.util";
 export const ServerRoute: React.FC<{ onConnected: (address: string) => void; server?: string | null; onBack?: () => void }> = ({ onConnected, server, onBack }) => {
 	const { t } = useTranslation();
 	const [address, setAddress] = useState("");
-	const [error, setError] = useTimedError();
+	const [error, setError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const addressRef = useRef<HTMLInputElement>(null);
 

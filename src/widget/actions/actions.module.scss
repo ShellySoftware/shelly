@@ -1,0 +1,38 @@
+.actions-widget {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-small) var(--spacing-large);
+	align-items: center;
+
+	&--end {
+		flex-direction: row-reverse;
+	}
+
+	&__buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-medium);
+	}
+
+	&__status {
+		flex-grow: 1;
+		text-align: left;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	&__text {
+		color: var(--base-color-text-secondary);
+	}
+}
+
+.actions-widget--start .actions-widget__status,
+.actions-widget--wrapped.actions-widget--end .actions-widget__status {
+	text-align: right;
+}
+
+.actions-widget--wrapped.actions-widget--start .actions-widget__status {
+	text-align: left;
+}

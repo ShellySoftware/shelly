@@ -1,4 +1,5 @@
 import { request } from "@/api/http.api";
+import { command } from "@/api/tauri.api";
 import { mocked, previewOr } from "@/api/mock.api";
 import { NotificationKey, Settings } from "@/interfaces/settings.interface";
 import { tunnelConnectMock } from "@/mock/settings.mock";
@@ -13,6 +14,9 @@ export const settingsApi = {
 	checkUpdate: (): Promise<string> => mocked(() => "0.1.0", 1200),
 	restartServer: (): Promise<number> => mocked(() => Date.now(), 2000),
 	connectTunnel: (token: string): Promise<{ account: string }> => previewOr(() => request<{ account: string }>("POST", "/settings/tunnel", { token }), () => tunnelConnectMock(token), 1200),
+	openHelp: (page: "cloudflare-tokens"): Promise<void> => command<void>("help_open", { page }, async () => {
+		window.open("https://dash.cloudflare.com/profile/api-tokens", "_blank");
+	}),
 	disconnectTunnel: (): Promise<void> => previewOr(() => request<void>("DELETE", "/settings/tunnel"), () => undefined, 700),
 	setNotification: (key: NotificationKey, isEnabled: boolean): Promise<boolean> => (
 		request<{ isEnabled: boolean }>("POST", "/settings/notifications", { key, isEnabled }).then(result => result.isEnabled)

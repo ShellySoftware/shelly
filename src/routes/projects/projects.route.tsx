@@ -10,7 +10,7 @@ import { projectsApi } from "@/api/projects.api";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { Projects } from "@/routes/projects/projects.parts";
-import { ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, TagWidget } from "@/widget";
+import { ActionsWidget, ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
@@ -398,17 +398,10 @@ export const ProjectsRoute: React.FC = () => {
 												/>
 											))}
 										</div>
-										<RevealWidget isOpen={isSaved}>
-											<div className={projectsStyles.saved}>
-												<TagWidget
-													tone="success"
-													hasDot
-												>
-													{t("projects.settings.saved")}
-												</TagWidget>
-											</div>
-										</RevealWidget>
-										<div className={projectsStyles.form__actions}>
+										<ActionsWidget
+											status={isSaved ? t("projects.settings.saved") : null}
+											className={projectsStyles.form__actions}
+										>
 											<ButtonWidget
 												variant="secondary"
 												borderRadius="12px"
@@ -424,7 +417,7 @@ export const ProjectsRoute: React.FC = () => {
 												isDisabled={!isChanged || isInvalid}
 												onClick={() => void save().catch(() => undefined)}
 											/>
-										</div>
+										</ActionsWidget>
 									</CardWidget>
 								)}
 								{tab !== "interface" && (

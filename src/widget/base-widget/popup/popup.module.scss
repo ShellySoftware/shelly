@@ -37,7 +37,7 @@
 		gap: var(--spacing-large);
 		align-items: flex-start;
 		justify-content: space-between;
-		padding: var(--spacing-extra-large) var(--spacing-extra-large) 0;
+		padding: var(--spacing-extra-large) var(--spacing-extra-large) var(--spacing-large);
 	}
 
 	&__heading {
@@ -52,17 +52,25 @@
 	}
 
 	&__body {
-		padding: var(--spacing-extra-large) var(--spacing-medium) var(--spacing-extra-large) var(--spacing-extra-large);
+		padding: var(--spacing-small) var(--spacing-medium) var(--spacing-small) var(--spacing-extra-large);
+
+		&:last-child {
+			padding-bottom: var(--spacing-extra-large);
+		}
 	}
 
 	&__footer {
 		display: flex;
 		gap: var(--spacing-medium);
 		justify-content: flex-end;
-		padding: 0 var(--spacing-extra-large) var(--spacing-extra-large);
+		padding: var(--spacing-large) var(--spacing-extra-large) var(--spacing-extra-large);
 	}
 
 	&__footer-note {
-		padding: 0 var(--spacing-extra-large) var(--spacing-extra-large);
+		padding: var(--spacing-large) var(--spacing-extra-large) var(--spacing-extra-large);
+	}
+
+	&__footer + &__footer-note {
+		padding-top: 0;
 	}
 }

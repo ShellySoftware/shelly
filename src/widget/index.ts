@@ -1,3 +1,4 @@
+export * from "@/widget/actions/actions.widget";
 export * from "@/widget/animated/fade-slide-y.widget";
 export * from "@/widget/animated/scale-route.widget";
 export * from "@/widget/bar-chart/bar-chart.widget";
