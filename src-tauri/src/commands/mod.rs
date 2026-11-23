@@ -2,6 +2,7 @@ pub mod api;
 pub mod app;
 pub mod dialog;
 pub mod editor;
+pub mod files;
 pub mod handler;
 pub mod owner;
 pub mod pages;

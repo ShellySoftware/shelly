@@ -368,6 +368,7 @@ export const ProjectsRoute: React.FC = () => {
 								{tab === "permissions" && (
 									<Projects.Permissions
 										permissions={project.permissions}
+										source={project.permissionsSource}
 										onChange={(permission, granted) => void setPermission(permission, granted)}
 										onInterface={() => navigate(`/projects/${project.id}/interface`, { replace: true })}
 									/>
@@ -418,6 +419,10 @@ export const ProjectsRoute: React.FC = () => {
 												onClick={() => void save().catch(() => undefined)}
 											/>
 										</ActionsWidget>
+										<Projects.Schema
+											source={project.schemaSource}
+											note={t("projects.schema.note")}
+										/>
 									</CardWidget>
 								)}
 								{tab !== "interface" && (
@@ -434,7 +439,6 @@ export const ProjectsRoute: React.FC = () => {
 											}}
 											onLogo={logo => void setLogo(logo).catch(() => undefined)}
 										/>
-										{tab === "settings" && <Projects.Schema source={project.schemaSource} />}
 									</div>
 								)}
 							</>

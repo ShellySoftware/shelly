@@ -31,4 +31,5 @@ export interface FileShare {
 export interface FileUpload {
 	name: string;
 	sizeBytes: number;
+	path?: string;
 }

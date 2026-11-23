@@ -7,7 +7,7 @@ import { DiskIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
-import { ButtonWidget, CardWidget, DropdownMenuWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, CardWidget, DropdownMenuWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget } from "@/widget";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 
 const EntryIcon: React.FC<{ kind: "folder" | "file"; name: string; size: number }> = ({ kind, name, size }) => {
@@ -277,11 +277,13 @@ const Details: React.FC<{
 	entry: FileEntry | null;
 	folder: { name: string; items: number; sizeBytes: number };
 	isBusy: boolean;
+	isDownloading: boolean;
 	onOpen: (entry: FileEntry) => void;
+	onDownload: (entry: FileEntry) => void;
 	onShare: (entry: FileEntry) => void;
 	onRename: (entry: FileEntry) => void;
 	onRemove: (entry: FileEntry) => void;
-}> = ({ entry, folder, isBusy, onOpen, onShare, onRename, onRemove }) => {
+}> = ({ entry, folder, isBusy, isDownloading, onOpen, onDownload, onShare, onRename, onRemove }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const rows: [string, string][] = entry ? [
@@ -354,17 +356,15 @@ const Details: React.FC<{
 							onClick={() => onOpen(entry)}
 						/>
 					) : (
-						<TooltipWidget
-							text={t("files.actions.download-soon")}
-							className={filesStyles.details__wide}
-						>
+						<div className={filesStyles.details__wide}>
 							<ButtonWidget
 								variant="primary"
 								borderRadius="12px"
 								text={t("files.actions.download")}
-								isDisabled
+								isLoading={isDownloading}
+								onClick={() => onDownload(entry)}
 							/>
-						</TooltipWidget>
+						</div>
 					)}
 					<ButtonWidget
 						variant="secondary"

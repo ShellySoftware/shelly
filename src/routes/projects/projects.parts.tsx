@@ -715,11 +715,37 @@ const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
 
 Logs.displayName = "Projects.Logs";
 
+const Schema: React.FC<{ source: string; note: string }> = ({ source, note }) => {
+	const { t } = useTranslation();
+
+	return (
+		<div className={projectsStyles.code}>
+			<StyledTextWidget
+				size="s12"
+				weight="w600"
+			>
+				{t("projects.schema.title")}
+			</StyledTextWidget>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={projectsStyles.row__text}
+			>
+				{note}
+			</StyledTextWidget>
+			<pre className={projectsStyles.schema}>{source}</pre>
+		</div>
+	);
+}
+
+Schema.displayName = "Projects.Schema";
+
 const Permissions: React.FC<{
 	permissions: ProjectPermission[];
+	source: string;
 	onChange: (permission: ProjectPermission, isGranted: boolean) => void;
 	onInterface: () => void;
-}> = ({ permissions, onChange, onInterface }) => {
+}> = ({ permissions, source, onChange, onInterface }) => {
 	const { t } = useTranslation();
 
 	return (
@@ -748,6 +774,10 @@ const Permissions: React.FC<{
 					/>
 				))}
 			</div>
+			<Schema
+				source={source}
+				note={t("projects.schema.permissions-note")}
+			/>
 			<Note>{t("projects.permissions.note")}</Note>
 		</CardWidget>
 	);
@@ -923,25 +953,6 @@ const Status: React.FC<{
 }
 
 Status.displayName = "Projects.Status";
-
-const Schema: React.FC<{ source: string }> = ({ source }) => {
-	const { t } = useTranslation();
-
-	return (
-		<CardWidget title={t("projects.schema.title")}>
-			<pre className={projectsStyles.schema}>{source}</pre>
-			<StyledTextWidget
-				size="s12"
-				weight="w400"
-				className={projectsStyles.note}
-			>
-				{t("projects.schema.note")}
-			</StyledTextWidget>
-		</CardWidget>
-	);
-}
-
-Schema.displayName = "Projects.Schema";
 
 const TabsSkeleton: React.FC = () => (
 	<div className={projectsStyles.projects__tabs}>

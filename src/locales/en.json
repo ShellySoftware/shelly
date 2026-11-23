@@ -249,7 +249,6 @@
 		"actions": {
 			"open": "Open",
 			"download": "Download",
-			"download-soon": "Will work together with the backend",
 			"share": "Share",
 			"rename": "Rename",
 			"remove": "Move to trash"
@@ -296,7 +295,8 @@
 			"confirm-title": "Empty the trash?",
 			"confirm-text_one": "{{count}} item will be removed for good. It can only be brought back from a restore point.",
 			"confirm-text_other": "{{count}} items will be removed for good. They can only be brought back from a restore point."
-		}
+		},
+		"download-title": "Save the file"
 	},
 	"storage": {
 		"title": "Storage",
@@ -529,7 +529,8 @@
 		},
 		"schema": {
 			"title": "Schema in the project code",
-			"note": "The project only describes the fields — labels, checks, saving and this form come from the Shelly core."
+			"note": "The project only describes the fields — labels, checks, saving and this form come from the Shelly core.",
+			"permissions-note": "The project asks for permissions in code — you decide here which of them it gets. A permission that is not in the code cannot be given."
 		},
 		"api": {
 			"title": "API and WebSockets",

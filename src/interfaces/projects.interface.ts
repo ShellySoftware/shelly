@@ -86,6 +86,7 @@ export interface Project {
 	schema: SettingField[];
 	values: SettingValues;
 	schemaSource: string;
+	permissionsSource: string;
 	files: ProjectFile[];
 	siteLogo: string | null;
 	customLogo: string | null;

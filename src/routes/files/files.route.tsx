@@ -44,6 +44,7 @@ export const FilesRoute: React.FC = () => {
 	const [isConfirmingEmpty, setIsConfirmingEmpty] = useState(false);
 	const nameRef = useRef<HTMLInputElement>(null);
 	const uploadRef = useRef<HTMLInputElement>(null);
+	const [isDownloading, setIsDownloading] = useState(false);
 	const load = useCallback(async () => {
 		setVolumes(await filesApi.volumes());
 	}, []);
@@ -124,6 +125,18 @@ export const FilesRoute: React.FC = () => {
 		}
 	}
 
+	const download = async (entry: FileEntry) => {
+		setIsDownloading(true);
+		setError(null);
+		try {
+			await filesApi.download(volume, entry.path, t("files.download-title"));
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsDownloading(false);
+		}
+	}
+
 	const pickAndUpload = async () => {
 		const picked = await dialogApi.pickFiles(t("files.upload-title")).catch(() => []);
 		await upload(picked);
@@ -134,7 +147,11 @@ export const FilesRoute: React.FC = () => {
 		setIsUploading(true);
 		setError(null);
 		try {
-			await filesApi.upload(volume, path, [...files].map(file => ({ name: file.name, sizeBytes: "sizeBytes" in file ? file.sizeBytes : file.size })));
+			await filesApi.upload(volume, path, [...files].map(file => ({
+				name: file.name,
+				sizeBytes: "sizeBytes" in file ? file.sizeBytes : file.size,
+				path: "path" in file && typeof file.path === "string" ? file.path : undefined
+			})));
 			reload();
 		} catch (caught) {
 			setError(errorMessage(caught));
@@ -350,7 +367,9 @@ export const FilesRoute: React.FC = () => {
 									sizeBytes: (entries ?? []).reduce((sum, entry) => sum + entry.sizeBytes, 0)
 								}}
 								isBusy={isRemoving}
+								isDownloading={isDownloading}
 								onOpen={entry => open({ path: entry.path })}
+								onDownload={entry => void download(entry)}
 								onShare={startShare}
 								onRename={startRename}
 								onRemove={entry => void remove(entry)}
