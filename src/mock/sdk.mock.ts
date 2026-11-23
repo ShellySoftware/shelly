@@ -292,11 +292,11 @@ const DOCS: Doc[] = [
 	method("watch", "path: string, handler: (change: FileChange) => void", "() => void", { en: "Calls the handler when a file appears, changes or goes away in a folder. Gives back a function that stops watching.", ru: "Вызывает обработчик, когда в папке появляется, меняется или пропадает файл. Возвращает функцию, которая прекращает слежение." }, [VOLUME_PATH, { name: "handler", text: { en: "Gets the kind of change (added, changed, removed) and the path.", ru: "Получает вид изменения (added, changed, removed) и путь." } }], "files.watch(\"inbox\", change => {\n\tif (change.kind === \"added\") log.info(`new file ${change.path}`);\n});"),
 	{
 		name: "request",
-		signature: "request: { params: Record<string, string>; query: Record<string, string>; body: unknown; isOwner: boolean }",
-		summary: { en: "What an http handler gets. params come from the path (/share/:token), query from ?a=1, body from the request body. isOwner is false when a public path is opened without signing in to Shelly.", ru: "То, что получает обработчик http. params — из пути (/share/:token), query — из ?a=1, body — тело запроса. isOwner равно false, когда публичный путь открыли без входа в Shelly." },
+		signature: "request: { params: Record<string, string>; query: Record<string, string>; body: unknown; headers: Record<string, string>; cookies: Record<string, string>; ip: string | null; isOwner: boolean }",
+		summary: { en: "What an http handler gets. params come from the path (/share/:token), query from ?a=1, body from the request body. On the public site cookies and the authorization header come from the visitor, and ip is their address. isOwner is false when a public path is opened without signing in to Shelly.", ru: "То, что получает обработчик http. params — из пути (/share/:token), query — из ?a=1, body — тело запроса. На публичном сайте cookies и заголовок authorization приходят от посетителя, а ip — его адрес. isOwner равно false, когда публичный путь открыли без входа в Shelly." },
 		parameters: [],
 		permission: null,
-		example: "http.get(\"/share/:token\", async request => {\n\tif (!request.isOwner && !await isShared(request.params.token)) throw http.error(404);\n\treturn http.file(files, request.query.path);\n});"
+		example: "http.get(\"/me\", async request => {\n\tconst session = await database.get(\"SELECT name FROM sessions WHERE token = ?\", request.cookies.session ?? \"\");\n\tif (!session) throw http.error(401, \"sign in first\");\n\treturn session;\n});"
 	},
 	{
 		name: "http.file",
@@ -313,6 +313,30 @@ const DOCS: Doc[] = [
 		parameters: [{ name: "status", text: { en: "Like 400, 403 or 404.", ru: "Например 400, 403 или 404." } }, { name: "text", text: { en: "An optional explanation.", ru: "Необязательное пояснение." } }],
 		permission: null,
 		example: "if (!request.query.path) throw http.error(400, \"path is required\");"
+	},
+	{
+		name: "http.respond",
+		signature: "http.respond(answer: { status?: number; headers?: Record<string, string>; cookies?: Record<string, string | null | { value: string; maxAge?: number }>; body?: unknown }): Response",
+		summary: { en: "Answers with your own status, headers and cookies. Cookies are set only for this project's public site, are hidden from page scripts and are removed with null.", ru: "Отвечает со своим статусом, заголовками и cookie. Cookie ставятся только для публичного сайта этого проекта, скрыты от скриптов страницы и удаляются через null." },
+		parameters: [{ name: "answer", text: { en: "status (200 by default), headers (content-type, cache-control, content-disposition), cookies by name, and body — text, bytes or anything for JSON.", ru: "status (по умолчанию 200), headers (content-type, cache-control, content-disposition), cookies по имени и body — текст, байты или что угодно для JSON." } }],
+		permission: null,
+		example: "return http.respond({\n\tcookies: { session: { value: token, maxAge: 30 * 24 * 3600 } },\n\tbody: { ok: true }\n});"
+	},
+	{
+		name: "password.hash",
+		signature: "password.hash(text: string): Promise<string>",
+		summary: { en: "Turns a visitor's password into a hash you can keep in the database. The password itself is never stored.", ru: "Превращает пароль посетителя в хеш, который можно хранить в базе. Сам пароль нигде не хранится." },
+		parameters: [{ name: "text", text: { en: "The password, up to 1024 characters.", ru: "Пароль, до 1024 символов." } }],
+		permission: null,
+		example: "await database.run(\"INSERT INTO users (name, hash) VALUES (?, ?)\", name, await password.hash(request.body.password));"
+	},
+	{
+		name: "password.check",
+		signature: "password.check(text: string, hash: string): Promise<boolean>",
+		summary: { en: "Checks a password against a hash from password.hash.", ru: "Сверяет пароль с хешем из password.hash." },
+		parameters: [{ name: "text", text: { en: "The password the visitor typed.", ru: "Пароль, который ввёл посетитель." } }, { name: "hash", text: { en: "The hash kept in the database.", ru: "Хеш, сохранённый в базе." } }],
+		permission: null,
+		example: "if (!user || !await password.check(request.body.password, user.hash)) throw http.error(401);"
 	},
 	{
 		name: "live.send",

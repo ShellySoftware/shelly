@@ -460,6 +460,7 @@ const Interface: React.FC<{
 							variant="primary"
 							size="small"
 							borderRadius="12px"
+							icon={ExternalIcon}
 							text={t("projects.site.to-editor")}
 							onClick={onEditor}
 						/>
@@ -485,6 +486,7 @@ const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onO
 					variant="primary"
 					size="small"
 					borderRadius="12px"
+					icon={ExternalIcon}
 					text={t("projects.code.open")}
 					onClick={onOpen}
 				/>
