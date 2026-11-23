@@ -313,7 +313,8 @@
 			"mirror": "mirror",
 			"none_one": "none ({{count}} disk)",
 			"none_other": "none ({{count}} disks)",
-			"scrub": "Last check"
+			"scrub": "Last check",
+			"never": "not yet"
 		},
 		"rename": {
 			"open": "Rename",
@@ -417,36 +418,61 @@
 		"remotes": {
 			"title": "External storage",
 			"connect": "Connect",
-			"info": "R2 · {{bucket}}",
+			"info": "{{provider}} · {{bucket}}",
 			"objects_one": "{{formatted}} object",
 			"objects_other": "{{formatted}} objects",
 			"used-by": "used by: {{projects}}",
 			"unused": "not used by projects",
 			"disconnect": "Disconnect",
-			"empty": "No external storage yet. Connect a Cloudflare R2 bucket — projects will be able to keep copies and large archives there.",
+			"empty": "No outside storage yet. Connect a bucket on R2, B2, Amazon S3 or any S3-compatible service — projects can keep copies and big archives there.",
 			"note": "External storage is not part of the pool: only the projects you allow can use it.",
 			"form": {
-				"title": "Connect R2",
-				"subtitle": "Create the keys in Cloudflare: R2 → Manage API Tokens. Shelly keeps them encrypted on the server.",
+				"title": "Connect storage",
+				"subtitle": "You need a bucket and an access key for it. Shelly keeps the keys on the server, encrypted.",
 				"name": "Name in Shelly",
-				"account": "Account ID",
 				"bucket": "Bucket",
 				"access-key": "Access Key ID",
 				"secret-key": "Secret Access Key",
 				"hint": "Projects reach the storage by this name: storage.remote(\"{{name}}\").",
-				"submit": "Connect"
+				"submit": "Connect",
+				"provider": "Service",
+				"location": {
+					"r2": "Account ID",
+					"b2": "Region",
+					"s3": "Region",
+					"other": "Server address"
+				},
+				"location-hint": {
+					"r2": "32 characters from Cloudflare: R2 → Overview, on the right. Keys are in R2 → Manage API Tokens.",
+					"b2": "From the bucket address in Backblaze, like us-west-004.",
+					"s3": "The bucket region, like eu-central-1.",
+					"other": "The S3 address with its port, like http://192.168.1.20:9000."
+				}
 			},
 			"remove": {
 				"title": "Disconnect the storage?",
 				"text": "Shelly will forget the keys for “{{name}}”. The files in the {{bucket}} bucket stay where they are.",
 				"used": "Projects use this storage: {{projects}}. After disconnecting they will not be able to read or write files there.",
 				"confirm": "Disconnect"
-			}
+			},
+			"providers": {
+				"r2": "Cloudflare R2",
+				"b2": "Backblaze B2",
+				"s3": "Amazon S3",
+				"other": "Other S3"
+			},
+			"counting": "counting space…"
 		},
 		"rollback": {
 			"title": "Roll the pool back to this point?",
 			"text": "Everything changed in pool {{pool}} after this restore point ({{time}}) is lost, together with newer points. To get a few files back you do not need a rollback.",
 			"confirm": "Roll back the pool"
+		},
+		"plain": {
+			"title": "Server disk",
+			"subtitle": "Space on the server disk and outside storage.",
+			"free": "Free",
+			"note": "The server has no ZFS, so Shelly keeps volumes in plain folders: there are no restore points, mirrors or disk swaps here. Create a ZFS pool and restart Shelly to get them."
 		}
 	},
 	"projects": {
@@ -1109,7 +1135,7 @@
 		"not-shelly": "Something other than Shelly answers at this address. Check the address and the port.",
 		"no-server": "No server is chosen.",
 		"storage": "Couldn't save data on this computer.",
-		"remote-denied": "The storage refused: check the account ID, the bucket and the keys.",
+		"remote-denied": "The storage refused: check the keys and that the key may use this bucket.",
 		"domain-taken": "This domain is already connected to another project.",
 		"build-failed": "The new version did not build — the previous one is running. Check {{file}}.",
 		"ai-key-rejected": "The key was rejected. Check that it is copied in full.",
@@ -1123,7 +1149,11 @@
 		"already-exists": "A project with this id already exists.",
 		"tunnel-unavailable": "Cloudflare did not answer. Check the internet connection and try again.",
 		"tunnel-off": "Connect Cloudflare Tunnel in Settings first.",
-		"jobs-not-allowed": "The project is not allowed to run tasks. Allow it on the Permissions tab."
+		"jobs-not-allowed": "The project is not allowed to run tasks. Allow it on the Permissions tab.",
+		"remote-no-bucket": "There is no such bucket. Check the name and the region.",
+		"remote-wrong-region": "The bucket is in another region.",
+		"remote-unreachable": "The storage did not answer. Check the address and the server's internet.",
+		"remote-exists": "A storage with this name is already connected."
 	},
 	"device": {
 		"browser": "Browser"

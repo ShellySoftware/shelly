@@ -4,15 +4,16 @@ import { useTranslation } from "react-i18next";
 import { DangerIcon } from "@/assets/icons/iconly/bold";
 import { CloudIcon, DiskIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import storageStyles from "./storage.module.scss";
-import { Disk as DiskData, Storage as StorageData, DiskHealth, PoolState, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
+import { Disk as DiskData, Storage as StorageData, DiskHealth, Pool as PoolData, PoolState, RemoteProvider, RemoteStorage, RemoteStorageForm, Snapshot, Space as SpaceData } from "@/interfaces/storage.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
+	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SelectOptionWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
 	SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { formatBytes, formatPercent, formatRelative, pickLocalized } from "@/utils/format.util";
 
 const POOL_TONES: Record<PoolState, "success" | "warning"> = { online: "success", degraded: "warning", faulted: "warning" }
-const HEALTH_TONES: Record<DiskHealth, "success" | "warning"> = { healthy: "success", warning: "warning", failing: "warning" }
+const HEALTH_TONES: Record<DiskHealth, "success" | "warning" | "neutral"> = { healthy: "success", warning: "warning", failing: "warning", unknown: "neutral" }
+const PROVIDERS: RemoteProvider[] = ["r2", "b2", "s3", "other"];
 
 const Banner: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
 	const { t } = useTranslation();
@@ -81,7 +82,7 @@ Fact.displayName = "Storage.Fact";
 
 const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, action }) => {
 	const { t, i18n } = useTranslation();
-	const hours = new Intl.NumberFormat(i18n.language).format(disk.powerOnHours);
+	const hours = disk.powerOnHours === null ? null : new Intl.NumberFormat(i18n.language).format(disk.powerOnHours);
 
 	return (
 		<div className={storageStyles.disk}>
@@ -120,19 +121,19 @@ const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, ac
 						size="s12"
 						weight="w400"
 					>
-						{t("storage.disk.temperature")} <b>{disk.temperatureCelsius} °C</b>
+						{t("storage.disk.temperature")} <b>{disk.temperatureCelsius === null ? "—" : `${disk.temperatureCelsius} °C`}</b>
 					</StyledTextWidget>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
 					>
-						{t("storage.disk.hours")} <b>{t("storage.disk.hours-value", { hours })}</b>
+						{t("storage.disk.hours")} <b>{hours === null ? "—" : t("storage.disk.hours-value", { hours })}</b>
 					</StyledTextWidget>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
 					>
-						{t("storage.disk.reallocated")} <b>{disk.reallocatedSectors}</b>
+						{t("storage.disk.reallocated")} <b>{disk.reallocatedSectors ?? "—"}</b>
 					</StyledTextWidget>
 				</span>
 			</span>
@@ -143,11 +144,11 @@ const Disk: React.FC<{ disk: DiskData; action?: React.ReactNode }> = ({ disk, ac
 
 Disk.displayName = "Storage.Disk";
 
-const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void; onReplace: (disk: DiskData) => void; onRename: () => void }> = ({
-	data, onDetails, onReplace, onRename
+const Pool: React.FC<{ data: StorageData; pool: PoolData; onDetails: (disk: DiskData) => void; onReplace: (disk: DiskData) => void; onRename: () => void }> = ({
+	data, pool, onDetails, onReplace, onRename
 }) => {
 	const { t, i18n } = useTranslation();
-	const { pool, vdevs } = data;
+	const { vdevs } = data;
 	const disks = vdevs.flatMap(vdev => vdev.disks);
 	const isGrouped = vdevs.length > 1 || vdevs[0]?.kind !== "single";
 	const isBusy = disks.some(disk => disk.state === "resilvering" || disk.state === "replacing");
@@ -186,7 +187,7 @@ const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void; o
 				/>
 				<Fact
 					label={t("storage.pool.scrub")}
-					value={formatRelative(pool.lastScrubAt, language)}
+					value={pool.lastScrubAt === null ? t("storage.pool.never") : formatRelative(pool.lastScrubAt, language)}
 				/>
 			</div>
 			<div className={storageStyles.disks}>
@@ -286,6 +287,38 @@ const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void; o
 
 Pool.displayName = "Storage.Pool";
 
+const Space: React.FC<{ space: SpaceData }> = ({ space }) => {
+	const { t, i18n } = useTranslation();
+	const language = i18n.language;
+
+	return (
+		<CardWidget
+			title={t("storage.plain.title")}
+			className={storageStyles.remotes}
+		>
+			<div className={storageStyles.facts}>
+				<Fact
+					label={t("storage.pool.used")}
+					value={t("storage.pool.used-value", { used: formatBytes(space.usedBytes, language), total: formatBytes(space.totalBytes, language) })}
+				/>
+				<Fact
+					label={t("storage.plain.free")}
+					value={formatBytes(Math.max(0, space.totalBytes - space.usedBytes), language)}
+				/>
+			</div>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={storageStyles.note}
+			>
+				{t("storage.plain.note")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Space.displayName = "Storage.Space";
+
 const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate: () => void; onRestore: (snapshot: Snapshot) => void }> = ({
 	snapshots, isCreating, onCreate, onRestore
 }) => {
@@ -373,9 +406,11 @@ const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDis
 							iconTone="dark"
 							title={remote.name}
 							text={[
-								t("storage.remotes.info", { bucket: remote.bucket }),
-								formatBytes(remote.usedBytes, language),
-								t("storage.remotes.objects", { count: remote.objects, formatted: new Intl.NumberFormat(language).format(remote.objects) }),
+								t("storage.remotes.info", { provider: t(`storage.remotes.providers.${remote.provider}`), bucket: remote.bucket }),
+								...(remote.usedBytes === null || remote.objects === null ? [t("storage.remotes.counting")] : [
+									formatBytes(remote.usedBytes, language),
+									t("storage.remotes.objects", { count: remote.objects, formatted: new Intl.NumberFormat(language).format(remote.objects) })
+								]),
 								remote.projects.length > 0
 									? t("storage.remotes.used-by", { projects: remote.projects.map(project => pickLocalized(project, language)).join(", ") })
 									: t("storage.remotes.unused")
@@ -516,7 +551,22 @@ const RemoteForm: React.FC<{
 					{t("storage.remotes.form.hint", { name: form.name.trim().toLowerCase().replace(/\s+/g, "-") || "archive" })}
 				</StyledTextWidget>
 			</div>
-			{field("account", "account")}
+			<SelectOptionWidget
+				label={t("storage.remotes.form.provider")}
+				options={PROVIDERS.map(value => ({ value, label: t(`storage.remotes.providers.${value}`) }))}
+				value={form.provider}
+				onChange={provider => onChange({ ...form, provider: provider as RemoteProvider, location: "" })}
+			/>
+			<div className={storageStyles.form__field}>
+				{field("location", `location.${form.provider}`)}
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={storageStyles.form__hint}
+				>
+					{t(`storage.remotes.form.location-hint.${form.provider}`)}
+				</StyledTextWidget>
+			</div>
 			{field("bucket", "bucket")}
 			{field("accessKeyId", "access-key")}
 			{field("secretAccessKey", "secret-key", true)}
@@ -529,4 +579,4 @@ const RemoteForm: React.FC<{
 
 RemoteForm.displayName = "Storage.RemoteForm";
 
-export const Storage = { Banner, Fact, Disk, Pool, Snapshots, Remotes, Skeleton, RemoteForm }
+export const Storage = { Banner, Fact, Disk, Pool, Space, Snapshots, Remotes, Skeleton, RemoteForm }

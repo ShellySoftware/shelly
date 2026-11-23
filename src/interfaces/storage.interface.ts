@@ -1,9 +1,11 @@
 import { Localized } from "@/interfaces/localized.interface";
 
 export type PoolState = "online" | "degraded" | "faulted";
-export type DiskHealth = "healthy" | "warning" | "failing";
+export type StorageMode = "zfs" | "plain";
+export type DiskHealth = "healthy" | "warning" | "failing" | "unknown";
 export type DiskState = "online" | "resilvering" | "replacing" | "faulted" | "offline";
-export type VdevKind = "single" | "mirror" | "raidz1" | "raidz2";
+export type VdevKind = "single" | "mirror" | "raidz1" | "raidz2" | "raidz3";
+export type RemoteProvider = "r2" | "b2" | "s3" | "other";
 export type SnapshotKind = "hourly" | "daily" | "weekly" | "manual";
 
 export interface SmartAttribute {
@@ -22,9 +24,9 @@ export interface Disk {
 	health: DiskHealth;
 	state: DiskState;
 	resilverPercent: number | null;
-	temperatureCelsius: number;
-	powerOnHours: number;
-	reallocatedSectors: number;
+	temperatureCelsius: number | null;
+	powerOnHours: number | null;
+	reallocatedSectors: number | null;
 	attributes: SmartAttribute[];
 }
 
@@ -41,7 +43,7 @@ export interface Pool {
 	usedBytes: number;
 	totalBytes: number;
 	isMirrored: boolean;
-	lastScrubAt: number;
+	lastScrubAt: number | null;
 }
 
 export interface Snapshot {
@@ -54,25 +56,33 @@ export interface Snapshot {
 export interface RemoteStorage {
 	id: string;
 	name: string;
-	provider: "r2";
+	provider: RemoteProvider;
 	bucket: string;
-	account: string;
-	usedBytes: number;
-	objects: number;
+	location: string;
+	usedBytes: number | null;
+	objects: number | null;
 	projects: Localized[];
 	connectedAt: number;
 }
 
 export interface RemoteStorageForm {
 	name: string;
-	account: string;
+	provider: RemoteProvider;
+	location: string;
 	bucket: string;
 	accessKeyId: string;
 	secretAccessKey: string;
 }
 
+export interface Space {
+	usedBytes: number;
+	totalBytes: number;
+}
+
 export interface Storage {
-	pool: Pool;
+	mode: StorageMode;
+	space: Space;
+	pool: Pool | null;
 	vdevs: Vdev[];
 	freeDisks: Disk[];
 	snapshots: Snapshot[];

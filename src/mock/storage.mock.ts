@@ -68,7 +68,25 @@ export const storageMock = (now = Date.now()): Storage => {
 	const lastHour = now - (now % HOUR);
 	const layout = (window as { __shellyMockPool?: string }).__shellyMockPool ?? "single";
 	const vdevs = LAYOUTS[layout] ?? LAYOUTS.single;
+	const remotes: RemoteStorage[] = [
+		{
+			id: "archive",
+			name: "archive",
+			provider: "r2",
+			bucket: "shelly-archive",
+			location: "9f3c…a1e2",
+			usedBytes: 182 * GIGABYTE,
+			objects: 48210,
+			projects: [{ en: "Home storage", ru: "Домашнее хранение" }],
+			connectedAt: now - 40 * DAY
+		}
+	];
+	if (layout === "plain") {
+		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, vdevs: [], freeDisks: [], snapshots: [], remotes }
+	}
 	return {
+		mode: "zfs",
+		space: { usedBytes: 2.58 * TERABYTE, totalBytes: 4 * TERABYTE },
 		pool: {
 			name: "tank",
 			state: vdevs.some(vdev => vdev.disks.some(item => item.state === "faulted" || item.state === "offline")) ? "degraded" : "online",
@@ -86,19 +104,7 @@ export const storageMock = (now = Date.now()): Storage => {
 			{ name: `tank@daily-${day(now)}`, kind: "daily", keepsDays: 30, createdAt: now - (now % DAY) },
 			{ name: `tank@weekly-${day(now - 5 * DAY)}`, kind: "weekly", keepsDays: 90, createdAt: now - 5 * DAY }
 		],
-		remotes: [
-			{
-				id: "archive",
-				name: "archive",
-				provider: "r2",
-				bucket: "shelly-archive",
-				account: "9f3c…a1e2",
-				usedBytes: 182 * GIGABYTE,
-				objects: 48210,
-				projects: [{ en: "Home storage", ru: "Домашнее хранение" }],
-				connectedAt: now - 40 * DAY
-			}
-		]
+		remotes
 	}
 }
 
@@ -107,11 +113,11 @@ export const remoteStorageMock = (form: RemoteStorageForm, now = Date.now()): Re
 	return {
 		id: form.name.trim().toLowerCase().replace(/\s+/g, "-"),
 		name: form.name.trim(),
-		provider: "r2",
+		provider: form.provider,
 		bucket: form.bucket.trim(),
-		account: `${form.account.trim().slice(0, 4)}…${form.account.trim().slice(-4)}`,
-		usedBytes: 0,
-		objects: 0,
+		location: form.provider === "r2" ? `${form.location.trim().slice(0, 4)}…${form.location.trim().slice(-4)}` : form.location.trim().replace(/^https?:\/\//, ""),
+		usedBytes: null,
+		objects: null,
 		projects: [],
 		connectedAt: now
 	}

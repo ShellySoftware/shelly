@@ -44,7 +44,7 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		diskCount: pool.vdevs.reduce((sum, vdev) => sum + vdev.disks.length, 0),
 		groupCount: pool.vdevs.length,
 		layout: pool.vdevs[0].kind,
-		isDegraded: pool.pool.state !== "online",
+		isDegraded: pool.pool?.state !== "online",
 		byCategory: { photos: 1.1 * TERABYTE, videos: 0.8 * TERABYTE, documents: 0.4 * TERABYTE, other: 0.28 * TERABYTE }
 	},
 	remotes: [{ name: "archive", usedBytes: 182 * GIGABYTE, objects: 48210 }],

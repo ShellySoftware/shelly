@@ -3,6 +3,7 @@ import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import storageStyles from "./storage.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { storageApi } from "@/api/storage.api";
@@ -12,7 +13,7 @@ import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, SkeletonR
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
 
-const EMPTY_REMOTE: RemoteStorageForm = { name: "", account: "", bucket: "", accessKeyId: "", secretAccessKey: "" }
+const EMPTY_REMOTE: RemoteStorageForm = { name: "", provider: "r2", location: "", bucket: "", accessKeyId: "", secretAccessKey: "" }
 
 export const StorageRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
@@ -40,6 +41,7 @@ export const StorageRoute: React.FC = () => {
 		setData(await storageApi.get());
 	}, []);
 	const { status } = useRealtimeNode("storage", load);
+	useRealtimeEvent("storage:updated", () => void load().catch(() => undefined));
 	const isRevealed = useRevealOnce("section", "storage", !!data);
 
 	const createSnapshot = async () => {
@@ -53,13 +55,13 @@ export const StorageRoute: React.FC = () => {
 	}
 
 	const renamePool = async () => {
-		if (!data || !enteredName || nameProblem || enteredName === data.pool.name || isRenaming) return;
+		if (!data?.pool || !enteredName || nameProblem || enteredName === data.pool.name || isRenaming) return;
 		setIsRenaming(true);
 		try {
 			const renamed = await storageApi.renamePool(enteredName);
 			setData(current => current && {
 				...current,
-				pool: { ...current.pool, name: renamed },
+				pool: current.pool && { ...current.pool, name: renamed },
 				snapshots: current.snapshots.map(snapshot => ({ ...snapshot, name: `${renamed}${snapshot.name.slice(snapshot.name.indexOf("@"))}` }))
 			});
 			setPoolName(null);
@@ -131,7 +133,7 @@ export const StorageRoute: React.FC = () => {
 		<main>
 			<div className={storageStyles.storage__hello}>
 				<h1>{t("storage.title")}</h1>
-				<p>{t("storage.subtitle", { pool: data?.pool.name ?? "tank" })}</p>
+				<p>{data?.mode === "plain" ? t("storage.plain.subtitle") : t("storage.subtitle", { pool: data?.pool?.name ?? "tank" })}</p>
 			</div>
 			{status === "error" && !data && (
 				<NoticeWidget
@@ -155,23 +157,28 @@ export const StorageRoute: React.FC = () => {
 			>
 				{data && (
 					<>
-						{!data.pool.isMirrored && <Storage.Banner onAdd={() => setIsAdding(true)} />}
+						{data.pool && !data.pool.isMirrored && <Storage.Banner onAdd={() => setIsAdding(true)} />}
 						<div className={storageStyles.storage__grid}>
-							<Storage.Pool
-								data={data}
+							{data.pool ? (
+								<Storage.Pool
+									data={data}
+									pool={data.pool}
 								onDetails={setDetails}
-								onRename={() => setPoolName(data.pool.name)}
-								onReplace={disk => {
-									setReplaceWith(data.freeDisks.find(item => item.sizeBytes >= disk.sizeBytes)?.id ?? null);
-									setReplacing(disk);
-								}}
-							/>
-							<Storage.Snapshots
-								snapshots={data.snapshots}
-								isCreating={isCreating}
-								onCreate={() => void createSnapshot().catch(() => undefined)}
-								onRestore={setRestoring}
-							/>
+									onRename={() => setPoolName(data.pool?.name ?? "")}
+									onReplace={disk => {
+										setReplaceWith(data.freeDisks.find(item => item.sizeBytes >= disk.sizeBytes)?.id ?? null);
+										setReplacing(disk);
+									}}
+								/>
+							) : <Storage.Space space={data.space} />}
+							{data.mode === "zfs" && (
+								<Storage.Snapshots
+									snapshots={data.snapshots}
+									isCreating={isCreating}
+									onCreate={() => void createSnapshot().catch(() => undefined)}
+									onRestore={setRestoring}
+								/>
+							)}
 							<Storage.Remotes
 								remotes={data.remotes}
 								onConnect={() => {
@@ -292,7 +299,7 @@ export const StorageRoute: React.FC = () => {
 			<PopupWidget
 				isOpen={poolName !== null}
 				title={t("storage.rename.title")}
-				subtitle={data ? t("storage.rename.subtitle", { pool: data.pool.name }) : undefined}
+				subtitle={data?.pool ? t("storage.rename.subtitle", { pool: data.pool.name }) : undefined}
 				closeLabel={t("storage.close")}
 				footer={(
 					<>
@@ -309,13 +316,13 @@ export const StorageRoute: React.FC = () => {
 							form="storage-pool-form"
 							text={t("storage.rename.submit")}
 							isLoading={isRenaming}
-							isDisabled={!enteredName || !!nameProblem || enteredName === data?.pool.name}
+							isDisabled={!enteredName || !!nameProblem || enteredName === data?.pool?.name}
 						/>
 					</>
 				)}
 				onClose={() => setPoolName(null)}
 			>
-				{poolName !== null && data && (
+				{poolName !== null && data?.pool && (
 					<form
 						id="storage-pool-form"
 						className={storageStyles.form}
@@ -465,7 +472,7 @@ export const StorageRoute: React.FC = () => {
 						weight="w400"
 						className={storageStyles.popup__text}
 					>
-						{t("storage.rollback.text", { pool: data.pool.name, time: formatRelative(restoring.createdAt, i18n.language) })}
+						{t("storage.rollback.text", { pool: data.pool?.name ?? "", time: formatRelative(restoring.createdAt, i18n.language) })}
 					</StyledTextWidget>
 				)}
 			</PopupWidget>
