@@ -1,6 +1,6 @@
 import { request } from "@/api/http.api";
 import { previewOr } from "@/api/mock.api";
-import { RemoteStorage, RemoteStorageForm, Snapshot, Storage } from "@/interfaces/storage.interface";
+import { PoolForm, RemoteStorage, RemoteStorageForm, Snapshot, Storage } from "@/interfaces/storage.interface";
 import { remoteStorageMock, snapshotMock, storageMock } from "@/mock/storage.mock";
 
 export const storageApi = {
@@ -8,6 +8,7 @@ export const storageApi = {
 	snapshot: (): Promise<Snapshot> => previewOr(() => request<Snapshot>("POST", "/storage/snapshots"), () => snapshotMock(), 900),
 	rollback: (name: string): Promise<void> => previewOr(() => request<void>("POST", "/storage/snapshots/rollback", { name }), () => undefined, 900),
 	scrub: (): Promise<void> => previewOr(() => request<void>("POST", "/storage/scrub"), () => undefined, 600),
+	createPool: (form: PoolForm): Promise<void> => previewOr(() => request<void>("POST", "/storage/pool", form), () => undefined, 2000),
 	renamePool: (name: string): Promise<string> => previewOr(() => request<{ name: string }>("POST", "/storage/pool/rename", { name }).then(renamed => renamed.name), () => name, 2000),
 	attachDisk: (next: string): Promise<void> => previewOr(() => request<void>("POST", "/storage/disks/attach", { with: next }), () => undefined, 1200),
 	replaceDisk: (disk: string, next: string): Promise<void> => previewOr(() => request<void>("POST", "/storage/disks/replace", { disk, with: next }), () => undefined, 1200),

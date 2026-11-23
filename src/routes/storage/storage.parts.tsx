@@ -4,16 +4,32 @@ import { useTranslation } from "react-i18next";
 import { DangerIcon } from "@/assets/icons/iconly/bold";
 import { CloudIcon, DiskIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import storageStyles from "./storage.module.scss";
-import { Disk as DiskData, Storage as StorageData, DiskHealth, Pool as PoolData, PoolState, RemoteProvider, RemoteStorage, RemoteStorageForm, Snapshot, Space as SpaceData } from "@/interfaces/storage.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SelectOptionWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
-	SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
+	Disk as DiskData, Storage as StorageData, DiskHealth, Pool as PoolData, PoolForm, PoolLayout, PoolState, RemoteProvider, RemoteStorage, RemoteStorageForm, Snapshot, Space as SpaceData
+} from "@/interfaces/storage.interface";
+import {
+	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget,
+	SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { formatBytes, formatPercent, formatRelative, pickLocalized } from "@/utils/format.util";
 
 const POOL_TONES: Record<PoolState, "success" | "warning"> = { online: "success", degraded: "warning", faulted: "warning" }
 const HEALTH_TONES: Record<DiskHealth, "success" | "warning" | "neutral"> = { healthy: "success", warning: "warning", failing: "warning", unknown: "neutral" }
 const PROVIDERS: RemoteProvider[] = ["r2", "b2", "s3", "other"];
+const LAYOUT_RANGE: Record<PoolLayout, [number, number]> = { single: [1, 1], mirror: [2, 4], raidz1: [3, 12], raidz2: [4, 12] }
+
+export const layoutsFor = (count: number): PoolLayout[] => (
+	(Object.keys(LAYOUT_RANGE) as PoolLayout[]).filter(layout => count >= LAYOUT_RANGE[layout][0] && count <= LAYOUT_RANGE[layout][1])
+);
+
+export const defaultLayout = (count: number): PoolLayout => (count <= 1 ? "single" : count === 2 ? "mirror" : count <= 4 ? "raidz1" : "raidz2");
+
+const usableBytes = (layout: PoolLayout, sizes: number[]): number => {
+	const smallest = Math.min(...sizes);
+	if (layout === "single") return sizes.reduce((sum, size) => sum + size, 0);
+	if (layout === "mirror") return smallest;
+	return (sizes.length - (layout === "raidz2" ? 2 : 1)) * smallest;
+}
 
 const Banner: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
 	const { t } = useTranslation();
@@ -304,7 +320,7 @@ const Pool: React.FC<{
 
 Pool.displayName = "Storage.Pool";
 
-const Space: React.FC<{ space: SpaceData }> = ({ space }) => {
+const Space: React.FC<{ space: SpaceData; canCreatePool: boolean; onCreate: () => void }> = ({ space, canCreatePool, onCreate }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 
@@ -312,6 +328,15 @@ const Space: React.FC<{ space: SpaceData }> = ({ space }) => {
 		<CardWidget
 			title={t("storage.plain.title")}
 			className={storageStyles.remotes}
+			action={canCreatePool ? (
+				<ButtonWidget
+					variant="primary"
+					size="small"
+					borderRadius="12px"
+					text={t("storage.create.open")}
+					onClick={onCreate}
+				/>
+			) : undefined}
 		>
 			<div className={storageStyles.facts}>
 				<Fact
@@ -328,13 +353,100 @@ const Space: React.FC<{ space: SpaceData }> = ({ space }) => {
 				weight="w400"
 				className={storageStyles.note}
 			>
-				{t("storage.plain.note")}
+				{t(canCreatePool ? "storage.plain.note-ready" : "storage.plain.note")}
 			</StyledTextWidget>
 		</CardWidget>
 	);
 }
 
 Space.displayName = "Storage.Space";
+
+const PoolCreate: React.FC<{ disks: DiskData[]; form: PoolForm; error: string | null; onChange: (form: PoolForm) => void; onSubmit: () => void }> = ({
+	disks, form, error, onChange, onSubmit
+}) => {
+	const { t, i18n } = useTranslation();
+	const layouts = layoutsFor(form.disks.length);
+	const sizes = disks.filter(disk => form.disks.includes(disk.id)).map(disk => disk.sizeBytes);
+	const toggle = (id: string) => {
+		const chosen = form.disks.includes(id) ? form.disks.filter(item => item !== id) : [...form.disks, id];
+		onChange({ ...form, disks: chosen, layout: layoutsFor(chosen.length).includes(form.layout) ? form.layout : defaultLayout(chosen.length) });
+	}
+
+	return (
+		<form
+			id="storage-create-form"
+			className={storageStyles.form}
+			onSubmit={event => {
+				event.preventDefault();
+				onSubmit();
+			}}
+		>
+			<InputFloatingWidget
+				type="text"
+				name="pool"
+				maxLength={32}
+				placeholder={t("storage.create.name")}
+				value={form.name}
+				onChange={event => onChange({ ...form, name: event.target.value.trim() })}
+			/>
+			<StyledTextWidget
+				size="s14"
+				weight="w500"
+			>
+				{t("storage.create.disks")}
+			</StyledTextWidget>
+			{disks.map(disk => (
+				<button
+					key={disk.id}
+					type="button"
+					aria-pressed={form.disks.includes(disk.id)}
+					className={clsx(
+						storageStyles.choice,
+						{
+							[storageStyles["choice--selected"]]: form.disks.includes(disk.id)
+						}
+					)}
+					onClick={() => toggle(disk.id)}
+				>
+					<StyledTextWidget
+						size="s14"
+						weight="w600"
+					>
+						{disk.model}
+					</StyledTextWidget>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={storageStyles.popup__text}
+					>
+						{t("storage.disk.info", { device: disk.device, serial: disk.serial, size: formatBytes(disk.sizeBytes, i18n.language) })}
+					</StyledTextWidget>
+				</button>
+			))}
+			{layouts.length > 1 && (
+				<SegmentedControlWidget
+					label={t("storage.create.layout")}
+					options={layouts.map(layout => ({ value: layout, label: t(`storage.create.layouts.${layout}`) }))}
+					value={form.layout}
+					onChange={layout => onChange({ ...form, layout })}
+				/>
+			)}
+			{sizes.length > 0 && (
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={storageStyles.form__hint}
+				>
+					{t(`storage.create.about.${form.layout}`, { size: formatBytes(usableBytes(form.layout, sizes), i18n.language), name: form.name || "tank" })}
+				</StyledTextWidget>
+			)}
+			<NoticeWidget tone="warning">{t("storage.create.warning")}</NoticeWidget>
+			{error && <NoticeWidget>{error}</NoticeWidget>}
+		</form>
+	);
+}
+
+PoolCreate.displayName = "Storage.PoolCreate";
 
 const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate: () => void; onRestore: (snapshot: Snapshot) => void }> = ({
 	snapshots, isCreating, onCreate, onRestore
@@ -596,4 +708,4 @@ const RemoteForm: React.FC<{
 
 RemoteForm.displayName = "Storage.RemoteForm";
 
-export const Storage = { Banner, Fact, Disk, Pool, Space, Snapshots, Remotes, Skeleton, RemoteForm }
+export const Storage = { Banner, Fact, Disk, Pool, PoolCreate, Space, Snapshots, Remotes, Skeleton, RemoteForm }

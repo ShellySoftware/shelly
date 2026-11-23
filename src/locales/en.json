@@ -473,7 +473,30 @@
 			"title": "Server disk",
 			"subtitle": "Space on the server disk and outside storage.",
 			"free": "Free",
-			"note": "The server has no ZFS, so Shelly keeps volumes in plain folders: there are no restore points, mirrors or disk swaps here. Create a ZFS pool and restart Shelly to get them."
+			"note": "The server has no ZFS, so Shelly keeps volumes in plain folders: there are no restore points, mirrors or disk swaps here. Create a ZFS pool and restart Shelly to get them.",
+			"note-ready": "The server has ZFS but no pool yet. Create one from free disks to get restore points, a mirror and disk replacement. Volumes in plain folders stay where they are."
+		},
+		"create": {
+			"open": "Create a pool",
+			"title": "Create a ZFS pool",
+			"subtitle": "New volumes live on the chosen disks — with restore points, checks and disk replacement.",
+			"name": "Pool name",
+			"disks": "Disks",
+			"layout": "How to store",
+			"layouts": {
+				"single": "One disk",
+				"mirror": "Mirror",
+				"raidz1": "RAID-Z1",
+				"raidz2": "RAID-Z2"
+			},
+			"about": {
+				"single": "No protection: if the disk breaks, the data is lost. {{size}} usable. The {{name}}/files volume appears right away.",
+				"mirror": "Every disk keeps a full copy — the pool survives all disks but one failing. {{size}} usable. The {{name}}/files volume appears right away.",
+				"raidz1": "The pool survives one disk failing. {{size}} usable. The {{name}}/files volume appears right away.",
+				"raidz2": "The pool survives two disks failing at once. {{size}} usable. The {{name}}/files volume appears right away."
+			},
+			"warning": "Everything on the chosen disks will be erased.",
+			"submit": "Create the pool"
 		}
 	},
 	"projects": {
@@ -1276,7 +1299,8 @@
 		"storage-busy": "The pool is busy with a disk replacement or another action. Try again later.",
 		"storage-failed": "ZFS could not run the command: {{message}}",
 		"pool-in-use": "Projects use volumes of this pool. Remove their volume access first, or they lose their files.",
-		"pool-mirrored": "The pool has no single disk left — it is already mirrored."
+		"pool-mirrored": "The pool has no single disk left — it is already mirrored.",
+		"zfs-missing": "ZFS is not installed on the server."
 	},
 	"device": {
 		"browser": "Browser"

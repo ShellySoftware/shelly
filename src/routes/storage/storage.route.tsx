@@ -7,8 +7,8 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { storageApi } from "@/api/storage.api";
-import { Disk, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
-import { Storage } from "@/routes/storage/storage.parts";
+import { Disk, PoolForm, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
+import { defaultLayout, layoutsFor, Storage } from "@/routes/storage/storage.parts";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
@@ -29,6 +29,8 @@ export const StorageRoute: React.FC = () => {
 	const [isRenaming, setIsRenaming] = useState(false);
 	const [actionError, setActionError] = useState<string | null>(null);
 	const [isScrubbing, setIsScrubbing] = useState(false);
+	const [poolForm, setPoolForm] = useState<PoolForm | null>(null);
+	const [isCreatingPool, setIsCreatingPool] = useState(false);
 	const enteredName = poolName?.trim() ?? "";
 	const nameProblem = !enteredName ? null
 		: !/^[A-Za-z][A-Za-z0-9_.:-]*$/.test(enteredName) ? "invalid"
@@ -50,7 +52,26 @@ export const StorageRoute: React.FC = () => {
 
 	useEffect(() => {
 		setActionError(null);
-	}, [poolName === null, replacing, restoring, isAdding]);
+	}, [poolName === null, replacing, restoring, isAdding, poolForm === null]);
+
+	const openPoolForm = () => {
+		const disks = (data?.freeDisks ?? []).slice(0, 2).map(disk => disk.id);
+		setPoolForm({ name: "tank", layout: defaultLayout(disks.length), disks });
+	}
+
+	const createPool = async () => {
+		if (!poolForm || !poolForm.name || !layoutsFor(poolForm.disks.length).includes(poolForm.layout)) return;
+		setIsCreatingPool(true);
+		try {
+			await storageApi.createPool(poolForm);
+			await load();
+			setPoolForm(null);
+		} catch (caught) {
+			setActionError(errorMessage(caught));
+		} finally {
+			setIsCreatingPool(false);
+		}
+	}
 
 	const singleDisk = data?.vdevs.find(vdev => vdev.kind === "single")?.disks[0] ?? null;
 
@@ -217,7 +238,11 @@ export const StorageRoute: React.FC = () => {
 										setReplacing(disk);
 									}}
 								/>
-							) : <Storage.Space space={data.space} />}
+							) : <Storage.Space
+								space={data.space}
+								canCreatePool={data.canCreatePool}
+								onCreate={openPoolForm}
+							/>}
 							{data.mode === "zfs" && (
 								<Storage.Snapshots
 									snapshots={data.snapshots}
@@ -288,6 +313,42 @@ export const StorageRoute: React.FC = () => {
 							{t("storage.details.hint")}
 						</StyledTextWidget>
 					</div>
+				)}
+			</PopupWidget>
+			<PopupWidget
+				isOpen={!!poolForm}
+				title={t("storage.create.title")}
+				subtitle={t("storage.create.subtitle")}
+				closeLabel={t("storage.close")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("storage.cancel")}
+							onClick={() => setPoolForm(null)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							type="submit"
+							form="storage-create-form"
+							text={t("storage.create.submit")}
+							isLoading={isCreatingPool}
+							isDisabled={!poolForm?.name || !poolForm || !layoutsFor(poolForm.disks.length).includes(poolForm.layout)}
+						/>
+					</>
+				)}
+				onClose={() => setPoolForm(null)}
+			>
+				{poolForm && data && (
+					<Storage.PoolCreate
+						disks={data.freeDisks}
+						form={poolForm}
+						error={actionError}
+						onChange={setPoolForm}
+						onSubmit={() => void createPool().catch(() => undefined)}
+					/>
 				)}
 			</PopupWidget>
 			<PopupWidget

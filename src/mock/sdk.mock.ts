@@ -235,11 +235,23 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "server.on",
-		signature: "server.on(name: string, handler: (event: ServerEvent) => void): void",
-		summary: { en: "Listens to server events, like disk alerts and sign-ins.", ru: "Слушает события сервера, например тревоги по дискам и входы." },
-		parameters: [{ name: "name", text: { en: "The event name, like disk:alert.", ru: "Имя события, например disk:alert." } }, { name: "handler", text: { en: "Called with the event data.", ru: "Вызывается с данными события." } }],
-		permission: null,
-		example: "server.on(\"disk:alert\", alert => notifications.send(alert.text));"
+		signature: "server.on(name: \"disk\", handler: (event: DiskEvent) => unknown): void",
+		summary: {
+			en: "Listens to disk events of a pool the project has a volume on: the pool lost protection or came back, a disk is failing, a replaced disk finished copying.",
+			ru: "Слушает события дисков пула, на котором у проекта есть том: пул остался без защиты или снова защищён, диск отказывает, замена диска закончилась."
+		},
+		parameters: [
+			{ name: "name", text: { en: "Only disk for now.", ru: "Пока только disk." } },
+			{
+				name: "handler",
+				text: {
+					en: "Gets { type: pool | disk | replaced, pool, state, disk: { id, model, serial } | null, at }.",
+					ru: "Получает { type: pool | disk | replaced, pool, state, disk: { id, model, serial } | null, at }."
+				}
+			}
+		],
+		permission: "volume",
+		example: "server.on(\"disk\", async event => {\n\tif (event.type === \"disk\") await notifications.send(`${event.disk.model}: ${event.state}`);\n});"
 	},
 	{
 		name: "notifications.send",

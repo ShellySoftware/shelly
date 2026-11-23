@@ -6,7 +6,7 @@ const KNOWN = new Set([
 	"wrong-setup-key", "setup-expired", "wrong-code", "invalid-credentials", "invalid-address", "not-shelly", "no-server", "storage",
 	"remote-denied", "domain-taken", "build-failed", "ai-key-rejected", "device-unreachable", "file-exists", "not-found", "tunnel-rejected", "tunnel-unavailable", "tunnel-off", "jobs-not-allowed",
 	"project-config", "project-not-running", "project-unavailable", "already-exists",
-	"storage-plain", "storage-busy", "storage-failed", "pool-in-use", "pool-mirrored"
+	"storage-plain", "storage-busy", "storage-failed", "pool-in-use", "pool-mirrored", "zfs-missing"
 ]);
 
 export const errorMessage = (caught: unknown): string => {

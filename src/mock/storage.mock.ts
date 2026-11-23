@@ -81,8 +81,10 @@ export const storageMock = (now = Date.now()): Storage => {
 			connectedAt: now - 40 * DAY
 		}
 	];
-	if (layout === "plain") {
-		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, vdevs: [], freeDisks: [], snapshots: [], remotes }
+	if (layout === "plain" || layout === "fresh") {
+		const isFresh = layout === "fresh";
+		const freeDisks = isFresh ? [SDA(), SDB(), disk("sdc", "WD Red Plus 4 TB", "/dev/sdc", "WX12…9A1", 36, 8401)] : [];
+		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, vdevs: [], freeDisks, snapshots: [], remotes, canCreatePool: isFresh }
 	}
 	return {
 		mode: "zfs",
@@ -105,7 +107,8 @@ export const storageMock = (now = Date.now()): Storage => {
 			{ name: `tank@daily-${day(now)}`, kind: "daily", keepsDays: 30, createdAt: now - (now % DAY) },
 			{ name: `tank@weekly-${day(now - 5 * DAY)}`, kind: "weekly", keepsDays: 90, createdAt: now - 5 * DAY }
 		],
-		remotes
+		remotes,
+		canCreatePool: false
 	}
 }
 

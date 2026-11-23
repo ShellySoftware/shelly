@@ -7,6 +7,7 @@ export type DiskState = "online" | "resilvering" | "replacing" | "faulted" | "of
 export type VdevKind = "single" | "mirror" | "raidz1" | "raidz2" | "raidz3";
 export type RemoteProvider = "r2" | "b2" | "s3" | "other";
 export type SnapshotKind = "hourly" | "daily" | "weekly" | "manual";
+export type PoolLayout = "single" | "mirror" | "raidz1" | "raidz2";
 
 export interface SmartAttribute {
 	id: number;
@@ -88,4 +89,11 @@ export interface Storage {
 	freeDisks: Disk[];
 	snapshots: Snapshot[];
 	remotes: RemoteStorage[];
+	canCreatePool: boolean;
+}
+
+export interface PoolForm {
+	name: string;
+	layout: PoolLayout;
+	disks: string[];
 }
