@@ -45,9 +45,10 @@ type TooltipProps = PropsWithChildren<{
 	className?: string;
 	anchorSelector?: string;
 	textOf?: (anchor: HTMLElement) => string;
+	tone?: "default" | "pill";
 }>
 
-const Tooltip = ({ text, shortcut, className, anchorSelector, textOf, children }: TooltipProps) => {
+const Tooltip = ({ text, shortcut, className, anchorSelector, textOf, tone = "default", children }: TooltipProps) => {
 	const { anchorRef, tooltipRef, anchorRect, anchorElement, position, anchorProps } = useTooltip(text, anchorSelector);
 	const shownText = textOf && anchorElement ? textOf(anchorElement) : text;
 	const reduceMotion = useReducedMotion();
@@ -71,7 +72,12 @@ const Tooltip = ({ text, shortcut, className, anchorSelector, textOf, children }
 						<motion.div
 							ref={tooltipRef}
 							role="tooltip"
-							className={tooltipStyles["tooltip-widget"]}
+							className={clsx(
+								tooltipStyles["tooltip-widget"],
+								{
+									[tooltipStyles["tooltip-widget--pill"]]: tone === "pill"
+								}
+							)}
 							style={position
 								? { left: position.left, top: position.top }
 								: { left: 0, top: 0, visibility: "hidden" }}
@@ -81,7 +87,7 @@ const Tooltip = ({ text, shortcut, className, anchorSelector, textOf, children }
 							transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
 						>
 							<StyledTextWidget
-								size="s14"
+								size={tone === "pill" ? "s12" : "s14"}
 								weight="w500"
 							>
 								{shownText}

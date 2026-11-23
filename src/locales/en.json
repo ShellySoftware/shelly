@@ -144,7 +144,8 @@
 			"snapshot": "Last restore point",
 			"snapshots_one": "+{{count}} point today",
 			"snapshots_other": "+{{count}} points today",
-			"uptime": "Since reboot"
+			"uptime": "Since reboot",
+			"snapshots-off": "not set up yet"
 		},
 		"projects": {
 			"title": "Projects",
@@ -153,22 +154,10 @@
 		},
 		"tasks": {
 			"title": "Tasks",
-			"kinds": {
-				"snapshot": "Restore point",
-				"scrub": "Pool check (scrub)",
-				"previews": "Previews for new photos",
-				"cloud-copy": "Copy to the cloud"
-			},
-			"schedule": {
-				"hourly": "Every hour",
-				"nightly": "At night, in one batch",
-				"daily": "Every day",
-				"monthly": "Once a month"
-			},
-			"keeps_one": "kept {{count}} day",
-			"keeps_other": "kept {{count}} days",
 			"ok": "no errors",
-			"failed": "failed"
+			"failed": "failed",
+			"empty": "No tasks yet — projects add them with jobs.every and jobs.cron.",
+			"not-yet": "not run yet"
 		},
 		"storage": {
 			"title": "Storage",
@@ -189,7 +178,8 @@
 			"disks_one": "{{count}} disk",
 			"disks_other": "{{count}} disks",
 			"unprotected": "no mirror",
-			"degraded": "has problems"
+			"degraded": "has problems",
+			"plain": "server disk, no ZFS yet"
 		},
 		"categories": {
 			"photos": "Photos",
@@ -213,7 +203,8 @@
 			"memory": "Memory",
 			"tip": "{{day}} · {{percent}}",
 			"now-cpu": "The processor is at {{percent}} now.",
-			"now-memory": "{{used}} of {{total}} of memory is in use now ({{percent}})."
+			"now-memory": "{{used}} of {{total}} of memory is in use now ({{percent}}).",
+			"no-data": "{{day}} · no data"
 		},
 		"files": {
 			"title": "Recent files"

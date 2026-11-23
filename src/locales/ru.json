@@ -150,7 +150,8 @@
 			"snapshots_few": "+{{count}} точки за сутки",
 			"snapshots_many": "+{{count}} точек за сутки",
 			"snapshots_other": "+{{count}} точки за сутки",
-			"uptime": "Без перезагрузки"
+			"uptime": "Без перезагрузки",
+			"snapshots-off": "ещё не настроены"
 		},
 		"projects": {
 			"title": "Проекты",
@@ -159,24 +160,10 @@
 		},
 		"tasks": {
 			"title": "Задачи",
-			"kinds": {
-				"snapshot": "Точка восстановления",
-				"scrub": "Проверка пула (scrub)",
-				"previews": "Превью новых фото",
-				"cloud-copy": "Копия в облако"
-			},
-			"schedule": {
-				"hourly": "Каждый час",
-				"nightly": "Ночью, пачкой",
-				"daily": "Каждый день",
-				"monthly": "Раз в месяц"
-			},
-			"keeps_one": "хранится {{count}} день",
-			"keeps_few": "хранится {{count}} дня",
-			"keeps_many": "хранится {{count}} дней",
-			"keeps_other": "хранится {{count}} дня",
 			"ok": "без ошибок",
-			"failed": "с ошибкой"
+			"failed": "с ошибкой",
+			"empty": "Задач пока нет — проекты добавляют их через jobs.every и jobs.cron.",
+			"not-yet": "ещё не запускалась"
 		},
 		"storage": {
 			"title": "Хранилище",
@@ -207,7 +194,8 @@
 			"disks_many": "{{count}} дисков",
 			"disks_other": "{{count}} диска",
 			"unprotected": "без зеркала",
-			"degraded": "есть проблемы"
+			"degraded": "есть проблемы",
+			"plain": "диск сервера, без ZFS"
 		},
 		"categories": {
 			"photos": "Фото",
@@ -231,7 +219,8 @@
 			"memory": "Память",
 			"tip": "{{day}} · {{percent}}",
 			"now-cpu": "Сейчас процессор занят на {{percent}}.",
-			"now-memory": "Сейчас занято {{used}} из {{total}} оперативной памяти ({{percent}})."
+			"now-memory": "Сейчас занято {{used}} из {{total}} оперативной памяти ({{percent}}).",
+			"no-data": "{{day}} · нет данных"
 		},
 		"files": {
 			"title": "Последние файлы"

@@ -1,11 +1,12 @@
 import clsx from "clsx";
 import React from "react";
 import barChartStyles from "./bar-chart.module.scss";
+import { TooltipWidget } from "@/widget/base-widget/tooltip/tooltip.widget";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 
 export const BarChartWidget: React.FC<{
 	label: string;
-	bars: { label: string; value: number; tip: string }[];
+	bars: { label: string; value: number | null; tip: string }[];
 	highlight: number;
 	axis: string[];
 }> = ({ label, bars, highlight, axis }) => {
@@ -35,29 +36,49 @@ export const BarChartWidget: React.FC<{
 					className={barChartStyles["bar-chart-widget__plot"]}
 					style={columns}
 				>
-					{bars.map((bar, index) => (
-						<span
-							key={bar.label}
-							title={bar.tip}
-							className={clsx(
-								barChartStyles["bar-chart-widget__bar"],
-								{
-									[barChartStyles["bar-chart-widget__bar--accent"]]: index === highlight
-								}
-							)}
-							style={{ height: `${Math.max(2, bar.value)}%` }}
-						>
-							{index === highlight && (
-								<StyledTextWidget
-									size="s10"
-									weight="w500"
-									className={barChartStyles["bar-chart-widget__tip"]}
-								>
-									{bar.tip}
-								</StyledTextWidget>
-							)}
-						</span>
-					))}
+					{bars.map((bar, index) => {
+						const isHighlighted = index === highlight;
+						const barElement = (
+							<span
+								className={clsx(
+									barChartStyles["bar-chart-widget__bar"],
+									{
+										[barChartStyles["bar-chart-widget__bar--accent"]]: isHighlighted,
+										[barChartStyles["bar-chart-widget__bar--empty"]]: bar.value === null
+									}
+								)}
+							>
+								{isHighlighted && (
+									<StyledTextWidget
+										size="s12"
+										weight="w500"
+										className={barChartStyles["bar-chart-widget__tip"]}
+									>
+										{bar.tip}
+									</StyledTextWidget>
+								)}
+							</span>
+						);
+						return (
+							<span
+								key={bar.label}
+								role="img"
+								aria-label={bar.tip}
+								className={barChartStyles["bar-chart-widget__column"]}
+								style={{ "--bar-height": `${bar.value === null ? 2 : Math.max(2, bar.value)}%` } as React.CSSProperties}
+							>
+								{isHighlighted || bar.value === null ? <span className={barChartStyles["bar-chart-widget__anchor"]}>{barElement}</span> : (
+									<TooltipWidget
+										text={bar.tip}
+										tone="pill"
+										className={barChartStyles["bar-chart-widget__anchor"]}
+									>
+										{barElement}
+									</TooltipWidget>
+								)}
+							</span>
+						);
+					})}
 				</div>
 			</div>
 			<div

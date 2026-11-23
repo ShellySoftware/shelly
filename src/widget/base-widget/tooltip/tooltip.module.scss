@@ -54,4 +54,20 @@
 	&__anchor {
 		display: inline-flex;
 	}
+
+	&--pill {
+		padding: var(--spacing-extra-small) var(--spacing-small);
+		color: var(--base-color-on-pill);
+		background-color: var(--base-color-pill);
+		border-color: var(--base-color-pill);
+		border-radius: 6px;
+	}
+
+	&--pill &__arrow-fill {
+		fill: var(--base-color-pill);
+	}
+
+	&--pill &__arrow-stroke {
+		stroke: var(--base-color-pill);
+	}
 }

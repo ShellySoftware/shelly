@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { CameraIcon, ChatIcon, FolderIcon, GlobeIcon, ImageIcon, SendIcon, ShieldDoneIcon, UploadIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
-import { CloudIcon, RestoreIcon } from "@/assets/icons/custom";
+import { CameraIcon, ChatIcon, FolderIcon, GlobeIcon, SendIcon, TimeCircleIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
+import { CloudIcon } from "@/assets/icons/custom";
 import overviewStyles from "./overview.module.scss";
-import { FileCategory, Overview as OverviewData, ProjectIcon, TaskKind } from "@/interfaces/overview.interface";
+import { FileCategory, Overview as OverviewData, ProjectIcon } from "@/interfaces/overview.interface";
 import {
 	BarChartWidget, CardWidget, ChipWidget, ListItemWidget, ListWidget, SegmentedControlWidget, SegmentsWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
 	SkeletonWidget, StatWidget, StyledTextWidget, TagWidget
@@ -12,7 +12,6 @@ import {
 import { formatBytes, formatDays, formatPercent, formatRelative, formatWeekday, pickLocalized } from "@/utils/format.util";
 
 const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon, globe: GlobeIcon } satisfies Record<ProjectIcon, unknown>;
-const TASK_ICONS = { snapshot: RestoreIcon, scrub: ShieldDoneIcon, previews: ImageIcon, "cloud-copy": UploadIcon } satisfies Record<TaskKind, unknown>;
 const CATEGORY_COLORS: Record<FileCategory, string> = {
 	photos: "var(--base-color-category-photos)",
 	videos: "var(--base-color-category-videos)",
@@ -21,6 +20,16 @@ const CATEGORY_COLORS: Record<FileCategory, string> = {
 }
 const FILE_LABELS: Record<FileCategory, string> = { photos: "JPG", videos: "MP4", documents: "PDF", other: "ZIP" }
 const CATEGORIES: FileCategory[] = ["photos", "videos", "documents", "other"];
+const WEEK_DAYS = 7;
+
+const lastDays = (count: number): number[] => Array.from({ length: count }, (_, index) => {
+	const day = new Date();
+	day.setHours(12, 0, 0, 0);
+	day.setDate(day.getDate() - (count - 1 - index));
+	return day.getTime();
+});
+
+const sameDay = (left: number, right: number): boolean => new Date(left).toDateString() === new Date(right).toDateString();
 
 const Stats: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t, i18n } = useTranslation();
@@ -46,8 +55,8 @@ const Stats: React.FC<{ data: OverviewData }> = ({ data }) => {
 			/>
 			<StatWidget
 				label={t("overview.stats.snapshot")}
-				value={formatRelative(stats.lastSnapshotAt, language)}
-				foot={t("overview.stats.snapshots", { count: stats.snapshotsToday })}
+				value={stats.lastSnapshotAt === null ? "—" : formatRelative(stats.lastSnapshotAt, language)}
+				foot={stats.snapshotsToday === null ? t("overview.stats.snapshots-off") : t("overview.stats.snapshots", { count: stats.snapshotsToday })}
 				history={statsHistory.snapshots}
 			/>
 			<StatWidget
@@ -105,20 +114,31 @@ const Tasks: React.FC<{ data: OverviewData }> = ({ data }) => {
 			title={t("overview.tasks.title")}
 			action={<ChipWidget to="/tasks">{t("overview.all")}</ChipWidget>}
 		>
-			<ListWidget>
-				{data.tasks.map(task => (
-					<ListItemWidget
-						key={task.id}
-						icon={TASK_ICONS[task.kind]}
-						title={t(`overview.tasks.kinds.${task.kind}`)}
-						text={[
-							t(`overview.tasks.schedule.${task.schedule}`),
-							task.keepsDays ? t("overview.tasks.keeps", { count: task.keepsDays }) : t(`overview.tasks.${task.isOk ? "ok" : "failed"}`)
-						].join(" · ")}
-						side={formatRelative(task.lastRunAt, i18n.language)}
-					/>
-				))}
-			</ListWidget>
+			{data.tasks.length === 0 ? (
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={overviewStyles.overview__note}
+				>
+					{t("overview.tasks.empty")}
+				</StyledTextWidget>
+			) : (
+				<ListWidget>
+					{data.tasks.map(task => (
+						<ListItemWidget
+							key={task.id}
+							icon={TimeCircleIcon}
+							title={task.name}
+							text={[
+								pickLocalized(task.project, i18n.language),
+								pickLocalized(task.schedule, i18n.language),
+								...(task.isOk === null ? [] : [t(`overview.tasks.${task.isOk ? "ok" : "failed"}`)])
+							].join(" · ")}
+							side={task.lastRunAt === null ? t("overview.tasks.not-yet") : formatRelative(task.lastRunAt, i18n.language)}
+						/>
+					))}
+				</ListWidget>
+			)}
 		</CardWidget>
 	);
 }
@@ -134,13 +154,17 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 		<CardWidget
 			title={t("overview.storage.title")}
 			action={(
-				<TagWidget tone={storage.layout === "single" || storage.isDegraded ? "warning" : "success"}>
-					{[
-						storage.layout === "single" ? null : t(`overview.storage.layouts.${storage.layout}`, { count: storage.groupCount }),
-						t("overview.storage.disks", { count: storage.diskCount }),
-						storage.layout === "single" ? t("overview.storage.unprotected") : storage.isDegraded ? t("overview.storage.degraded") : null
-					].filter(Boolean).join(" · ")}
-				</TagWidget>
+				storage.layout === null ? (
+					<TagWidget tone="neutral">{t("overview.storage.plain")}</TagWidget>
+				) : (
+					<TagWidget tone={storage.layout === "single" || storage.isDegraded ? "warning" : "success"}>
+						{[
+							storage.layout === "single" ? null : t(`overview.storage.layouts.${storage.layout}`, { count: storage.groupCount ?? 0 }),
+							t("overview.storage.disks", { count: storage.diskCount ?? 0 }),
+							storage.layout === "single" ? t("overview.storage.unprotected") : storage.isDegraded ? t("overview.storage.degraded") : null
+						].filter(Boolean).join(" · ")}
+					</TagWidget>
+				)
 			)}
 		>
 			<div className={overviewStyles.overview__total}>
@@ -249,11 +273,18 @@ const Load: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const [metric, setMetric] = useState<"cpu" | "memory">("cpu");
-	const week = metric === "cpu" ? data.cpuWeek : data.memory.week;
-	const today = week.length - 1;
-	const bars = week.map(entry => {
-		const day = formatWeekday(entry.day, language);
-		return { label: day, value: entry.percent, tip: t("overview.load.tip", { day, percent: formatPercent(entry.percent / 100, language) }) }
+	const measured = metric === "cpu" ? data.cpuWeek : data.memory.week;
+	const days = lastDays(WEEK_DAYS);
+	const week = days.map(day => measured.find(entry => sameDay(entry.day, day))?.percent ?? null);
+	const today = days.length - 1;
+	const bars = days.map((time, index) => {
+		const day = formatWeekday(time, language);
+		const percent = week[index];
+		return {
+			label: day,
+			value: percent,
+			tip: percent === null ? t("overview.load.no-data", { day }) : t("overview.load.tip", { day, percent: formatPercent(percent / 100, language) })
+		}
 	});
 
 	return (
@@ -281,7 +312,7 @@ const Load: React.FC<{ data: OverviewData }> = ({ data }) => {
 				className={overviewStyles.overview__note}
 			>
 				{metric === "cpu"
-					? t("overview.load.now-cpu", { percent: formatPercent(week[today].percent / 100, language) })
+					? t("overview.load.now-cpu", { percent: formatPercent((week[today] ?? 0) / 100, language) })
 					: t("overview.load.now-memory", {
 						used: formatBytes(data.memory.usedBytes, language),
 						total: formatBytes(data.memory.totalBytes, language),

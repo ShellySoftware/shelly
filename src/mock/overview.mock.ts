@@ -33,10 +33,9 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		{ id: "music", icon: "music", logo: null, name: { en: "Music", ru: "Музыка" }, description: { en: "Stopped by hand", ru: "Остановлен вручную" }, isRunning: false }
 	],
 	tasks: [
-		{ id: "snapshot", kind: "snapshot", schedule: "hourly", keepsDays: 2, isOk: true, lastRunAt: now - 12 * MINUTE },
-		{ id: "scrub", kind: "scrub", schedule: "monthly", keepsDays: null, isOk: true, lastRunAt: now - 3 * DAY },
-		{ id: "previews", kind: "previews", schedule: "nightly", keepsDays: null, isOk: true, lastRunAt: now - 18 * HOUR },
-		{ id: "cloud-copy", kind: "cloud-copy", schedule: "daily", keepsDays: null, isOk: true, lastRunAt: now - DAY }
+		{ id: "files:clean-trash", name: "clean-trash", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "every day", ru: "каждый день" }, isOk: true, lastRunAt: now - 9 * HOUR },
+		{ id: "photos:pick-up", name: "pick-up", project: { en: "Phone photos", ru: "Фото с телефона" }, schedule: { en: "every hour", ru: "каждый час" }, isOk: true, lastRunAt: now - 12 * MINUTE },
+		{ id: "files:cloud-copy", name: "cloud-copy", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "on schedule 0 2 * * *", ru: "по расписанию 0 2 * * *" }, isOk: false, lastRunAt: now - 10 * HOUR }
 	],
 	storage: {
 		pool: "tank",

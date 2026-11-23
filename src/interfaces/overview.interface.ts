@@ -2,8 +2,6 @@ import { Localized } from "@/interfaces/localized.interface";
 import { VdevKind } from "@/interfaces/storage.interface";
 
 export type ProjectIcon = "folder" | "camera" | "bot" | "music" | "globe";
-export type TaskKind = "snapshot" | "scrub" | "previews" | "cloud-copy";
-export type TaskSchedule = "hourly" | "nightly" | "daily" | "monthly";
 export type FileCategory = "photos" | "videos" | "documents" | "other";
 
 export interface OverviewStats {
@@ -12,8 +10,8 @@ export interface OverviewStats {
 	pool: string;
 	projectsRunning: number;
 	projectsTotal: number;
-	lastSnapshotAt: number;
-	snapshotsToday: number;
+	lastSnapshotAt: number | null;
+	snapshotsToday: number | null;
 	bootedAt: number;
 	system: string;
 }
@@ -29,20 +27,20 @@ export interface OverviewProject {
 
 export interface OverviewTask {
 	id: string;
-	kind: TaskKind;
-	schedule: TaskSchedule;
-	keepsDays: number | null;
-	isOk: boolean;
-	lastRunAt: number;
+	name: string;
+	project: Localized;
+	schedule: Localized;
+	isOk: boolean | null;
+	lastRunAt: number | null;
 }
 
 export interface OverviewStorage {
 	pool: string;
 	usedBytes: number;
 	totalBytes: number;
-	diskCount: number;
-	groupCount: number;
-	layout: VdevKind;
+	diskCount: number | null;
+	groupCount: number | null;
+	layout: VdevKind | null;
 	isDegraded: boolean;
 	byCategory: Record<FileCategory, number>;
 }
