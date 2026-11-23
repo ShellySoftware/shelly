@@ -1,8 +1,9 @@
+import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { BoxIcon, DiceIcon, ReactIcon, VueIcon } from "@/assets/icons/custom";
-import { SendIcon } from "@/assets/icons/iconly/bold";
+import { ArrowLeft2Icon, ArrowRight2Icon, LoginIcon, SendIcon } from "@/assets/icons/iconly/bold";
 import projectsStyles from "./projects.module.scss";
 import { editorApi } from "@/api/editor.api";
 import { projectsApi } from "@/api/projects.api";
@@ -17,6 +18,7 @@ const ID_LENGTH = 32;
 
 const TEMPLATES: { value: ProjectTemplate; icon: IconComponent }[] = [
 	{ value: "blank", icon: BoxIcon },
+	{ value: "accounts", icon: LoginIcon },
 	{ value: "telegram", icon: SendIcon },
 	{ value: "react", icon: ReactIcon },
 	{ value: "vue", icon: VueIcon }
@@ -42,6 +44,31 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [error, setError] = useState<string | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 	const nameRef = useRef<HTMLInputElement>(null);
+	const stripRef = useRef<HTMLDivElement>(null);
+	const [edges, setEdges] = useState({ isAtStart: true, isAtEnd: false });
+
+	const measureEdges = () => {
+		const strip = stripRef.current;
+		if (!strip) return;
+		setEdges({ isAtStart: strip.scrollLeft <= 1, isAtEnd: strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1 });
+	}
+
+	const scrollStrip = (direction: 1 | -1) => {
+		const strip = stripRef.current;
+		const card = strip?.firstElementChild as HTMLElement | null;
+		if (!strip || !card) return;
+		const step = card.offsetWidth + parseFloat(getComputedStyle(strip).columnGap || "0");
+		strip.scrollBy({ left: direction * step, behavior: "smooth" });
+	}
+
+	useEffect(() => {
+		const strip = stripRef.current;
+		if (!isOpen || !strip) return;
+		measureEdges();
+		const observer = new ResizeObserver(measureEdges);
+		observer.observe(strip);
+		return () => observer.disconnect();
+	}, [isOpen]);
 	const shownId = id ?? slugOf(name);
 	const idProblem = shownId && !ID_PATTERN.test(shownId) ? t("projects.create.id-invalid") : undefined;
 	const isReady = !!name.trim() && ID_PATTERN.test(shownId);
@@ -107,49 +134,92 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 					void create();
 				}}
 			>
-				<div
-					role="radiogroup"
-					aria-label={t("projects.create.template")}
-					className={projectsStyles.templates}
-				>
-					{TEMPLATES.map(({ value, icon: Icon }, index) => (
-						<button
-							key={value}
-							type="button"
-							role="radio"
-							aria-checked={template === value}
-							tabIndex={template === value ? 0 : -1}
-							className={projectsStyles.template}
-							onClick={() => setTemplate(value)}
-							onKeyDown={event => {
-								if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-								event.preventDefault();
-								const next = TEMPLATES[(index + (event.key === "ArrowRight" ? 1 : TEMPLATES.length - 1)) % TEMPLATES.length];
-								setTemplate(next.value);
-								(event.currentTarget.parentElement?.children[TEMPLATES.indexOf(next)] as HTMLElement | undefined)?.focus();
-							}}
-						>
-							<span
-								aria-hidden
-								className={projectsStyles.template__icon}
+				<div className={projectsStyles.carousel}>
+					<ButtonIconWidget
+						variant="tertiary"
+						icon={ArrowLeft2Icon}
+						label={t("projects.create.previous")}
+						size={16}
+						tabIndex={-1}
+						isDisabled={edges.isAtStart}
+						className={clsx(
+							projectsStyles.carousel__button,
+							projectsStyles[`carousel__button--previous`],
+							{
+								[projectsStyles["carousel__button--hidden"]]: edges.isAtStart
+							}
+						)}
+						onClick={() => scrollStrip(-1)}
+					/>
+					<div
+						ref={stripRef}
+						role="radiogroup"
+						aria-label={t("projects.create.template")}
+						className={projectsStyles.templates}
+						onScroll={measureEdges}
+						onWheel={event => {
+							const list = event.currentTarget;
+							if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || list.scrollWidth <= list.clientWidth) return;
+							list.scrollLeft += event.deltaY;
+						}}
+					>
+						{TEMPLATES.map(({ value, icon: Icon }, index) => (
+							<button
+								key={value}
+								type="button"
+								role="radio"
+								aria-checked={template === value}
+								tabIndex={template === value ? 0 : -1}
+								className={projectsStyles.template}
+								onClick={() => setTemplate(value)}
+								onKeyDown={event => {
+									if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+									event.preventDefault();
+									const next = TEMPLATES[(index + (event.key === "ArrowRight" ? 1 : TEMPLATES.length - 1)) % TEMPLATES.length];
+									setTemplate(next.value);
+									const card = event.currentTarget.parentElement?.children[TEMPLATES.indexOf(next)] as HTMLElement | undefined;
+									card?.focus({ preventScroll: true });
+									card?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+								}}
 							>
-								<Icon size={18} />
-							</span>
-							<StyledTextWidget
-								size="s14"
-								weight="w600"
-							>
-								{t(`projects.create.templates.${value}.title`)}
-							</StyledTextWidget>
-							<StyledTextWidget
-								size="s12"
-								weight="w400"
-								className={projectsStyles.template__text}
-							>
-								{t(`projects.create.templates.${value}.text`)}
-							</StyledTextWidget>
-						</button>
-					))}
+								<span
+									aria-hidden
+									className={projectsStyles.template__icon}
+								>
+									<Icon size={18} />
+								</span>
+								<StyledTextWidget
+									size="s14"
+									weight="w600"
+								>
+									{t(`projects.create.templates.${value}.title`)}
+								</StyledTextWidget>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={projectsStyles.template__text}
+								>
+									{t(`projects.create.templates.${value}.text`)}
+								</StyledTextWidget>
+							</button>
+						))}
+					</div>
+					<ButtonIconWidget
+						variant="tertiary"
+						icon={ArrowRight2Icon}
+						label={t("projects.create.next")}
+						size={16}
+						tabIndex={-1}
+						isDisabled={edges.isAtEnd}
+						className={clsx(
+							projectsStyles.carousel__button,
+							projectsStyles[`carousel__button--next`],
+							{
+								[projectsStyles["carousel__button--hidden"]]: edges.isAtEnd
+							}
+						)}
+						onClick={() => scrollStrip(1)}
+					/>
 				</div>
 				<InputFloatingWidget
 					ref={nameRef}

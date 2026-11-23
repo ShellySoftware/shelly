@@ -634,6 +634,10 @@
 					"title": "Blank",
 					"text": "The needed files and one route to build on"
 				},
+				"accounts": {
+					"title": "Site with sign-in",
+					"text": "Visitors sign up, sign in and keep their own notes"
+				},
 				"telegram": {
 					"title": "Telegram bot",
 					"text": "Answers messages; you only add the token"
@@ -646,7 +650,9 @@
 					"title": "Vue",
 					"text": "A page on Vue with composables from @shelly/sdk/vue"
 				}
-			}
+			},
+			"previous": "Previous templates",
+			"next": "Next templates"
 		},
 		"delete": {
 			"button": "Delete the project",
