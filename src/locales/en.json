@@ -1120,7 +1120,8 @@
 		"project-unavailable": "The project is not answering. Look at its logs.",
 		"already-exists": "A project with this id already exists.",
 		"tunnel-unavailable": "Cloudflare did not answer. Check the internet connection and try again.",
-		"tunnel-off": "Connect Cloudflare Tunnel in Settings first."
+		"tunnel-off": "Connect Cloudflare Tunnel in Settings first.",
+		"jobs-not-allowed": "The project is not allowed to run tasks. Allow it on the Permissions tab."
 	},
 	"device": {
 		"browser": "Browser"

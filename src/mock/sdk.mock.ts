@@ -179,15 +179,15 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "jobs.every",
-		signature: "jobs.every(name: string, interval: string, handler: () => Promise<void>): void",
+		signature: "jobs.every(name: string, interval: string, handler: () => Promise<unknown>): void",
 		summary: { en: "Runs the code at a fixed interval, even when the app is closed.", ru: "Запускает код с заданным интервалом, даже когда приложение закрыто." },
-		parameters: [JOB_NAME, { name: "interval", text: { en: "Like 15m, 1h or 1d.", ru: "Например 15m, 1h или 1d." } }, { name: "handler", text: { en: "The job. A failed run lands in the logs and is retried next time.", ru: "Сама задача. Упавший запуск попадает в логи и повторяется в следующий раз." } }],
+		parameters: [JOB_NAME, { name: "interval", text: { en: "Like 15m, 1h or 1d.", ru: "Например 15m, 1h или 1d." } }, { name: "handler", text: { en: "The job. What it returns is shown as the run's result; a failed run lands in the logs, sends a notification and is retried next time.", ru: "Сама задача. То, что она вернёт, показывается как результат запуска; упавший запуск попадает в логи, присылает уведомление и повторяется в следующий раз." } }],
 		permission: "jobs",
 		example: "jobs.every(\"clean-trash\", \"1d\", async () => {\n\tawait files.trash.clean({ olderThanDays: settings.trashDays });\n});"
 	},
 	{
 		name: "jobs.cron",
-		signature: "jobs.cron(name: string, expression: string, handler: () => Promise<void>): void",
+		signature: "jobs.cron(name: string, expression: string, handler: () => Promise<unknown>): void",
 		summary: { en: "Runs the code on a cron schedule.", ru: "Запускает код по расписанию в формате cron." },
 		parameters: [JOB_NAME, { name: "expression", text: { en: "Five fields, like 0 3 * * * for every night at 03:00.", ru: "Пять полей, например 0 3 * * * — каждую ночь в 03:00." } }, { name: "handler", text: { en: "The job.", ru: "Сама задача." } }],
 		permission: "jobs",
@@ -244,7 +244,7 @@ const DOCS: Doc[] = [
 	{
 		name: "notifications.send",
 		signature: "notifications.send(text: string): Promise<void>",
-		summary: { en: "Sends a notification to the Shelly app.", ru: "Присылает уведомление в приложение Shelly." },
+		summary: { en: "Sends a notification to the Shelly app — up to 20 an hour from one project, text up to 255 characters.", ru: "Присылает уведомление в приложение Shelly — до 20 в час от одного проекта, текст до 255 символов." },
 		parameters: [{ name: "text", text: { en: "The notification text.", ru: "Текст уведомления." } }],
 		permission: "notify",
 		example: "await notifications.send(\"6 new photos\");"

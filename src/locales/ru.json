@@ -1170,7 +1170,8 @@
 		"project-unavailable": "Проект не отвечает. Посмотрите его логи.",
 		"already-exists": "Проект с таким id уже есть.",
 		"tunnel-unavailable": "Cloudflare не ответил. Проверьте интернет и попробуйте ещё раз.",
-		"tunnel-off": "Сначала подключите Cloudflare Tunnel в настройках."
+		"tunnel-off": "Сначала подключите Cloudflare Tunnel в настройках.",
+		"jobs-not-allowed": "Проекту не разрешено запускать задачи. Разрешите это во вкладке «Разрешения»."
 	},
 	"device": {
 		"browser": "Браузер"
