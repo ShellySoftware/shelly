@@ -1,0 +1,309 @@
+import clsx from "clsx";
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { FolderIcon, PaperIcon } from "@/assets/icons/iconly/bold";
+import { ChevronDownIcon, ExternalIcon, PlusIcon } from "@/assets/icons/custom";
+import projectsStyles from "../projects.module.scss";
+import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission } from "@/interfaces/projects.interface";
+import { ButtonWidget, CardWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { formatRelative } from "@/utils/format.util";
+import { PROTECTED_FILES, fileRows } from "@/utils/project-code.util";
+import { Empty, Note, PERMISSIONS_EXAMPLE, Row, Schema } from "@/routes/projects/parts/common.parts";
+
+export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onOpen }) => {
+	const { t } = useTranslation();
+	const [closed, setClosed] = useState<string[]>([]);
+
+	return (
+		<CardWidget
+			title={t("projects.code.title")}
+			action={(
+				<ButtonWidget
+					variant="primary"
+					size="small"
+					borderRadius="12px"
+					icon={ExternalIcon}
+					text={t("projects.code.open")}
+					onClick={onOpen}
+				/>
+			)}
+		>
+			<div className={projectsStyles.tree}>
+				{fileRows(project.files.map(file => file.path), closed).map(row => {
+					const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-extra-large))` }
+					if (row.kind === "folder") {
+						const isClosed = closed.includes(row.path);
+						return (
+							<button
+								key={`${row.path}/`}
+								type="button"
+								aria-expanded={!isClosed}
+								className={clsx(
+									projectsStyles.tree__row,
+									projectsStyles["tree__row--folder"]
+								)}
+								style={indent}
+								onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+							>
+								<ChevronDownIcon
+									size={12}
+									className={clsx(
+										projectsStyles.tree__chevron,
+										{
+											[projectsStyles["tree__chevron--closed"]]: isClosed
+										}
+									)}
+								/>
+								<FolderIcon size={16} />
+								<span className={projectsStyles.tree__name}>{row.name}</span>
+							</button>
+						);
+					}
+					return (
+						<div
+							key={row.path}
+							className={projectsStyles.tree__row}
+							style={indent}
+						>
+							<span className={projectsStyles.tree__chevron} />
+							<PaperIcon size={16} />
+							<span className={projectsStyles.tree__name}>{row.name}</span>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={projectsStyles.tree__text}
+							>
+								{t("projects.code.lines", { count: project.files.find(file => file.path === row.path)?.content.split("\n").length ?? 0 })}
+							</StyledTextWidget>
+							{PROTECTED_FILES.includes(row.path) && <TagWidget tone="neutral">{t("projects.code.required")}</TagWidget>}
+						</div>
+					);
+				})}
+			</div>
+			<Note>{t("projects.code.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Code.displayName = "Projects.Code";
+
+export const Api: React.FC<{ endpoints: ProjectEndpoint[]; canBePublic: boolean; onChange: (endpoint: ProjectEndpoint, isPublic: boolean) => void }> = ({
+	endpoints, canBePublic, onChange
+}) => {
+	const { t, i18n } = useTranslation();
+
+	return (
+		<CardWidget title={t("projects.api.title")}>
+			{endpoints.length > 0 ? (
+				<div className={projectsStyles.rows}>
+					{endpoints.map(endpoint => {
+						const isLocked = !canBePublic && !endpoint.isPublic;
+						const toggle = (
+							<ToggleSwitchWidget
+								label={t("projects.api.make-public", { path: endpoint.path })}
+								isChecked={endpoint.isPublic}
+								isDisabled={isLocked}
+								onChange={isPublic => onChange(endpoint, isPublic)}
+							/>
+						);
+						return (
+							<Row
+								key={endpoint.id}
+								isMonospace
+								title={(
+									<>
+										<span className={projectsStyles.row__method}>{endpoint.method ?? "WS"}</span>
+										{endpoint.path}
+									</>
+								)}
+								text={t("projects.api.requests", { count: endpoint.requestsToday, formatted: new Intl.NumberFormat(i18n.language).format(endpoint.requestsToday) })}
+								side={(
+									<>
+										<TagWidget tone={endpoint.isPublic ? "warning" : "neutral"}>{t(endpoint.isPublic ? "projects.api.public" : "projects.api.private")}</TagWidget>
+										{isLocked ? <TooltipWidget text={t("projects.api.needs-permission")}>{toggle}</TooltipWidget> : toggle}
+									</>
+								)}
+							/>
+						);
+					})}
+				</div>
+			) : <Empty>{t("projects.api.empty")}</Empty>}
+			<Note>{t("projects.api.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Api.displayName = "Projects.Api";
+
+export const Domains: React.FC<{
+	domains: ProjectDomain[];
+	canAdd: boolean;
+	removing: string | null;
+	onAdd: () => void;
+	onRecord: (domain: ProjectDomain) => void;
+	onRemove: (domain: ProjectDomain) => void;
+}> = ({ domains, canAdd, removing, onAdd, onRecord, onRemove }) => {
+	const { t, i18n } = useTranslation();
+	const add = (
+		<ButtonWidget
+			variant="secondary"
+			size="small"
+			borderRadius="12px"
+			icon={PlusIcon}
+			text={t("projects.domains.add")}
+			isDisabled={!canAdd}
+			onClick={onAdd}
+		/>
+	);
+
+	return (
+		<CardWidget
+			title={t("projects.domains.title")}
+			action={canAdd ? add : <TooltipWidget text={t("projects.domains.needs-permission")}>{add}</TooltipWidget>}
+		>
+			{domains.length > 0 ? (
+				<div className={projectsStyles.rows}>
+					{domains.map(domain => (
+						<Row
+							key={domain.name}
+							isMonospace
+							title={domain.name}
+							text={t("projects.domains.added", { time: formatRelative(domain.addedAt, i18n.language) })}
+							side={(
+								<>
+									<TagWidget
+										tone={domain.state === "active" ? "success" : "warning"}
+										hasDot
+									>
+										{t(`projects.domains.states.${domain.state}`)}
+									</TagWidget>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("projects.domains.record.open")}
+										onClick={() => onRecord(domain)}
+									/>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("projects.domains.remove")}
+										isLoading={removing === domain.name}
+										isDisabled={removing !== null && removing !== domain.name}
+										onClick={() => onRemove(domain)}
+									/>
+								</>
+							)}
+						/>
+					))}
+				</div>
+			) : <Empty>{t("projects.domains.empty")}</Empty>}
+			<Note>{t("projects.domains.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Domains.displayName = "Projects.Domains";
+
+export const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
+	const { t, i18n } = useTranslation();
+	const [filter, setFilter] = useState<"all" | "problems">("all");
+	const lines = filter === "all" ? logs : logs.filter(line => line.level !== "info");
+	const time = new Intl.DateTimeFormat(i18n.language, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+	return (
+		<CardWidget
+			title={t("projects.logs.title")}
+			action={(
+				<SegmentedControlWidget
+					label={t("projects.logs.filter")}
+					options={[{ value: "all", label: t("projects.logs.all") }, { value: "problems", label: t("projects.logs.problems") }]}
+					value={filter}
+					onChange={setFilter}
+				/>
+			)}
+		>
+			{lines.length > 0 ? (
+				<div
+					data-selectable
+					className={projectsStyles.logs}
+				>
+					{lines.map(line => (
+						<div
+							key={line.id}
+							className={clsx(
+								projectsStyles.log,
+								projectsStyles[`log--${line.level}`]
+							)}
+						>
+							<span className={projectsStyles.log__time}>{time.format(line.time)}</span>
+							<span className={projectsStyles.log__level}>{t(`projects.logs.levels.${line.level}`)}</span>
+							<span className={projectsStyles.log__text}>{line.text}</span>
+						</div>
+					))}
+				</div>
+			) : <Empty>{t("projects.logs.empty")}</Empty>}
+			<Note>{t("projects.logs.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Logs.displayName = "Projects.Logs";
+
+export const Permissions: React.FC<{
+	permissions: ProjectPermission[];
+	source: string;
+	onChange: (permission: ProjectPermission, isGranted: boolean) => void;
+	onInterface: () => void;
+}> = ({ permissions, source, onChange, onInterface }) => {
+	const { t } = useTranslation();
+
+	return (
+		<CardWidget title={t("projects.permissions.title")}>
+			{permissions.length === 0 && (
+				<>
+					<Empty>{t("projects.permissions.empty")}</Empty>
+					<Schema
+						source={PERMISSIONS_EXAMPLE}
+						title={t("projects.schema.how-title")}
+						note={t("projects.schema.how-permissions")}
+					/>
+				</>
+			)}
+			<div className={projectsStyles.rows}>
+				{permissions.map(permission => (
+					<Row
+						key={permission.key}
+						title={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+						text={t(permission.kind === "public" ? "projects.permissions.public-elsewhere" : `projects.permissions.hints.${permission.kind}`)}
+						side={permission.kind === "public" ? (
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("projects.permissions.to-interface")}
+								onClick={onInterface}
+							/>
+						) : (
+							<ToggleSwitchWidget
+								label={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+								isChecked={permission.isGranted}
+								onChange={isGranted => onChange(permission, isGranted)}
+							/>
+						)}
+					/>
+				))}
+			</div>
+			{permissions.length > 0 && (
+				<Schema
+					source={source}
+					note={t("projects.schema.permissions-note")}
+				/>
+			)}
+			<Note>{t("projects.permissions.note")}</Note>
+		</CardWidget>
+	);
+}
+
+Permissions.displayName = "Projects.Permissions";
