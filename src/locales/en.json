@@ -624,7 +624,18 @@
 			"cancel": "Cancel",
 			"close": "Close",
 			"random": "Make up an id",
-			"random-hint": "Make up a random id"
+			"random-hint": "Make up a random id",
+			"template": "What to start from",
+			"templates": {
+				"blank": {
+					"title": "Blank",
+					"text": "The needed files and one route to build on"
+				},
+				"telegram": {
+					"title": "Telegram bot",
+					"text": "Answers messages; you only add the token"
+				}
+			}
 		},
 		"delete": {
 			"button": "Delete the project",

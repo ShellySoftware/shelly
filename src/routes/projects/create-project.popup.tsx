@@ -1,15 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { DiceIcon } from "@/assets/icons/custom";
+import { BoxIcon, DiceIcon } from "@/assets/icons/custom";
+import { SendIcon } from "@/assets/icons/iconly/bold";
 import projectsStyles from "./projects.module.scss";
 import { projectsApi } from "@/api/projects.api";
+import { IconComponent } from "@/interfaces/base-widgets.interface";
+import { ProjectTemplate } from "@/interfaces/projects.interface";
 import { ButtonIconWidget, ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, StyledTextWidget, TooltipWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { slugOf } from "@/utils/slug.util";
 
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 const ID_LENGTH = 32;
+
+const TEMPLATES: { value: ProjectTemplate; icon: IconComponent }[] = [{ value: "blank", icon: BoxIcon }, { value: "telegram", icon: SendIcon }];
 
 const ADJECTIVES = ["quiet", "bright", "swift", "calm", "brave", "lucky", "sunny", "misty", "silver", "golden", "little", "cozy", "wild", "gentle", "clever", "happy"];
 const NOUNS = ["river", "otter", "falcon", "meadow", "harbor", "comet", "maple", "fox", "lantern", "island", "panda", "orbit", "garden", "pixel", "cloud", "breeze"];
@@ -27,6 +32,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const navigate = useNavigate();
 	const [name, setName] = useState("");
 	const [id, setId] = useState<string | null>(null);
+	const [template, setTemplate] = useState<ProjectTemplate>("blank");
 	const [error, setError] = useState<string | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 	const nameRef = useRef<HTMLInputElement>(null);
@@ -38,6 +44,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		if (!isOpen) return;
 		setName("");
 		setId(null);
+		setTemplate("blank");
 		setError(null);
 		const frame = requestAnimationFrame(() => nameRef.current?.focus());
 		return () => cancelAnimationFrame(frame);
@@ -48,7 +55,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setIsCreating(true);
 		setError(null);
 		try {
-			const created = await projectsApi.create(shownId, name.trim());
+			const created = await projectsApi.create(shownId, name.trim(), template);
 			onClose();
 			navigate(`/editor/${created.id}`);
 		} catch (caught) {
@@ -93,6 +100,50 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 					void create();
 				}}
 			>
+				<div
+					role="radiogroup"
+					aria-label={t("projects.create.template")}
+					className={projectsStyles.templates}
+				>
+					{TEMPLATES.map(({ value, icon: Icon }, index) => (
+						<button
+							key={value}
+							type="button"
+							role="radio"
+							aria-checked={template === value}
+							tabIndex={template === value ? 0 : -1}
+							className={projectsStyles.template}
+							onClick={() => setTemplate(value)}
+							onKeyDown={event => {
+								if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+								event.preventDefault();
+								const next = TEMPLATES[(index + (event.key === "ArrowRight" ? 1 : TEMPLATES.length - 1)) % TEMPLATES.length];
+								setTemplate(next.value);
+								(event.currentTarget.parentElement?.children[TEMPLATES.indexOf(next)] as HTMLElement | undefined)?.focus();
+							}}
+						>
+							<span
+								aria-hidden
+								className={projectsStyles.template__icon}
+							>
+								<Icon size={18} />
+							</span>
+							<StyledTextWidget
+								size="s14"
+								weight="w600"
+							>
+								{t(`projects.create.templates.${value}.title`)}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={projectsStyles.template__text}
+							>
+								{t(`projects.create.templates.${value}.text`)}
+							</StyledTextWidget>
+						</button>
+					))}
+				</div>
 				<InputFloatingWidget
 					ref={nameRef}
 					type="text"

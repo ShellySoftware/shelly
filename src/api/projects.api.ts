@@ -1,7 +1,7 @@
 import { request } from "@/api/http.api";
 import { mocked, previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
-import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, SettingValues } from "@/interfaces/projects.interface";
+import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, ProjectTemplate, SettingValues } from "@/interfaces/projects.interface";
 import { deployMock, domainCheckMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
 
 const at = (id: string): string => `/projects/${encodeURIComponent(id)}`;
@@ -24,8 +24,8 @@ export const projectsApi = {
 	setPermission: (id: string, permission: string, isGranted: boolean): Promise<boolean> => previewOr(
 		() => request<{ isGranted: boolean }>("POST", `${at(id)}/permissions`, { key: permission, isGranted }).then(result => result.isGranted), () => isGranted, 500
 	),
-	create: (id: string, name: string): Promise<Project> => previewOr(
-		() => request<Project>("POST", "/projects", { id, name }), () => ({ ...projectsMock().projects[0], id, name: { en: name, ru: name } }), 700
+	create: (id: string, name: string, template: ProjectTemplate): Promise<Project> => previewOr(
+		() => request<Project>("POST", "/projects", { id, name, template }), () => ({ ...projectsMock().projects[0], id, name: { en: name, ru: name } }), 700
 	),
 	remove: (id: string): Promise<void> => previewOr(() => request<void>("DELETE", at(id)), () => undefined, 700),
 	setLogo: (_id: string, logo: string | null): Promise<string | null> => mocked(() => logo, 600),

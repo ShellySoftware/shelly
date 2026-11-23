@@ -125,6 +125,56 @@
 	gap: var(--spacing-large);
 }
 
+.templates {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--spacing-small);
+}
+
+.template {
+	@include focus-ring;
+
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: flex-start;
+	padding: var(--spacing-medium);
+	color: var(--base-color-text-primary);
+	text-align: left;
+	cursor: pointer;
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: var(--border-radius-12px);
+	box-shadow: inset 0 0 0 2px transparent;
+	transition: background-color var(--ease-out-02s), box-shadow var(--ease-out-02s), transform var(--ease-out-strong-02s);
+
+	&:hover {
+		background-color: var(--base-color-bg-secondary-hover);
+	}
+
+	&:active {
+		transform: scale(0.98);
+	}
+
+	&[aria-checked="true"] {
+		box-shadow: inset 0 0 0 2px var(--base-color-accent);
+	}
+}
+
+.template__icon {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	margin-bottom: var(--spacing-extra-small);
+	color: var(--base-color-on-pill);
+	background-color: var(--base-color-text-primary);
+	border-radius: var(--border-radius-8px);
+}
+
+.template__text {
+	color: var(--base-color-text-secondary);
+}
+
 .create__field {
 	display: flex;
 	flex-direction: column;
