@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,8 @@ import { CategoryIcon, DangerIcon, LoginIcon, LogoutIcon, NotificationIcon, Sear
 import { BoxIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import headerStyles from "./header.module.scss";
 import { useDropdown } from "@/hooks/base-widget/dropdown.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
+import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { notificationsApi } from "@/api/notifications.api";
 import { overviewApi } from "@/api/overview.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
@@ -265,9 +267,12 @@ const Notifications: React.FC = () => {
 	const unread = notifications.filter(notification => !notification.isRead).length;
 	const label = unread > 0 ? t("header.notifications.unread", { count: unread }) : t("header.notifications.open");
 
-	useEffect(() => {
-		void notificationsApi.list().then(setNotifications).catch(() => undefined);
+	const load = useCallback(async () => {
+		setNotifications(await notificationsApi.list());
 	}, []);
+
+	useRealtimeNode("notifications", load);
+	useRealtimeEvent("notifications:updated", () => void load().catch(() => undefined));
 
 	const readAll = () => {
 		setNotifications(current => current.map(notification => ({ ...notification, isRead: true })));

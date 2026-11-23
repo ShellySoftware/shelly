@@ -1,4 +1,4 @@
-export type RealtimeNode = "ready" | "owner" | "overview" | "files" | "storage" | "projects" | "devices" | "tasks" | "journal" | "settings";
+export type RealtimeNode = "ready" | "owner" | "overview" | "files" | "storage" | "projects" | "devices" | "tasks" | "journal" | "settings" | "notifications";
 
 export const REALTIME_PARENT: Record<RealtimeNode, RealtimeNode | null> = {
 	ready: null,
@@ -10,5 +10,6 @@ export const REALTIME_PARENT: Record<RealtimeNode, RealtimeNode | null> = {
 	devices: "owner",
 	tasks: "owner",
 	journal: "owner",
-	settings: "owner"
+	settings: "owner",
+	notifications: "owner"
 }

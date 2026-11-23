@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import journalStyles from "./journal.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
+import { useLatest } from "@/hooks/latest.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { journalApi } from "@/api/journal.api";
@@ -32,6 +34,27 @@ export const JournalRoute: React.FC = () => {
 	const { status } = useRealtimeNode("journal", load);
 	const isReady = status === "ready";
 	const isRevealed = useRevealOnce("section", "journal", !!entries);
+	const latestRef = useLatest({ filter, query, entries });
+	const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+	const refresh = async () => {
+		const { filter: kind, query: text } = latestRef.current;
+		const request = ++requestRef.current;
+		const page = await journalApi.list(kind === "all" ? null : kind, text, null);
+		if (request !== requestRef.current) return;
+		const oldest = page.entries[page.entries.length - 1]?.id ?? 0;
+		const older = (latestRef.current.entries ?? []).filter(entry => entry.id < oldest);
+		setEntries([...page.entries, ...older]);
+		if (older.length === 0) setHasMore(page.hasMore);
+	}
+
+	useRealtimeEvent("journal:updated", () => {
+		if (!isReady) return;
+		clearTimeout(refreshTimer.current);
+		refreshTimer.current = setTimeout(() => void refresh().catch(() => undefined), 300);
+	});
+
+	useEffect(() => () => clearTimeout(refreshTimer.current), []);
 
 	useEffect(() => {
 		if (!isReady) return;

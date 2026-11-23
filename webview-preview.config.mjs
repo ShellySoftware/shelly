@@ -59,6 +59,34 @@ export default {
 				if (method === "POST" && path === "/settings/notifications") return { isEnabled: body.isEnabled };
 				if (method === "POST" && ["/settings/password", "/sessions/end-others"].includes(path)) return null;
 				if (method === "DELETE" && path.startsWith("/sessions/")) return null;
+				if (method === "GET" && path === "/notifications") {
+					const now = Date.now();
+					return [
+						{ id: "2", kind: "sign-in", title: { en: "New sign-in", ru: "Новый вход" }, text: { en: "Shelly · Laptop · 192.168.1.31", ru: "Shelly · Laptop · 192.168.1.31" }, at: now - 2 * 60 * 60 * 1000, isRead: false },
+						{ id: "1", kind: "sign-in", title: { en: "New sign-in", ru: "Новый вход" }, text: { en: "Shelly · Desktop · 192.168.1.24", ru: "Shelly · Desktop · 192.168.1.24" }, at: now - 3 * 24 * 60 * 60 * 1000, isRead: true }
+					];
+				}
+				if (method === "POST" && path === "/notifications/read-all") return null;
+				if (method === "GET" && path.split("?")[0] === "/journal") {
+					const hour = 60 * 60 * 1000;
+					const now = Date.now();
+					const owner = { en: "owner", ru: "владелец" };
+					const core = { en: "core", ru: "ядро" };
+					const entries = [
+						[6, 0.2, "security", owner, "Signed in", "Вход выполнен", "Shelly · Laptop · 192.168.1.31", false],
+						[5, 0.3, "security", owner, "Wrong code on sign-in", "Неверный код при входе", "Shelly · Laptop · 192.168.1.31", true],
+						[4, 5, "action", owner, "The server was renamed", "Сервер переименован", "Shelly → Home server", false],
+						[3, 26, "security", owner, "A session was ended", "Сессия завершена", "Shelly · Phone · 192.168.1.40", false],
+						[2, 96, "security", owner, "Signed in", "Вход выполнен", "Shelly · Desktop · 192.168.1.24", false],
+						[1, 96.1, "system", core, "The server started", "Сервер запущен", "Shelly 0.1.0", false]
+					].map(([id, hoursAgo, kind, source, en, ru, details, isFailed]) => ({ id, at: now - hoursAgo * hour, kind, text: { en, ru }, source, details, isFailed }));
+					const params = new URLSearchParams(path.split("?")[1] ?? "");
+					const kind = params.get("kind");
+					const needle = (params.get("query") ?? "").toLowerCase();
+					const found = entries.filter(entry => (!kind || entry.kind === kind)
+						&& (!needle || `${entry.text.en} ${entry.text.ru} ${entry.details ?? ""}`.toLowerCase().includes(needle)));
+					return { entries: found, hasMore: false };
+				}
 				if (method === "POST" && path === "/owner/setup/start") {
 					return {
 						setupToken: "preview-setup-token-preview-setup-token-xx",
