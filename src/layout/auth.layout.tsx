@@ -7,7 +7,7 @@ import { LogoLayout } from "@/layout/logo.layout";
 import { ThemeToggleLayout } from "@/layout/theme-toggle.layout";
 import { FadeSlideYWidget } from "@/widget";
 
-export const AuthLayout: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({ title, subtitle, children }) => {
+export const AuthLayout: React.FC<{ screen: string; title: string; subtitle: string; children: React.ReactNode }> = ({ screen, title, subtitle, children }) => {
 	const center = useWholePixelCenter<HTMLDivElement>(true);
 
 	return (
@@ -22,7 +22,7 @@ export const AuthLayout: React.FC<{ title: string; subtitle: string; children: R
 			>
 				<AnimatePresence mode="wait">
 					<FadeSlideYWidget
-						key={title}
+						key={screen}
 						className={layoutStyles.auth__motion}
 					>
 						<section className={layoutStyles.auth__card}>

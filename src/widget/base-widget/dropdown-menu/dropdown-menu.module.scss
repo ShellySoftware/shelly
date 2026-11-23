@@ -49,6 +49,10 @@
 		}
 	}
 
+	&__control--plain {
+		max-width: 100%;
+	}
+
 	&__control--plain,
 	&__control--plain:hover,
 	&__control--plain#{&}__control--open {

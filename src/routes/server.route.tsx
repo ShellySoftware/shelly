@@ -1,15 +1,18 @@
+import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
 import { serverApi } from "@/api/server.api";
+import { useTimedError } from "@/hooks/timed-error.use";
 import { AuthLayout } from "@/layout/auth.layout";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { serverHost } from "@/utils/server-host.util";
 
-export const ServerRoute: React.FC<{ onConnected: (address: string) => void; onBack?: () => void }> = ({ onConnected, onBack }) => {
+export const ServerRoute: React.FC<{ onConnected: (address: string) => void; server?: string | null; onBack?: () => void }> = ({ onConnected, server, onBack }) => {
 	const { t } = useTranslation();
 	const [address, setAddress] = useState("");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useTimedError();
 	const [isLoading, setIsLoading] = useState(false);
 	const addressRef = useRef<HTMLInputElement>(null);
 
@@ -33,6 +36,7 @@ export const ServerRoute: React.FC<{ onConnected: (address: string) => void; onB
 
 	return (
 		<AuthLayout
+			screen="server"
 			title={t("server.title")}
 			subtitle={t("server.subtitle")}
 		>
@@ -65,15 +69,7 @@ export const ServerRoute: React.FC<{ onConnected: (address: string) => void; onB
 				<RevealWidget isOpen={!!error}>
 					<NoticeWidget>{error}</NoticeWidget>
 				</RevealWidget>
-				<div className={routesStyles.submit}>
-					{onBack && (
-						<ButtonWidget
-							variant="secondary"
-							borderRadius="12px"
-							text={t("server.back")}
-							onClick={onBack}
-						/>
-					)}
+				<div className={clsx(routesStyles.submit, { [routesStyles["submit--stack"]]: server && onBack })}>
 					<ButtonWidget
 						variant="primary"
 						borderRadius="12px"
@@ -82,6 +78,14 @@ export const ServerRoute: React.FC<{ onConnected: (address: string) => void; onB
 						isLoading={isLoading}
 						isDisabled={!address.trim()}
 					/>
+					{server && onBack && (
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("server.stay", { server: serverHost(server) })}
+							onClick={onBack}
+						/>
+					)}
 				</div>
 			</form>
 		</AuthLayout>

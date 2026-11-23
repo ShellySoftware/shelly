@@ -18,6 +18,11 @@
 		pointer-events: none;
 	}
 
+	&__status {
+		margin-left: var(--spacing-small);
+		pointer-events: auto;
+	}
+
 	&__logo {
 		display: grid;
 		place-items: center;

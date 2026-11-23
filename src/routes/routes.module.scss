@@ -24,6 +24,15 @@
 	& > * {
 		flex: 1;
 	}
+
+	&--stack {
+		flex-direction: column;
+		gap: var(--spacing-small);
+
+		& > * {
+			flex: none;
+		}
+	}
 }
 
 .server {

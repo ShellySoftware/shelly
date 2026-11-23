@@ -1,6 +1,8 @@
+import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import routesStyles from "@/routes/routes.module.scss";
 import { RealtimeProvider } from "@/context/realtime.context";
 import { ApiError, toApiError } from "@/api/http.api";
 import { ownerApi } from "@/api/owner.api";
@@ -90,29 +92,33 @@ export const App: React.FC = () => {
 		return (
 			<ServerRoute
 				onConnected={connected}
-				onBack={server ? () => setIsChoosingServer(false) : undefined}
+				server={server}
+				onBack={() => setIsChoosingServer(false)}
 			/>
 		);
 	}
 	if (gate instanceof ApiError) {
 		return (
 			<AuthLayout
+				screen="connection"
 				title={t("connection.title")}
 				subtitle={t("connection.subtitle")}
 			>
 				<NoticeWidget tone="warning">{errorMessage(gate)}</NoticeWidget>
-				<ButtonWidget
-					variant="primary"
-					borderRadius="12px"
-					text={t("common.retry")}
-					onClick={() => void load()}
-				/>
-				<ButtonWidget
-					variant="secondary"
-					borderRadius="12px"
-					text={t("server.change")}
-					onClick={() => setIsChoosingServer(true)}
-				/>
+				<div className={clsx(routesStyles.submit, routesStyles["submit--stack"])}>
+					<ButtonWidget
+						variant="primary"
+						borderRadius="12px"
+						text={t("common.retry")}
+						onClick={() => void load()}
+					/>
+					<ButtonWidget
+						variant="secondary"
+						borderRadius="12px"
+						text={t("server.change")}
+						onClick={() => setIsChoosingServer(true)}
+					/>
+				</div>
 			</AuthLayout>
 		);
 	}
@@ -121,7 +127,17 @@ export const App: React.FC = () => {
 		<RealtimeProvider isSignedIn={isSignedIn}>
 			<BrowserRouter>
 				<Routes>
-					{gate === "setup" && <Route path="*" element={<SetupRoute />} />}
+					{gate === "setup" && (
+						<Route
+							path="*"
+							element={(
+								<SetupRoute
+									server={server ?? ""}
+									onChangeServer={() => setIsChoosingServer(true)}
+								/>
+							)}
+						/>
+					)}
 					{gate === "sign-in" && (
 						<Route
 							path="*"

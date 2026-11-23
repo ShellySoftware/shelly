@@ -1,6 +1,16 @@
 {
 	"common": {
-		"retry": "Retry"
+		"retry": "Retry",
+		"back": "Back"
+	},
+	"secret-field": {
+		"show": "Show",
+		"hide": "Hide"
+	},
+	"recovery-file": {
+		"title": "Shelly — recovery codes",
+		"note": "Each code works once. Keep this file where only you can reach it.",
+		"dialog": "Save recovery codes"
 	},
 	"theme": {
 		"system": "System theme",
@@ -99,9 +109,9 @@
 		},
 		"codes": {
 			"title": "Recovery codes",
-			"subtitle": "If you lose your phone, sign in with one of them. Each code works once. They won't be shown again: save them in a password manager.",
-			"copy": "Copy",
-			"copied": "Copied",
+			"subtitle": "If you lose your phone, sign in with one of them. Each code works once. They won't be shown again: download them or save them in a password manager.",
+			"download": "Download",
+			"downloaded": "Downloaded",
 			"done": "I saved the codes"
 		}
 	},
@@ -855,8 +865,8 @@
 				"create": "Create new ones",
 				"popup-title": "New recovery codes",
 				"popup-text": "Save them now — they will not be shown again. The old codes no longer work.",
-				"copy": "Copy",
-				"copied": "Copied",
+				"download": "Download",
+				"downloaded": "Downloaded",
 				"saved": "I saved the codes"
 			}
 		},
@@ -975,8 +985,8 @@
 		"address": "Server address",
 		"hint": "For example 192.168.1.10:3100 or shelly.tail1234.ts.net — without a port it uses 3100",
 		"submit": "Connect",
-		"back": "Back",
 		"change": "Another server",
+		"stay": "Stay on {{server}}",
 		"current": "Server: {{server}}"
 	}
 }

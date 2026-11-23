@@ -8,6 +8,7 @@ macro_rules! handler {
             crate::commands::editor::editor_open,
             crate::commands::dialog::dialog_pick_files,
             crate::commands::dialog::dialog_pick_image,
+            crate::commands::dialog::dialog_save_text,
 
             crate::commands::server::server_address,
             crate::commands::server::server_connect,

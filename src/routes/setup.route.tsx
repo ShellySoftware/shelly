@@ -4,9 +4,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
 import { ownerApi } from "@/api/owner.api";
+import { useTimedError } from "@/hooks/timed-error.use";
 import { AuthLayout } from "@/layout/auth.layout";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, StyledTextWidget, VerificationCodeGroupWidget } from "@/widget";
+import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, SecretFieldWidget, StyledTextWidget, VerificationCodeGroupWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
+import { serverHost } from "@/utils/server-host.util";
 import { session } from "@/utils/session.util";
 
 type Step = "password" | "code" | "codes";
@@ -27,7 +30,7 @@ const Steps: React.FC<{ step: Step }> = ({ step }) => (
 	</div>
 );
 
-export const SetupRoute: React.FC = () => {
+export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
 	const { t } = useTranslation();
 	const [step, setStep] = useState<Step>("password");
 	const [setupKey, setSetupKey] = useState("");
@@ -37,9 +40,9 @@ export const SetupRoute: React.FC = () => {
 	const [qr, setQr] = useState<string | null>(null);
 	const [code, setCode] = useState("");
 	const [result, setResult] = useState<{ recoveryCodes: string[] } | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useTimedError();
 	const [isLoading, setIsLoading] = useState(false);
-	const [isCopied, setIsCopied] = useState(false);
+	const [isDownloaded, setIsDownloaded] = useState(false);
 	const keyRef = useRef<HTMLInputElement>(null);
 	const secret = setup ? new URL(setup.otpauthUrl).searchParams.get("secret") ?? "" : "";
 
@@ -85,14 +88,23 @@ export const SetupRoute: React.FC = () => {
 		}).finally(() => setCode(""));
 	}
 
-	const copyCodes = () => {
+	const back = () => {
+		setError(null);
+		setCode("");
+		setStep("password");
+	}
+
+	const downloadCodes = () => {
 		if (!result) return;
-		void navigator.clipboard.writeText(result.recoveryCodes.join("\n")).then(() => setIsCopied(true));
+		void downloadRecoveryCodes(result.recoveryCodes, server)
+			.then(isSaved => isSaved && setIsDownloaded(true))
+			.catch(caught => setError(errorMessage(caught)));
 	}
 
 	if (step === "codes" && result) {
 		return (
 			<AuthLayout
+				screen="setup-codes"
 				title={t("setup.codes.title")}
 				subtitle={t("setup.codes.subtitle")}
 			>
@@ -104,8 +116,8 @@ export const SetupRoute: React.FC = () => {
 					<ButtonWidget
 						variant="secondary"
 						borderRadius="12px"
-						text={t(isCopied ? "setup.codes.copied" : "setup.codes.copy")}
-						onClick={copyCodes}
+						text={t(isDownloaded ? "setup.codes.downloaded" : "setup.codes.download")}
+						onClick={downloadCodes}
 					/>
 					<ButtonWidget
 						variant="primary"
@@ -121,6 +133,7 @@ export const SetupRoute: React.FC = () => {
 	if (step === "code" && setup) {
 		return (
 			<AuthLayout
+				screen="setup-code"
 				title={t("setup.code.title")}
 				subtitle={t("setup.code.subtitle")}
 			>
@@ -156,6 +169,13 @@ export const SetupRoute: React.FC = () => {
 					</RevealWidget>
 					<div className={routesStyles.submit}>
 						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("common.back")}
+							isDisabled={isLoading}
+							onClick={back}
+						/>
+						<ButtonWidget
 							variant="primary"
 							borderRadius="12px"
 							type="submit"
@@ -171,6 +191,7 @@ export const SetupRoute: React.FC = () => {
 
 	return (
 		<AuthLayout
+			screen="setup-password"
 			title={t("setup.password.title")}
 			subtitle={t("setup.password.subtitle")}
 		>
@@ -192,8 +213,7 @@ export const SetupRoute: React.FC = () => {
 					}}
 				/>
 				<div className={routesStyles.field}>
-					<InputFloatingWidget
-						type="password"
+					<SecretFieldWidget
 						name="new-password"
 						placeholder={t("setup.password.password")}
 						autoComplete="new-password"
@@ -211,8 +231,7 @@ export const SetupRoute: React.FC = () => {
 						{t("setup.password.password-hint")}
 					</StyledTextWidget>
 				</div>
-				<InputFloatingWidget
-					type="password"
+				<SecretFieldWidget
 					name="repeat-password"
 					placeholder={t("setup.password.repeat")}
 					autoComplete="new-password"
@@ -233,6 +252,22 @@ export const SetupRoute: React.FC = () => {
 						text={t("setup.password.submit")}
 						isLoading={isLoading}
 						isDisabled={setupKey.trim().length !== 14 || password.length < 12 || !repeat}
+					/>
+				</div>
+				<div className={routesStyles.server}>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={routesStyles.hint}
+					>
+						{t("server.current", { server: server.replace(/^https?:\/\//, "") })}
+					</StyledTextWidget>
+					<ButtonWidget
+						variant="tertiary"
+						size="small"
+						borderRadius="12px"
+						text={t("server.change")}
+						onClick={onChangeServer}
 					/>
 				</div>
 			</form>

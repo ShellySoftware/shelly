@@ -10,6 +10,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::backend::api::ApiError;
 
 const IMAGE_EXTENSIONS: [&str; 6] = ["png", "svg", "ico", "jpg", "jpeg", "webp"];
+const MAX_TEXT_BYTES: usize = 64 * 1024;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -53,6 +54,17 @@ pub async fn dialog_pick_files(window: WebviewWindow, title: String) -> Result<V
             metadata.is_file().then(|| PickedFile { name: file_name(&path), path: path.to_string_lossy().into_owned(), size_bytes: metadata.len() })
         })
         .collect())
+}
+
+#[tauri::command]
+pub async fn dialog_save_text(window: WebviewWindow, title: String, file_name: String, content: String) -> Result<bool, ApiError> {
+    if content.len() > MAX_TEXT_BYTES {
+        return Err(ApiError::new(0, "invalid-input"));
+    }
+    let picked = window.dialog().file().set_parent(&window).set_title(title).set_file_name(file_name).add_filter("Text", &["txt"]).blocking_save_file();
+    let Some(path) = picked.and_then(|file| file.into_path().ok()) else { return Ok(false) };
+    fs::write(&path, content).map_err(|_| ApiError::new(0, "storage"))?;
+    Ok(true)
 }
 
 #[tauri::command]

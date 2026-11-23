@@ -1,15 +1,17 @@
 import clsx from "clsx";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { WindowCloseIcon, WindowMaximizeIcon, WindowMinimizeIcon, WindowRestoreIcon } from "@/assets/icons/custom";
 import titleWindowStyles from "./title-window.module.scss";
 import { windowApi } from "@/api/window.api";
 import { NAUTILUS } from "@/layout/logo.layout";
-import { ButtonIconWidget, StyledTextWidget } from "@/widget";
+import { ButtonIconWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
+import { connectionLost } from "@/utils/connection-lost.util";
 
 export const TitleWindowLayout: React.FC = () => {
 	const { t } = useTranslation();
 	const [isMaximized, setIsMaximized] = useState(false);
+	const isLost = useSyncExternalStore(connectionLost.subscribe, connectionLost.get);
 
 	useEffect(() => windowApi.onMaximizeChange(setIsMaximized), []);
 
@@ -50,6 +52,18 @@ export const TitleWindowLayout: React.FC = () => {
 				>
 					Shelly
 				</StyledTextWidget>
+				{isLost && (
+					<span className={titleWindowStyles["title-window-layout__status"]}>
+						<TooltipWidget text={t("connection.lost-hint")}>
+							<TagWidget
+								tone="warning"
+								hasDot
+							>
+								{t("connection.lost")}
+							</TagWidget>
+						</TooltipWidget>
+					</span>
+				)}
 			</span>
 			<div className={titleWindowStyles["title-window-layout__controls"]}>
 				<ButtonIconWidget

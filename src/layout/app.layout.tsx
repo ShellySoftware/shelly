@@ -12,7 +12,8 @@ import { settingsApi } from "@/api/settings.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
 import { Header } from "@/layout/header/header.parts";
 import { LogoLayout } from "@/layout/logo.layout";
-import { ScaleRouteWidget, TagWidget, TooltipWidget } from "@/widget";
+import { ScaleRouteWidget } from "@/widget";
+import { connectionLost } from "@/utils/connection-lost.util";
 import { serverName } from "@/utils/server-name.util";
 import { session } from "@/utils/session.util";
 
@@ -21,18 +22,19 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 	const { isConnected } = useRealtime();
 	const location = useLocation();
 	const navigationWidth = useWholePixelWidth<HTMLElement>(NAVIGATION.map(item => t(`navigation.${item.key}`)).join("|"));
-	const [isLost, setIsLost] = useState(false);
 	const activeIndex = NAVIGATION.findIndex(item => item.to !== null && (item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to)));
 	const { containerRef, itemsRef, indicator, transition } = useSlidingIndicator<HTMLElement, HTMLAnchorElement>(activeIndex, NAVIGATION.length);
 
 	useEffect(() => {
 		if (isConnected) {
-			setIsLost(false);
+			connectionLost.set(false);
 			return;
 		}
-		const timer = setTimeout(() => setIsLost(true), 2000);
+		const timer = setTimeout(() => connectionLost.set(true), 2000);
 		return () => clearTimeout(timer);
 	}, [isConnected]);
+
+	useEffect(() => () => connectionLost.set(false), []);
 	useMemo(() => serverName.open(server), [server]);
 
 	useEffect(() => {
@@ -93,16 +95,6 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 					)))}
 				</nav>
 				<div className={clsx(layoutStyles.header__side, layoutStyles["header__side--end"])}>
-					{isLost && (
-						<TooltipWidget text={t("connection.lost-hint")}>
-							<TagWidget
-								tone="warning"
-								hasDot
-							>
-								{t("connection.lost")}
-							</TagWidget>
-						</TooltipWidget>
-					)}
 					<Header.Create />
 					<Header.Search />
 					<Header.Notifications />

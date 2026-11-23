@@ -9,6 +9,7 @@ import { settingsApi } from "@/api/settings.api";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import { Settings } from "@/routes/settings/settings.parts";
 import { ButtonWidget, NoticeWidget, PopupWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
+import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
 import { serverName } from "@/utils/server-name.util";
 
 const SECTIONS: SettingsSection[] = ["security", "sessions", "server", "ai", "notifications", "app"];
@@ -16,12 +17,12 @@ const SECTIONS: SettingsSection[] = ["security", "sessions", "server", "ai", "no
 export const SettingsRoute: React.FC = () => {
 	const { t } = useTranslation();
 	const { section: sectionParam } = useParams();
-	const section = SECTIONS.find(item => item === sectionParam);
+	const section = SECTIONS.find(item => item === sectionParam) ?? "security";
 	const [data, setData] = useCachedState<SettingsData>("settings");
 	const [busy, setBusy] = useState<string | null>(null);
 	const [codes, setCodes] = useState<string[] | null>(null);
 	const [isCreatingCodes, setIsCreatingCodes] = useState(false);
-	const [isCopied, setIsCopied] = useState(false);
+	const [isDownloaded, setIsDownloaded] = useState(false);
 	const [isConfirmingRestart, setIsConfirmingRestart] = useState(false);
 	const [isRestarting, setIsRestarting] = useState(false);
 	const load = useCallback(async () => {
@@ -34,7 +35,7 @@ export const SettingsRoute: React.FC = () => {
 		setIsCreatingCodes(true);
 		try {
 			const created = await settingsApi.recoveryCodes();
-			setIsCopied(false);
+			setIsDownloaded(false);
 			setCodes(created);
 			setData(current => current && { ...current, security: { ...current.security, recoveryCodesLeft: created.length } });
 		} finally {
@@ -83,17 +84,15 @@ export const SettingsRoute: React.FC = () => {
 		}
 	}
 
-	if (!section) {
-		return (
-			<Navigate
-				to="/settings/security"
-				replace
-			/>
-		);
-	}
 
 	return (
 		<main>
+			{section !== sectionParam && (
+				<Navigate
+					to={`/settings/${section}`}
+					replace
+				/>
+			)}
 			<div className={settingsStyles.settings__hello}>
 				<h1>{t("settings.title")}</h1>
 				<p>{t("settings.subtitle")}</p>
@@ -172,8 +171,8 @@ export const SettingsRoute: React.FC = () => {
 						<ButtonWidget
 							variant="secondary"
 							borderRadius="12px"
-							text={t(isCopied ? "settings.security.codes.copied" : "settings.security.codes.copy")}
-							onClick={() => codes && void navigator.clipboard.writeText(codes.join("\n")).then(() => setIsCopied(true)).catch(() => undefined)}
+							text={t(isDownloaded ? "settings.security.codes.downloaded" : "settings.security.codes.download")}
+							onClick={() => codes && data && void downloadRecoveryCodes(codes, data.server.address).then(isSaved => isSaved && setIsDownloaded(true)).catch(() => undefined)}
 						/>
 						<ButtonWidget
 							variant="primary"
