@@ -298,7 +298,12 @@ const Notifications: React.FC = () => {
 					aria-label={label}
 					aria-haspopup="dialog"
 					aria-expanded={open}
-					className={clsx(headerStyles.square, { [headerStyles["square--open"]]: open })}
+					className={clsx(
+						headerStyles.square,
+						{
+							[headerStyles["square--open"]]: open
+						}
+					)}
 					onClick={toggleOpen}
 				>
 					<NotificationIcon size={20} />
@@ -310,10 +315,13 @@ const Notifications: React.FC = () => {
 					ref={menuRef}
 					role="dialog"
 					aria-label={t("header.notifications.title")}
-					className={clsx(headerStyles.panel, {
-						[headerStyles["panel--up"]]: openUpward,
-						[headerStyles["panel--open"]]: open
-					})}
+					className={clsx(
+						headerStyles.panel,
+						{
+							[headerStyles["panel--up"]]: openUpward,
+							[headerStyles["panel--open"]]: open
+						}
+					)}
 					style={menuStyle}
 				>
 					<div className={headerStyles.panel__header}>
@@ -347,11 +355,21 @@ const Notifications: React.FC = () => {
 								return (
 									<li
 										key={notification.id}
-										className={clsx(headerStyles.notification, { [headerStyles["notification--unread"]]: !notification.isRead })}
+										className={clsx(
+											headerStyles.notification,
+											{
+												[headerStyles["notification--unread"]]: !notification.isRead
+											}
+										)}
 									>
 										<span
 											aria-hidden
-											className={clsx(headerStyles.search__icon, { [headerStyles["search__icon--warning"]]: notification.kind === "disk" })}
+											className={clsx(
+												headerStyles.search__icon,
+												{
+													[headerStyles["search__icon--warning"]]: notification.kind === "disk"
+												}
+											)}
 										>
 											<Icon size={16} />
 										</span>

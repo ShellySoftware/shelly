@@ -223,7 +223,10 @@ const Found: React.FC<{
 					{found.map(device => (
 						<div
 							key={device.address}
-							className={clsx(devicesStyles.device, devicesStyles["device--compact"])}
+							className={clsx(
+								devicesStyles.device,
+								devicesStyles["device--compact"]
+							)}
 						>
 							<Icon kind={device.kind} />
 							<span className={devicesStyles.device__body}>

@@ -27,14 +27,18 @@ export const ButtonWidget = React.memo<ButtonWidgetProps>(({
 			form={form}
 			aria-disabled={isBlocked}
 			aria-busy={isLoading}
-			className={clsx(buttonStyles["button-widget"], buttonStyles[`button-widget--${variant}`], {
-				[buttonStyles["button-widget--small"]]: size === "small",
-				[buttonStyles["button-widget--radius-12px"]]: borderRadius === "12px",
-				[buttonStyles["button-widget--interactive"]]: !isBlocked,
-				[buttonStyles["button-widget--disabled"]]: isDisabled,
-				[buttonStyles["button-widget--loading"]]: isLoading,
-				[buttonStyles["button-widget--no-press-animation"]]: !hasPressAnimation
-			})}
+			className={clsx(
+				buttonStyles["button-widget"],
+				buttonStyles[`button-widget--${variant}`],
+				{
+					[buttonStyles["button-widget--small"]]: size === "small",
+					[buttonStyles["button-widget--radius-12px"]]: borderRadius === "12px",
+					[buttonStyles["button-widget--interactive"]]: !isBlocked,
+					[buttonStyles["button-widget--disabled"]]: isDisabled,
+					[buttonStyles["button-widget--loading"]]: isLoading,
+					[buttonStyles["button-widget--no-press-animation"]]: !hasPressAnimation
+				}
+			)}
 			onClick={handleClick}
 		>
 			<span className={buttonStyles["button-widget__loader"]}>
@@ -84,12 +88,17 @@ export const ButtonIconWidget = React.memo<ButtonIconWidgetProps>(({
 			aria-pressed={isPressed}
 			aria-disabled={isBlocked}
 			aria-busy={isLoading}
-			className={clsx(buttonStyles["button-icon-widget"], buttonStyles[`button-icon-widget--${variant}`], className, {
-				[buttonStyles["button-icon-widget--interactive"]]: !isBlocked,
-				[buttonStyles["button-icon-widget--disabled"]]: isDisabled,
-				[buttonStyles["button-icon-widget--loading"]]: isLoading,
-				[buttonStyles["button-icon-widget--no-press-animation"]]: !hasPressAnimation
-			})}
+			className={clsx(
+				buttonStyles["button-icon-widget"],
+				buttonStyles[`button-icon-widget--${variant}`],
+				className,
+				{
+					[buttonStyles["button-icon-widget--interactive"]]: !isBlocked,
+					[buttonStyles["button-icon-widget--disabled"]]: isDisabled,
+					[buttonStyles["button-icon-widget--loading"]]: isLoading,
+					[buttonStyles["button-icon-widget--no-press-animation"]]: !hasPressAnimation
+				}
+			)}
 			onClick={handleClick}
 		>
 			<span

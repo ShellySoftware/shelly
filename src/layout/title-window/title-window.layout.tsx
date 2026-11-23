@@ -90,7 +90,10 @@ export const TitleWindowLayout: React.FC = () => {
 					size={18}
 					tabIndex={-1}
 					hasPressAnimation={false}
-					className={clsx(titleWindowStyles["title-window-layout__control"], titleWindowStyles["title-window-layout__control--close"])}
+					className={clsx(
+						titleWindowStyles["title-window-layout__control"],
+						titleWindowStyles["title-window-layout__control--close"]
+					)}
 					onClick={() => void windowApi.close()}
 				/>
 			</div>

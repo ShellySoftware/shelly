@@ -14,12 +14,15 @@ const Cell = forwardRef<HTMLInputElement, VerificationCodeInputWidgetProps>(({
 
 	return (
 		<div
-			className={clsx(verificationCodeStyles["verification-code-widget__cell"], {
-				[verificationCodeStyles["verification-code-widget__cell--interactive"]]: !isDisabled,
-				[verificationCodeStyles["verification-code-widget__cell--focused"]]: isFocused && !isDisabled,
-				[verificationCodeStyles["verification-code-widget__cell--error"]]: isError,
-				[verificationCodeStyles["verification-code-widget__cell--disabled"]]: isDisabled
-			})}
+			className={clsx(
+				verificationCodeStyles["verification-code-widget__cell"],
+				{
+					[verificationCodeStyles["verification-code-widget__cell--interactive"]]: !isDisabled,
+					[verificationCodeStyles["verification-code-widget__cell--focused"]]: isFocused && !isDisabled,
+					[verificationCodeStyles["verification-code-widget__cell--error"]]: isError,
+					[verificationCodeStyles["verification-code-widget__cell--disabled"]]: isDisabled
+				}
+			)}
 		>
 			<input
 				ref={ref}
@@ -73,9 +76,12 @@ export const VerificationCodeGroupWidget = React.memo<VerificationCodeGroupWidge
 			</div>
 			<div
 				aria-live="polite"
-				className={clsx(verificationCodeStyles["verification-code-widget__error"], {
-					[verificationCodeStyles["verification-code-widget__error--visible"]]: visible
-				})}
+				className={clsx(
+					verificationCodeStyles["verification-code-widget__error"],
+					{
+						[verificationCodeStyles["verification-code-widget__error--visible"]]: visible
+					}
+				)}
 			>
 				<DangerIcon
 					size={16}

@@ -12,10 +12,14 @@ export const TagWidget: React.FC<{
 	<StyledTextWidget
 		size="s12"
 		weight="w500"
-		className={clsx(tagStyles["tag-widget"], tagStyles[`tag-widget--${tone}`], {
-			[tagStyles["tag-widget--dot"]]: hasDot,
-			[tagStyles["tag-widget--plain"]]: isPlain
-		})}
+		className={clsx(
+			tagStyles["tag-widget"],
+			tagStyles[`tag-widget--${tone}`],
+			{
+				[tagStyles["tag-widget--dot"]]: hasDot,
+				[tagStyles["tag-widget--plain"]]: isPlain
+			}
+		)}
 	>
 		{children}
 	</StyledTextWidget>

@@ -13,10 +13,14 @@ export const ScrollbarWidget = React.forwardRef<HTMLDivElement, {
 }>(({ maxHeight, isGutterReserved = false, className, onScroll, children }, ref) => (
 	<div
 		ref={ref}
-		className={clsx(scrollbarStyles["scrollbar-widget"], className, {
-			[scrollbarStyles["scrollbar-widget--fill"]]: maxHeight === "100%",
-			[scrollbarStyles["scrollbar-widget--gutter-reserved"]]: isGutterReserved
-		})}
+		className={clsx(
+			scrollbarStyles["scrollbar-widget"],
+			className,
+			{
+				[scrollbarStyles["scrollbar-widget--fill"]]: maxHeight === "100%",
+				[scrollbarStyles["scrollbar-widget--gutter-reserved"]]: isGutterReserved
+			}
+		)}
 		style={{ maxHeight }}
 		{...{ [SCROLL_CONTAINER_ATTRIBUTE]: "" }}
 		onScroll={onScroll}

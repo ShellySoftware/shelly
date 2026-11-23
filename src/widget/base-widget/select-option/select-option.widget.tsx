@@ -20,9 +20,12 @@ export const SelectOptionWidget = React.memo<SelectOptionWidgetProps>(({
 	return (
 		<div
 			ref={ref}
-			className={clsx(selectOptionStyles["select-option-widget"], {
-				[selectOptionStyles["select-option-widget--icon-only"]]: isIconOnlyTrigger
-			})}
+			className={clsx(
+				selectOptionStyles["select-option-widget"],
+				{
+					[selectOptionStyles["select-option-widget--icon-only"]]: isIconOnlyTrigger
+				}
+			)}
 		>
 			<button
 				type="button"
@@ -32,12 +35,15 @@ export const SelectOptionWidget = React.memo<SelectOptionWidgetProps>(({
 				aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
 				aria-disabled={isDisabled}
 				aria-label={isIconOnlyTrigger ? [label, selectedOption?.label].filter(Boolean).join(": ") : label}
-				className={clsx(selectOptionStyles["select-option-widget__control"], {
-					[selectOptionStyles["select-option-widget__control--radius-pill"]]: borderRadius === "40px",
-					[selectOptionStyles["select-option-widget__control--interactive"]]: !isDisabled,
-					[selectOptionStyles["select-option-widget__control--open"]]: open,
-					[selectOptionStyles["select-option-widget__control--disabled"]]: isDisabled
-				})}
+				className={clsx(
+					selectOptionStyles["select-option-widget__control"],
+					{
+						[selectOptionStyles["select-option-widget__control--radius-pill"]]: borderRadius === "40px",
+						[selectOptionStyles["select-option-widget__control--interactive"]]: !isDisabled,
+						[selectOptionStyles["select-option-widget__control--open"]]: open,
+						[selectOptionStyles["select-option-widget__control--disabled"]]: isDisabled
+					}
+				)}
 				onClick={() => {
 					if (!isDisabled) toggleOpen();
 				}}
@@ -57,20 +63,26 @@ export const SelectOptionWidget = React.memo<SelectOptionWidgetProps>(({
 				)}
 				<ChevronDownIcon
 					size={18}
-					className={clsx(selectOptionStyles["select-option-widget__arrow"], {
-						[selectOptionStyles["select-option-widget__arrow--open"]]: open
-					})}
+					className={clsx(
+						selectOptionStyles["select-option-widget__arrow"],
+						{
+							[selectOptionStyles["select-option-widget__arrow--open"]]: open
+						}
+					)}
 				/>
 			</button>
 			{createPortal(
 				<div
 					ref={menuRef}
-					className={clsx(selectOptionStyles["select-option-widget__menu"], {
-						[selectOptionStyles["select-option-widget__menu--auto-width"]]: isIconOnlyTrigger,
-						[selectOptionStyles["select-option-widget__menu--up"]]: openUpward,
-						[selectOptionStyles["select-option-widget__menu--down"]]: !openUpward,
-						[selectOptionStyles["select-option-widget__menu--open"]]: open
-					})}
+					className={clsx(
+						selectOptionStyles["select-option-widget__menu"],
+						{
+							[selectOptionStyles["select-option-widget__menu--auto-width"]]: isIconOnlyTrigger,
+							[selectOptionStyles["select-option-widget__menu--up"]]: openUpward,
+							[selectOptionStyles["select-option-widget__menu--down"]]: !openUpward,
+							[selectOptionStyles["select-option-widget__menu--open"]]: open
+						}
+					)}
 					style={menuStyle}
 				>
 					<ul
@@ -86,10 +98,13 @@ export const SelectOptionWidget = React.memo<SelectOptionWidgetProps>(({
 								role="option"
 								data-index={index}
 								aria-selected={option.value === value}
-								className={clsx(selectOptionStyles["select-option-widget__item"], {
-									[selectOptionStyles["select-option-widget__item--active"]]: index === activeIndex,
-									[selectOptionStyles["select-option-widget__item--selected"]]: option.value === value
-								})}
+								className={clsx(
+									selectOptionStyles["select-option-widget__item"],
+									{
+										[selectOptionStyles["select-option-widget__item--active"]]: index === activeIndex,
+										[selectOptionStyles["select-option-widget__item--selected"]]: option.value === value
+									}
+								)}
 								onMouseEnter={() => setActiveIndex(index)}
 								onClick={() => selectOption(option.value)}
 							>

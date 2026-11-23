@@ -24,7 +24,12 @@ const Steps: React.FC<{ step: Step }> = ({ step }) => (
 		{STEPS.map((item, index) => (
 			<span
 				key={item}
-				className={clsx(routesStyles.steps__step, { [routesStyles["steps__step--done"]]: index <= STEPS.indexOf(step) })}
+				className={clsx(
+					routesStyles.steps__step,
+					{
+						[routesStyles["steps__step--done"]]: index <= STEPS.indexOf(step)
+					}
+				)}
 			/>
 		))}
 	</div>

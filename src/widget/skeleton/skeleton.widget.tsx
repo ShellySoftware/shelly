@@ -9,11 +9,15 @@ export const SkeletonWidget = React.memo<{
 	className?: string;
 }>(({ width, height, rounded = "4px", className }) => (
 	<span
-		className={clsx(skeletonStyles["skeleton-widget"], className, {
-			[skeletonStyles["skeleton-widget--rounded-4px"]]: rounded === "4px",
-			[skeletonStyles["skeleton-widget--rounded-12px"]]: rounded === "12px",
-			[skeletonStyles["skeleton-widget--rounded-pill"]]: rounded === "pill"
-		})}
+		className={clsx(
+			skeletonStyles["skeleton-widget"],
+			className,
+			{
+				[skeletonStyles["skeleton-widget--rounded-4px"]]: rounded === "4px",
+				[skeletonStyles["skeleton-widget--rounded-12px"]]: rounded === "12px",
+				[skeletonStyles["skeleton-widget--rounded-pill"]]: rounded === "pill"
+			}
+		)}
 		style={{
 			width: width ?? "100%",
 			height: height ?? "100%"
@@ -56,7 +60,12 @@ export const SkeletonRowsWidget: React.FC<{
 		{Array.from({ length: rows }, (_, index) => (
 			<span
 				key={index}
-				className={clsx(skeletonStyles["skeleton-rows-widget__row"], { [skeletonStyles["skeleton-rows-widget__row--bordered"]]: isBordered })}
+				className={clsx(
+					skeletonStyles["skeleton-rows-widget__row"],
+					{
+						[skeletonStyles["skeleton-rows-widget__row--bordered"]]: isBordered
+					}
+				)}
 			>
 				{icon > 0 && (
 					<SkeletonWidget

@@ -69,7 +69,12 @@ export const ServerRoute: React.FC<{ onConnected: (address: string) => void; ser
 				<RevealWidget isOpen={!!error}>
 					<NoticeWidget>{error}</NoticeWidget>
 				</RevealWidget>
-				<div className={clsx(routesStyles.submit, { [routesStyles["submit--stack"]]: server && onBack })}>
+				<div className={clsx(
+					routesStyles.submit,
+					{
+						[routesStyles["submit--stack"]]: server && onBack
+					}
+				)}>
 					<ButtonWidget
 						variant="primary"
 						borderRadius="12px"

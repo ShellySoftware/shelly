@@ -40,7 +40,11 @@ const Summary: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
 					<StyledTextWidget
 						size="s24"
 						weight="w600"
-						className={clsx({ [tasksStyles["summary__value--warning"]]: isWarning })}
+						className={clsx(
+							{
+								[tasksStyles["summary__value--warning"]]: isWarning
+							}
+						)}
 					>
 						{value}
 					</StyledTextWidget>
@@ -90,7 +94,12 @@ const List: React.FC<{
 				return (
 					<div
 						key={task.id}
-						className={clsx(tasksStyles.task, { [tasksStyles["task--off"]]: !isActive })}
+						className={clsx(
+							tasksStyles.task,
+							{
+								[tasksStyles["task--off"]]: !isActive
+							}
+						)}
 					>
 						<span
 							aria-hidden
@@ -181,7 +190,12 @@ const Runs: React.FC<{ runs: TaskRun[] }> = ({ runs }) => {
 					</span>
 					<pre
 						data-selectable
-						className={clsx(tasksStyles.run__output, { [tasksStyles["run__output--failed"]]: run.result === "failed" })}
+						className={clsx(
+							tasksStyles.run__output,
+							{
+								[tasksStyles["run__output--failed"]]: run.result === "failed"
+							}
+						)}
 					>
 						{run.output}
 					</pre>

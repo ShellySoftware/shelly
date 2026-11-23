@@ -19,9 +19,12 @@ export const DropdownMenuWidget = React.memo(forwardRef<DropdownMenuHandle, Drop
 	return (
 		<div
 			ref={ref}
-			className={clsx(dropdownMenuStyles["dropdown-menu-widget"], {
-				[dropdownMenuStyles["dropdown-menu-widget--full-width"]]: isFullWidth
-			})}
+			className={clsx(
+				dropdownMenuStyles["dropdown-menu-widget"],
+				{
+					[dropdownMenuStyles["dropdown-menu-widget--full-width"]]: isFullWidth
+				}
+			)}
 		>
 			{trigger !== undefined && (
 				<button
@@ -31,12 +34,15 @@ export const DropdownMenuWidget = React.memo(forwardRef<DropdownMenuHandle, Drop
 					aria-expanded={open}
 					aria-controls={menuId}
 					aria-activedescendant={open && activeIndex >= 0 ? `${menuId}-${activeIndex}` : undefined}
-					className={clsx(dropdownMenuStyles["dropdown-menu-widget__control"], {
-						[dropdownMenuStyles["dropdown-menu-widget__control--icon"]]: variant === "icon",
-						[dropdownMenuStyles["dropdown-menu-widget__control--plain"]]: variant === "plain",
-						[dropdownMenuStyles["dropdown-menu-widget__control--radius-pill"]]: borderRadius === "40px",
-						[dropdownMenuStyles["dropdown-menu-widget__control--open"]]: open
-					})}
+					className={clsx(
+						dropdownMenuStyles["dropdown-menu-widget__control"],
+						{
+							[dropdownMenuStyles["dropdown-menu-widget__control--icon"]]: variant === "icon",
+							[dropdownMenuStyles["dropdown-menu-widget__control--plain"]]: variant === "plain",
+							[dropdownMenuStyles["dropdown-menu-widget__control--radius-pill"]]: borderRadius === "40px",
+							[dropdownMenuStyles["dropdown-menu-widget__control--open"]]: open
+						}
+					)}
 					onClick={toggleOpen}
 					onKeyDown={handleKeyDown}
 				>
@@ -44,9 +50,12 @@ export const DropdownMenuWidget = React.memo(forwardRef<DropdownMenuHandle, Drop
 					{variant === "control" && (
 						<ChevronDownIcon
 							size={18}
-							className={clsx(dropdownMenuStyles["dropdown-menu-widget__arrow"], {
-								[dropdownMenuStyles["dropdown-menu-widget__arrow--open"]]: open
-							})}
+							className={clsx(
+								dropdownMenuStyles["dropdown-menu-widget__arrow"],
+								{
+									[dropdownMenuStyles["dropdown-menu-widget__arrow--open"]]: open
+								}
+							)}
 						/>
 					)}
 				</button>
@@ -56,11 +65,14 @@ export const DropdownMenuWidget = React.memo(forwardRef<DropdownMenuHandle, Drop
 					ref={menuRef}
 					tabIndex={isAtPoint ? -1 : undefined}
 					aria-activedescendant={isAtPoint && activeIndex >= 0 ? `${menuId}-${activeIndex}` : undefined}
-					className={clsx(dropdownMenuStyles["dropdown-menu-widget__menu"], {
-						[dropdownMenuStyles["dropdown-menu-widget__menu--up"]]: openUpward,
-						[dropdownMenuStyles["dropdown-menu-widget__menu--down"]]: !openUpward,
-						[dropdownMenuStyles["dropdown-menu-widget__menu--open"]]: open
-					})}
+					className={clsx(
+						dropdownMenuStyles["dropdown-menu-widget__menu"],
+						{
+							[dropdownMenuStyles["dropdown-menu-widget__menu--up"]]: openUpward,
+							[dropdownMenuStyles["dropdown-menu-widget__menu--down"]]: !openUpward,
+							[dropdownMenuStyles["dropdown-menu-widget__menu--open"]]: open
+						}
+					)}
 					style={menuStyle}
 					onKeyDown={isAtPoint ? handleKeyDown : undefined}
 				>
@@ -128,11 +140,14 @@ export const DropdownMenuWidget = React.memo(forwardRef<DropdownMenuHandle, Drop
 									role={isChecked === undefined ? "menuitem" : "menuitemcheckbox"}
 									aria-checked={isChecked}
 									aria-disabled={!!disabledHint}
-									className={clsx(dropdownMenuStyles["dropdown-menu-widget__item"], {
-										[dropdownMenuStyles["dropdown-menu-widget__item--active"]]: index === activeIndex,
-										[dropdownMenuStyles["dropdown-menu-widget__item--danger"]]: isDanger,
-										[dropdownMenuStyles["dropdown-menu-widget__item--disabled"]]: !!disabledHint
-									})}
+									className={clsx(
+										dropdownMenuStyles["dropdown-menu-widget__item"],
+										{
+											[dropdownMenuStyles["dropdown-menu-widget__item--active"]]: index === activeIndex,
+											[dropdownMenuStyles["dropdown-menu-widget__item--danger"]]: isDanger,
+											[dropdownMenuStyles["dropdown-menu-widget__item--disabled"]]: !!disabledHint
+										}
+									)}
 									onMouseEnter={() => setActiveIndex(disabledHint ? -1 : index)}
 									onClick={() => {
 										if (!disabledHint) runItem(entry);

@@ -48,7 +48,12 @@ const List: React.FC<{ projects: Project[]; tab: ProjectTab }> = ({ projects, ta
 					<NavLink
 						key={project.id}
 						to={tab === "settings" ? `/projects/${project.id}` : `/projects/${project.id}/${tab}`}
-						className={({ isActive }) => clsx(projectsStyles.list__item, { [projectsStyles["list__item--active"]]: isActive })}
+						className={({ isActive }) => clsx(
+							projectsStyles.list__item,
+							{
+								[projectsStyles["list__item--active"]]: isActive
+							}
+						)}
 					>
 						<span
 							aria-hidden
@@ -68,7 +73,12 @@ const List: React.FC<{ projects: Project[]; tab: ProjectTab }> = ({ projects, ta
 						</StyledTextWidget>
 						<span
 							title={t(project.isRunning ? "projects.running" : "projects.stopped")}
-							className={clsx(projectsStyles.list__state, { [projectsStyles["list__state--running"]]: project.isRunning })}
+							className={clsx(
+								projectsStyles.list__state,
+								{
+									[projectsStyles["list__state--running"]]: project.isRunning
+								}
+							)}
 						/>
 					</NavLink>
 				))}
@@ -202,7 +212,12 @@ const Row: React.FC<{ title: React.ReactNode; text: string; side: React.ReactNod
 			<StyledTextWidget
 				size="s14"
 				weight="w500"
-				className={clsx(projectsStyles.row__title, { [projectsStyles["row__title--monospace"]]: isMonospace })}
+				className={clsx(
+					projectsStyles.row__title,
+					{
+						[projectsStyles["row__title--monospace"]]: isMonospace
+					}
+				)}
 			>
 				{title}
 			</StyledTextWidget>
@@ -320,7 +335,12 @@ const Interface: React.FC<{ project: Project }> = ({ project }) => {
 							sandbox="allow-scripts allow-forms"
 							allow="fullscreen; autoplay"
 							{...(source ? { src: source } : { srcDoc: fallback ?? "" })}
-							className={clsx(projectsStyles.frame__page, { [projectsStyles["frame__page--loaded"]]: loaded === reloads })}
+							className={clsx(
+								projectsStyles.frame__page,
+								{
+									[projectsStyles["frame__page--loaded"]]: loaded === reloads
+								}
+							)}
 							onLoad={() => setLoaded(reloads)}
 						/>
 					)}
@@ -360,13 +380,21 @@ const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onO
 								key={`${row.path}/`}
 								type="button"
 								aria-expanded={!isClosed}
-								className={clsx(projectsStyles.tree__row, projectsStyles["tree__row--folder"])}
+								className={clsx(
+									projectsStyles.tree__row,
+									projectsStyles["tree__row--folder"]
+								)}
 								style={indent}
 								onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
 							>
 								<ChevronDownIcon
 									size={12}
-									className={clsx(projectsStyles.tree__chevron, { [projectsStyles["tree__chevron--closed"]]: isClosed })}
+									className={clsx(
+										projectsStyles.tree__chevron,
+										{
+											[projectsStyles["tree__chevron--closed"]]: isClosed
+										}
+									)}
 								/>
 								<FolderIcon size={16} />
 								<span className={projectsStyles.tree__name}>{row.name}</span>
@@ -546,7 +574,10 @@ const Logs: React.FC<{ logs: Project["logs"] }> = ({ logs }) => {
 					{lines.map(line => (
 						<div
 							key={line.id}
-							className={clsx(projectsStyles.log, projectsStyles[`log--${line.level}`])}
+							className={clsx(
+								projectsStyles.log,
+								projectsStyles[`log--${line.level}`]
+							)}
 						>
 							<span className={projectsStyles.log__time}>{time.format(line.time)}</span>
 							<span className={projectsStyles.log__level}>{t(`projects.logs.levels.${line.level}`)}</span>
@@ -660,7 +691,12 @@ const Status: React.FC<{
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
-						className={clsx(projectsStyles.badge__text, { [projectsStyles["badge__text--error"]]: isTooBig })}
+						className={clsx(
+							projectsStyles.badge__text,
+							{
+								[projectsStyles["badge__text--error"]]: isTooBig
+							}
+						)}
 					>
 						{isTooBig ? t("projects.logo.too-big") : t(`projects.logo.${project.siteLogo ? "site" : project.customLogo ? "custom" : "standard"}`)}
 					</StyledTextWidget>

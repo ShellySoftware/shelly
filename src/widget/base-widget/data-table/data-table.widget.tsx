@@ -6,12 +6,18 @@ import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 import { listRevealStyle } from "@/utils/list-reveal.util";
 
 export const DataTableWidget = React.memo<DataTableWidgetProps>(({ columns, rows, className }) => {
-	const cellClass = (index: number) => clsx(dataTableStyles["data-table-widget__cell"], {
-		[dataTableStyles["data-table-widget__cell--end"]]: columns[index]?.align === "end"
-	});
+	const cellClass = (index: number) => clsx(
+		dataTableStyles["data-table-widget__cell"],
+		{
+			[dataTableStyles["data-table-widget__cell--end"]]: columns[index]?.align === "end"
+		}
+	);
 
 	return (
-		<table className={clsx(dataTableStyles["data-table-widget"], className)}>
+		<table className={clsx(
+			dataTableStyles["data-table-widget"],
+			className
+		)}>
 			<thead>
 				<tr>
 					{columns.map((column, index) => (

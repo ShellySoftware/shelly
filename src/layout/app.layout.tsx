@@ -80,7 +80,12 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 							}}
 							to={item.to}
 							end={item.to === "/"}
-							className={({ isActive }) => clsx(layoutStyles["navigation__link"], { [layoutStyles["navigation__link--active"]]: isActive })}
+							className={({ isActive }) => clsx(
+								layoutStyles["navigation__link"],
+								{
+									[layoutStyles["navigation__link--active"]]: isActive
+								}
+							)}
 						>
 							{t(`navigation.${item.key}`)}
 						</NavLink>
@@ -88,13 +93,19 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 						<span
 							key={item.key}
 							title={t("navigation.soon")}
-							className={clsx(layoutStyles["navigation__link"], layoutStyles["navigation__link--soon"])}
+							className={clsx(
+								layoutStyles["navigation__link"],
+								layoutStyles["navigation__link--soon"]
+							)}
 						>
 							{t(`navigation.${item.key}`)}
 						</span>
 					)))}
 				</nav>
-				<div className={clsx(layoutStyles.header__side, layoutStyles["header__side--end"])}>
+				<div className={clsx(
+					layoutStyles.header__side,
+					layoutStyles["header__side--end"]
+				)}>
 					<Header.Create />
 					<Header.Search />
 					<Header.Notifications />

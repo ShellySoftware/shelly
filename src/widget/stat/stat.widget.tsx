@@ -14,7 +14,12 @@ export const BarsWidget: React.FC<{ values: number[] }> = ({ values }) => {
 			{values.map((value, index) => (
 				<i
 					key={index}
-					className={clsx(statStyles["bars-widget__bar"], { [statStyles["bars-widget__bar--accent"]]: index === values.length - 3 })}
+					className={clsx(
+						statStyles["bars-widget__bar"],
+						{
+							[statStyles["bars-widget__bar--accent"]]: index === values.length - 3
+						}
+					)}
 					style={{ height: `${Math.max(12, (value / max) * 100)}%` }}
 				/>
 			))}

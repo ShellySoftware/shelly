@@ -58,7 +58,10 @@ const Tooltip = ({ text, shortcut, className, anchorSelector, textOf, children }
 	return (
 		<span
 			ref={anchorRef}
-			className={clsx(tooltipStyles["tooltip-widget__anchor"], className)}
+			className={clsx(
+				tooltipStyles["tooltip-widget__anchor"],
+				className
+			)}
 			{...anchorProps}
 		>
 			{children}
@@ -98,10 +101,13 @@ const Tooltip = ({ text, shortcut, className, anchorSelector, textOf, children }
 									width={TOOLTIP_ARROW_WIDTH_PX}
 									height={TOOLTIP_ARROW_HEIGHT_PX + TOOLTIP_BORDER_PX}
 									viewBox={`0 0 ${TOOLTIP_ARROW_WIDTH_PX} ${TOOLTIP_ARROW_HEIGHT_PX + TOOLTIP_BORDER_PX}`}
-									className={clsx(tooltipStyles["tooltip-widget__arrow"], {
-										[tooltipStyles["tooltip-widget__arrow--down"]]: position.placement === "top",
-										[tooltipStyles["tooltip-widget__arrow--up"]]: position.placement === "bottom"
-									})}
+									className={clsx(
+										tooltipStyles["tooltip-widget__arrow"],
+										{
+											[tooltipStyles["tooltip-widget__arrow--down"]]: position.placement === "top",
+											[tooltipStyles["tooltip-widget__arrow--up"]]: position.placement === "bottom"
+										}
+									)}
 									style={{ left: position.arrowLeft }}
 								>
 									<path

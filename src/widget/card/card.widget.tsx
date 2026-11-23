@@ -11,7 +11,13 @@ export const CardWidget: React.FC<{
 	className?: string;
 	children: React.ReactNode;
 }> = ({ title, action, isDark = false, className, children }) => (
-	<section className={clsx(cardStyles["card-widget"], { [cardStyles["card-widget--dark"]]: isDark }, className)}>
+	<section className={clsx(
+		cardStyles["card-widget"],
+		{
+			[cardStyles["card-widget--dark"]]: isDark
+		},
+		className
+	)}>
 		{(title || action) && (
 			<div className={cardStyles["card-widget__head"]}>
 				{title && (
@@ -35,7 +41,12 @@ export const ChipWidget: React.FC<{ to?: string; children: React.ReactNode }> = 
 		<StyledTextWidget
 			size="s12"
 			weight="w400"
-			className={clsx(cardStyles["chip-widget"], { [cardStyles["chip-widget--link"]]: !!to })}
+			className={clsx(
+				cardStyles["chip-widget"],
+				{
+					[cardStyles["chip-widget--link"]]: !!to
+				}
+			)}
 		>
 			{children}
 		</StyledTextWidget>

@@ -9,7 +9,12 @@ export const RevealWidget = React.memo(({ isOpen, children }: PropsWithChildren<
 	return (
 		<div
 			aria-hidden={!isOpen}
-			className={clsx(revealStyles.reveal, { [revealStyles["reveal--open"]]: isOpen })}
+			className={clsx(
+				revealStyles.reveal,
+				{
+					[revealStyles["reveal--open"]]: isOpen
+				}
+			)}
 		>
 			<div className={revealStyles.reveal__inner}>{shownRef.current}</div>
 		</div>

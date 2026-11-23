@@ -12,11 +12,14 @@ export const ToggleSwitchWidget = React.memo<ToggleSwitchWidgetProps>(({
 		aria-checked={isChecked}
 		aria-label={label}
 		aria-disabled={isDisabled}
-		className={clsx(toggleSwitchStyles["toggle-switch-widget"], {
-			[toggleSwitchStyles["toggle-switch-widget--checked"]]: isChecked,
-			[toggleSwitchStyles["toggle-switch-widget--interactive"]]: !isDisabled,
-			[toggleSwitchStyles["toggle-switch-widget--disabled"]]: isDisabled
-		})}
+		className={clsx(
+			toggleSwitchStyles["toggle-switch-widget"],
+			{
+				[toggleSwitchStyles["toggle-switch-widget--checked"]]: isChecked,
+				[toggleSwitchStyles["toggle-switch-widget--interactive"]]: !isDisabled,
+				[toggleSwitchStyles["toggle-switch-widget--disabled"]]: isDisabled
+			}
+		)}
 		onClick={() => {
 			if (!isDisabled) onChange(!isChecked);
 		}}

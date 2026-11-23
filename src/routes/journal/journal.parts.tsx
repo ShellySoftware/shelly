@@ -42,7 +42,10 @@ const List: React.FC<{ entries: JournalEntry[] }> = ({ entries }) => {
 							<span className={journalStyles.entry__time}>{time.format(entry.at)}</span>
 							<span
 								aria-hidden
-								className={clsx(journalStyles.entry__icon, journalStyles[`entry__icon--${entry.isFailed ? "failed" : entry.kind}`])}
+								className={clsx(
+									journalStyles.entry__icon,
+									journalStyles[`entry__icon--${entry.isFailed ? "failed" : entry.kind}`]
+								)}
 							>
 								<Icon size={16} />
 							</span>

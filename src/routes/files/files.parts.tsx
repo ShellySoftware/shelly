@@ -33,7 +33,12 @@ const Places: React.FC<{ volumes: FileVolume[]; volume: string; isTrash: boolean
 						key={item.name}
 						type="button"
 						aria-current={item.name === volume && !isTrash}
-						className={clsx(filesStyles.place, { [filesStyles["place--active"]]: item.name === volume && !isTrash })}
+						className={clsx(
+							filesStyles.place,
+							{
+								[filesStyles["place--active"]]: item.name === volume && !isTrash
+							}
+						)}
 						onClick={() => onOpen(item.name, false)}
 					>
 						<span
@@ -63,7 +68,12 @@ const Places: React.FC<{ volumes: FileVolume[]; volume: string; isTrash: boolean
 				<button
 					type="button"
 					aria-current={isTrash}
-					className={clsx(filesStyles.place, { [filesStyles["place--active"]]: isTrash })}
+					className={clsx(
+						filesStyles.place,
+						{
+							[filesStyles["place--active"]]: isTrash
+						}
+					)}
 					onClick={() => onOpen(volume, true)}
 				>
 					<span
@@ -102,7 +112,12 @@ const Breadcrumbs: React.FC<{ volume: string; path: string; onOpen: (path: strin
 		<div className={filesStyles.breadcrumbs}>
 			<button
 				type="button"
-				className={clsx(filesStyles.breadcrumbs__item, { [filesStyles["breadcrumbs__item--current"]]: parts.length === 0 })}
+				className={clsx(
+					filesStyles.breadcrumbs__item,
+					{
+						[filesStyles["breadcrumbs__item--current"]]: parts.length === 0
+					}
+				)}
 				onClick={() => onOpen("")}
 			>
 				{volume}
@@ -117,7 +132,12 @@ const Breadcrumbs: React.FC<{ volume: string; path: string; onOpen: (path: strin
 					</span>
 					<button
 						type="button"
-						className={clsx(filesStyles.breadcrumbs__item, { [filesStyles["breadcrumbs__item--current"]]: index === parts.length - 1 })}
+						className={clsx(
+							filesStyles.breadcrumbs__item,
+							{
+								[filesStyles["breadcrumbs__item--current"]]: index === parts.length - 1
+							}
+						)}
 						onClick={() => onOpen(parts.slice(0, index + 1).join("/"))}
 					>
 						{part}
@@ -150,7 +170,10 @@ const List: React.FC<{
 			aria-label={t("files.list.label")}
 			className={filesStyles.list}
 		>
-			<div className={clsx(filesStyles.row, filesStyles["row--header"])}>
+			<div className={clsx(
+				filesStyles.row,
+				filesStyles["row--header"]
+			)}>
 				<span />
 				<StyledTextWidget
 					size="s12"
@@ -177,7 +200,12 @@ const List: React.FC<{
 					type="button"
 					role="option"
 					aria-selected={entry.path === selected}
-					className={clsx(filesStyles.row, { [filesStyles["row--selected"]]: entry.path === selected })}
+					className={clsx(
+						filesStyles.row,
+						{
+							[filesStyles["row--selected"]]: entry.path === selected
+						}
+					)}
 					onClick={() => onSelect(entry.path)}
 					onDoubleClick={() => entry.kind === "folder" && onOpen(entry)}
 					onKeyDown={event => {
@@ -192,7 +220,12 @@ const List: React.FC<{
 				>
 					<span
 						aria-hidden
-						className={clsx(filesStyles.row__icon, { [filesStyles["row__icon--folder"]]: entry.kind === "folder" })}
+						className={clsx(
+							filesStyles.row__icon,
+							{
+								[filesStyles["row__icon--folder"]]: entry.kind === "folder"
+							}
+						)}
 					>
 						<EntryIcon
 							kind={entry.kind}
@@ -267,7 +300,12 @@ const Details: React.FC<{
 				<div className={filesStyles.details__header}>
 					<span
 						aria-hidden
-						className={clsx(filesStyles.details__icon, { [filesStyles["row__icon--folder"]]: entry.kind === "folder" })}
+						className={clsx(
+							filesStyles.details__icon,
+							{
+								[filesStyles["row__icon--folder"]]: entry.kind === "folder"
+							}
+						)}
 					>
 						<EntryIcon
 							kind={entry.kind}
@@ -372,11 +410,19 @@ const Trash: React.FC<{ items: TrashEntry[]; busy: number | null; onRestore: (it
 			{items.map(item => (
 				<div
 					key={item.id}
-					className={clsx(filesStyles.row, filesStyles["row--trash"])}
+					className={clsx(
+						filesStyles.row,
+						filesStyles["row--trash"]
+					)}
 				>
 					<span
 						aria-hidden
-						className={clsx(filesStyles.row__icon, { [filesStyles["row__icon--folder"]]: item.kind === "folder" })}
+						className={clsx(
+							filesStyles.row__icon,
+							{
+								[filesStyles["row__icon--folder"]]: item.kind === "folder"
+							}
+						)}
 					>
 						<EntryIcon
 							kind={item.kind}

@@ -66,7 +66,11 @@ const Fact: React.FC<{ label: string; value: string; isWarning?: boolean }> = ({
 		<StyledTextWidget
 			size="s16"
 			weight="w600"
-			className={clsx({ [storageStyles["fact__value--warning"]]: isWarning })}
+			className={clsx(
+				{
+					[storageStyles["fact__value--warning"]]: isWarning
+				}
+			)}
 		>
 			{value}
 		</StyledTextWidget>
@@ -248,7 +252,10 @@ const Pool: React.FC<{ data: StorageData; onDetails: (disk: DiskData) => void; o
 					);
 				})}
 				{!pool.isMirrored && !isBusy && (
-					<div className={clsx(storageStyles.disk, storageStyles["disk--empty"])}>
+					<div className={clsx(
+						storageStyles.disk,
+						storageStyles["disk--empty"]
+					)}>
 						<span
 							aria-hidden
 							className={storageStyles.disk__icon}

@@ -110,7 +110,10 @@ export const EditorRoute: React.FC = () => {
 	);
 
 	return (
-		<main className={clsx(editorStyles.editor, editorStyles["editor--revealed"])}>
+		<main className={clsx(
+			editorStyles.editor,
+			editorStyles["editor--revealed"]
+		)}>
 			<header className={editorStyles.bar}>
 				<span
 					aria-hidden
@@ -204,7 +207,12 @@ export const EditorRoute: React.FC = () => {
 								onChange={setBottom}
 							/>
 						</div>
-						<div className={clsx(editorStyles.side__panel, { [editorStyles["side__panel--hidden"]]: bottom !== "terminal" })}>
+						<div className={clsx(
+							editorStyles.side__panel,
+							{
+								[editorStyles["side__panel--hidden"]]: bottom !== "terminal"
+							}
+						)}>
 							<Editor.Terminal
 								project={project.id}
 								files={files}
@@ -220,10 +228,20 @@ export const EditorRoute: React.FC = () => {
 						value={side}
 						onChange={setSide}
 					/>
-					<div className={clsx(editorStyles.side__panel, { [editorStyles["side__panel--hidden"]]: side !== "docs" })}>
+					<div className={clsx(
+						editorStyles.side__panel,
+						{
+							[editorStyles["side__panel--hidden"]]: side !== "docs"
+						}
+					)}>
 						<Editor.Docs docs={docs} />
 					</div>
-					<div className={clsx(editorStyles.side__panel, { [editorStyles["side__panel--hidden"]]: side !== "ai" })}>
+					<div className={clsx(
+						editorStyles.side__panel,
+						{
+							[editorStyles["side__panel--hidden"]]: side !== "ai"
+						}
+					)}>
 						<Editor.Ai
 							project={project.id}
 							files={files}

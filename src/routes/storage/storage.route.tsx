@@ -197,7 +197,12 @@ export const StorageRoute: React.FC = () => {
 							{details.attributes.map(attribute => (
 								<div
 									key={attribute.id}
-									className={clsx(storageStyles.attribute, { [storageStyles["attribute--bad"]]: attribute.isBad })}
+									className={clsx(
+										storageStyles.attribute,
+										{
+											[storageStyles["attribute--bad"]]: attribute.isBad
+										}
+									)}
 								>
 									<StyledTextWidget
 										size="s12"
@@ -391,7 +396,12 @@ export const StorageRoute: React.FC = () => {
 											type="button"
 											aria-pressed={replaceWith === disk.id}
 											disabled={isTooSmall}
-											className={clsx(storageStyles.choice, { [storageStyles["choice--selected"]]: replaceWith === disk.id })}
+											className={clsx(
+												storageStyles.choice,
+												{
+													[storageStyles["choice--selected"]]: replaceWith === disk.id
+												}
+											)}
 											onClick={() => setReplaceWith(disk.id)}
 										>
 											<StyledTextWidget

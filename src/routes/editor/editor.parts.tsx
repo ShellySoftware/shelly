@@ -94,7 +94,12 @@ const Files: React.FC<{
 			className={editorStyles.file__creating}
 		>
 			<div
-				className={clsx(editorStyles.file__field, { [editorStyles["file__field--error"]]: !!problem })}
+				className={clsx(
+					editorStyles.file__field,
+					{
+						[editorStyles["file__field--error"]]: !!problem
+					}
+				)}
 				style={{ marginLeft: `calc(${entry.folder.split("/").length - 1} * var(--spacing-large))` }}
 			>
 				<span className={editorStyles.file__chevron} />
@@ -183,7 +188,12 @@ const Files: React.FC<{
 								>
 									<ChevronDownIcon
 										size={12}
-										className={clsx(editorStyles.file__chevron, { [editorStyles["file__chevron--closed"]]: isClosed })}
+										className={clsx(
+											editorStyles.file__chevron,
+											{
+												[editorStyles["file__chevron--closed"]]: isClosed
+											}
+										)}
 									/>
 									<FolderIcon size={14} />
 									<span className={editorStyles.file__label}>{row.name}</span>
@@ -196,10 +206,13 @@ const Files: React.FC<{
 				return (
 					<div
 						key={row.path}
-						className={clsx(editorStyles.file, {
-							[editorStyles["file--active"]]: row.path === active,
-							[editorStyles["file--changed"]]: changed.includes(row.path)
-						})}
+						className={clsx(
+							editorStyles.file,
+							{
+								[editorStyles["file--active"]]: row.path === active,
+								[editorStyles["file--changed"]]: changed.includes(row.path)
+							}
+						)}
 						onContextMenu={event => openMenu(event, { kind: "file", path: row.path })}
 					>
 						<button
@@ -301,7 +314,10 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project
 			{lines.map((line, index) => (
 				<span
 					key={index}
-					className={clsx(editorStyles.terminal__line, editorStyles[`terminal__line--${line.tone}`])}
+					className={clsx(
+						editorStyles.terminal__line,
+						editorStyles[`terminal__line--${line.tone}`]
+					)}
 				>
 					{line.text}
 				</span>
@@ -353,7 +369,10 @@ const Logs: React.FC<{ logs: ProjectLog[] }> = ({ logs }) => {
 			{logs.map(line => (
 				<div
 					key={line.id}
-					className={clsx(editorStyles.log, editorStyles[`log--${line.level}`])}
+					className={clsx(
+						editorStyles.log,
+						editorStyles[`log--${line.level}`]
+					)}
 				>
 					<span className={editorStyles.log__time}>{time.format(line.time)}</span>
 					<span>{line.text}</span>
@@ -435,7 +454,12 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 									return (
 										<div
 											key={docKey}
-											className={clsx(editorStyles.doc, { [editorStyles["doc--open"]]: isOpen })}
+											className={clsx(
+												editorStyles.doc,
+												{
+													[editorStyles["doc--open"]]: isOpen
+												}
+											)}
 										>
 											<button
 												type="button"
@@ -657,7 +681,10 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 				{messages.map(message => (
 					<div
 						key={message.id}
-						className={clsx(editorStyles.message, editorStyles[`message--${message.author}`])}
+						className={clsx(
+							editorStyles.message,
+							editorStyles[`message--${message.author}`]
+						)}
 					>
 						<StyledTextWidget
 							size="s14"

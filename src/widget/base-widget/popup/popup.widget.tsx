@@ -51,10 +51,13 @@ export const PopupWidget = React.memo<{
 						tabIndex={-1}
 						aria-modal
 						aria-label={title}
-						className={clsx(popupStyles["popup-widget__card"], {
-							[popupStyles["popup-widget__card--wide"]]: size === "wide",
-							[popupStyles["popup-widget__card--danger"]]: tone === "danger"
-						})}
+						className={clsx(
+							popupStyles["popup-widget__card"],
+							{
+								[popupStyles["popup-widget__card--wide"]]: size === "wide",
+								[popupStyles["popup-widget__card--danger"]]: tone === "danger"
+							}
+						)}
 						initial={{ opacity: 0, y: 8, scale: 0.98 }}
 						animate={{ opacity: 1, y: 0, scale: 1 }}
 						exit={{ opacity: 0, y: 8, scale: 0.98 }}

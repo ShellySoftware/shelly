@@ -8,7 +8,10 @@ export const NoticeWidget: React.FC<{ tone?: "danger" | "warning"; action?: Reac
 }) => (
 	<div
 		role="alert"
-		className={clsx(noticeStyles["notice-widget"], noticeStyles[`notice-widget--${tone}`])}
+		className={clsx(
+			noticeStyles["notice-widget"],
+			noticeStyles[`notice-widget--${tone}`]
+		)}
 	>
 		<StyledTextWidget
 			size="s14"

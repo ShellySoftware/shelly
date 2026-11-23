@@ -105,7 +105,10 @@ export const App: React.FC = () => {
 				subtitle={t("connection.subtitle")}
 			>
 				<NoticeWidget tone="warning">{errorMessage(gate)}</NoticeWidget>
-				<div className={clsx(routesStyles.submit, routesStyles["submit--stack"])}>
+				<div className={clsx(
+					routesStyles.submit,
+					routesStyles["submit--stack"]
+				)}>
 					<ButtonWidget
 						variant="primary"
 						borderRadius="12px"

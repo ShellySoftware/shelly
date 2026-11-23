@@ -31,7 +31,12 @@ const Sections: React.FC<{ sections: SettingsSection[] }> = ({ sections }) => {
 					<NavLink
 						key={section}
 						to={`/settings/${section}`}
-						className={({ isActive }) => clsx(settingsStyles.sections__item, { [settingsStyles["sections__item--active"]]: isActive })}
+						className={({ isActive }) => clsx(
+							settingsStyles.sections__item,
+							{
+								[settingsStyles["sections__item--active"]]: isActive
+							}
+						)}
 					>
 						{t(`settings.sections.${section}`)}
 					</NavLink>

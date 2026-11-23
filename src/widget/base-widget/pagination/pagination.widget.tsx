@@ -59,9 +59,12 @@ export const PaginationWidget = React.memo<PaginationWidgetProps>(({
 								aria-label={pageLabel?.(item)}
 								aria-current={item === page ? "page" : undefined}
 								aria-disabled={isDisabled}
-								className={clsx(paginationStyles["pagination-widget__page"], {
-									[paginationStyles["pagination-widget__page--current"]]: item === page
-								})}
+								className={clsx(
+									paginationStyles["pagination-widget__page"],
+									{
+										[paginationStyles["pagination-widget__page--current"]]: item === page
+									}
+								)}
 								onClick={() => {
 									if (!isDisabled && item !== page) onChange(item);
 								}}

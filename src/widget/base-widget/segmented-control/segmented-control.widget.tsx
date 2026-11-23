@@ -41,7 +41,12 @@ function SegmentedControlBase<TValue extends string>({ options, value, label, si
 			ref={containerRef}
 			role="radiogroup"
 			aria-label={label}
-			className={clsx(segmentedControlStyles["segmented-control-widget"], { [segmentedControlStyles["segmented-control-widget--small"]]: size === "small" })}
+			className={clsx(
+				segmentedControlStyles["segmented-control-widget"],
+				{
+					[segmentedControlStyles["segmented-control-widget--small"]]: size === "small"
+				}
+			)}
 		>
 			{indicator && (
 				<motion.span
@@ -66,9 +71,12 @@ function SegmentedControlBase<TValue extends string>({ options, value, label, si
 						aria-checked={isActive}
 						tabIndex={isActive ? 0 : -1}
 						disabled={!!option.disabledHint}
-						className={clsx(segmentedControlStyles["segmented-control-widget__option"], {
-							[segmentedControlStyles["segmented-control-widget__option--active"]]: isActive
-						})}
+						className={clsx(
+							segmentedControlStyles["segmented-control-widget__option"],
+							{
+								[segmentedControlStyles["segmented-control-widget__option--active"]]: isActive
+							}
+						)}
 						onClick={() => onChange(option.value)}
 						onKeyDown={event => handleKeyDown(event, index)}
 					>

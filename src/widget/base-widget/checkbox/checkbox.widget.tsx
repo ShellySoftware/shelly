@@ -16,12 +16,15 @@ export const CheckboxWidget = React.memo<CheckboxWidgetProps>(({
 			aria-checked={isChecked}
 			aria-label={label ?? text}
 			aria-disabled={isDisabled}
-			className={clsx(checkboxStyles["checkbox-widget"], {
-				[checkboxStyles["checkbox-widget--checked"]]: isChecked,
-				[checkboxStyles["checkbox-widget--touched"]]: isTouched,
-				[checkboxStyles["checkbox-widget--interactive"]]: !isDisabled,
-				[checkboxStyles["checkbox-widget--disabled"]]: isDisabled
-			})}
+			className={clsx(
+				checkboxStyles["checkbox-widget"],
+				{
+					[checkboxStyles["checkbox-widget--checked"]]: isChecked,
+					[checkboxStyles["checkbox-widget--touched"]]: isTouched,
+					[checkboxStyles["checkbox-widget--interactive"]]: !isDisabled,
+					[checkboxStyles["checkbox-widget--disabled"]]: isDisabled
+				}
+			)}
 			onClick={() => {
 				if (isDisabled) return;
 				setIsTouched(true);
@@ -49,9 +52,12 @@ export const CheckboxWidget = React.memo<CheckboxWidgetProps>(({
 
 	return (
 		<label
-			className={clsx(checkboxStyles["checkbox-widget__row"], {
-				[checkboxStyles["checkbox-widget__row--disabled"]]: isDisabled
-			})}
+			className={clsx(
+				checkboxStyles["checkbox-widget__row"],
+				{
+					[checkboxStyles["checkbox-widget__row--disabled"]]: isDisabled
+				}
+			)}
 		>
 			{box}
 			<span

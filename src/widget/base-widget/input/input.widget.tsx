@@ -22,16 +22,19 @@ const InputBaseWidget = forwardRef<HTMLInputElement, InputWidgetProps & { isFloa
 	return (
 		<div className={inputStyles["input-widget"]}>
 			<div
-				className={clsx(inputStyles["input-widget__field"], {
-					[inputStyles["input-widget__field--floating"]]: isFloating,
-					[inputStyles["input-widget__field--with-icon"]]: !!iconRight,
-					[inputStyles["input-widget__field--interactive"]]: !isLocked,
-					[inputStyles["input-widget__field--focused"]]: isFocused && !isLocked,
-					[inputStyles["input-widget__field--error"]]: isError,
-					[inputStyles["input-widget__field--disabled"]]: isDisabled,
-					[inputStyles["input-widget__field--read-only"]]: isReadOnly,
-					[inputStyles["input-widget__field--picker"]]: isPicker && !isLocked
-				})}
+				className={clsx(
+					inputStyles["input-widget__field"],
+					{
+						[inputStyles["input-widget__field--floating"]]: isFloating,
+						[inputStyles["input-widget__field--with-icon"]]: !!iconRight,
+						[inputStyles["input-widget__field--interactive"]]: !isLocked,
+						[inputStyles["input-widget__field--focused"]]: isFocused && !isLocked,
+						[inputStyles["input-widget__field--error"]]: isError,
+						[inputStyles["input-widget__field--disabled"]]: isDisabled,
+						[inputStyles["input-widget__field--read-only"]]: isReadOnly,
+						[inputStyles["input-widget__field--picker"]]: isPicker && !isLocked
+					}
+				)}
 			>
 				<input
 					ref={ref}
@@ -59,9 +62,12 @@ const InputBaseWidget = forwardRef<HTMLInputElement, InputWidgetProps & { isFloa
 				{isFloating && (
 					<label
 						htmlFor={id}
-						className={clsx(inputStyles["input-widget__label"], {
-							[inputStyles["input-widget__label--up"]]: isLabelUp
-						})}
+						className={clsx(
+							inputStyles["input-widget__label"],
+							{
+								[inputStyles["input-widget__label--up"]]: isLabelUp
+							}
+						)}
 					>
 						{placeholder}
 					</label>
@@ -77,9 +83,12 @@ const InputBaseWidget = forwardRef<HTMLInputElement, InputWidgetProps & { isFloa
 			</div>
 			<div
 				aria-live="polite"
-				className={clsx(inputStyles["input-widget__error"], {
-					[inputStyles["input-widget__error--visible"]]: visible
-				})}
+				className={clsx(
+					inputStyles["input-widget__error"],
+					{
+						[inputStyles["input-widget__error--visible"]]: visible
+					}
+				)}
 			>
 				<DangerIcon
 					size={16}
@@ -129,12 +138,16 @@ export const TextAreaWidget = React.memo<TextAreaWidgetProps>(({
 	return (
 		<div className={inputStyles["input-widget"]}>
 			<div
-				className={clsx(inputStyles["input-widget__field"], inputStyles["input-widget__field--multiline"], {
-					[inputStyles["input-widget__field--interactive"]]: !isDisabled,
-					[inputStyles["input-widget__field--focused"]]: isFocused && !isDisabled,
-					[inputStyles["input-widget__field--error"]]: isError,
-					[inputStyles["input-widget__field--disabled"]]: isDisabled
-				})}
+				className={clsx(
+					inputStyles["input-widget__field"],
+					inputStyles["input-widget__field--multiline"],
+					{
+						[inputStyles["input-widget__field--interactive"]]: !isDisabled,
+						[inputStyles["input-widget__field--focused"]]: isFocused && !isDisabled,
+						[inputStyles["input-widget__field--error"]]: isError,
+						[inputStyles["input-widget__field--disabled"]]: isDisabled
+					}
+				)}
 			>
 				<textarea
 					ref={areaRef}
@@ -154,9 +167,12 @@ export const TextAreaWidget = React.memo<TextAreaWidgetProps>(({
 			</div>
 			<div
 				aria-live="polite"
-				className={clsx(inputStyles["input-widget__error"], {
-					[inputStyles["input-widget__error--visible"]]: visible
-				})}
+				className={clsx(
+					inputStyles["input-widget__error"],
+					{
+						[inputStyles["input-widget__error--visible"]]: visible
+					}
+				)}
 			>
 				<DangerIcon
 					size={16}
@@ -188,9 +204,14 @@ export const InputSearchWidget = React.memo<InputSearchWidgetProps>(({
 
 	return (
 		<label
-			className={clsx(inputStyles["input-search-widget"], inputStyles[`input-search-widget--${size}`], {
-				[inputStyles["input-search-widget--radius-12px"]]: borderRadius === "12px"
-			}, className)}
+			className={clsx(
+				inputStyles["input-search-widget"],
+				inputStyles[`input-search-widget--${size}`],
+				{
+					[inputStyles["input-search-widget--radius-12px"]]: borderRadius === "12px"
+				},
+				className
+			)}
 		>
 			<LoupeIcon
 				size={16}
@@ -216,9 +237,12 @@ export const InputSearchWidget = React.memo<InputSearchWidgetProps>(({
 				}}
 			/>
 			<span
-				className={clsx(inputStyles["input-search-widget__clear"], {
-					[inputStyles["input-search-widget__clear--visible"]]: !!value
-				})}
+				className={clsx(
+					inputStyles["input-search-widget__clear"],
+					{
+						[inputStyles["input-search-widget__clear--visible"]]: !!value
+					}
+				)}
 			>
 				<ButtonIconWidget
 					icon={CloseIcon}

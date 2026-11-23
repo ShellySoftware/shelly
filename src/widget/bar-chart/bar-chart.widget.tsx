@@ -39,7 +39,12 @@ export const BarChartWidget: React.FC<{
 						<span
 							key={bar.label}
 							title={bar.tip}
-							className={clsx(barChartStyles["bar-chart-widget__bar"], { [barChartStyles["bar-chart-widget__bar--accent"]]: index === highlight })}
+							className={clsx(
+								barChartStyles["bar-chart-widget__bar"],
+								{
+									[barChartStyles["bar-chart-widget__bar--accent"]]: index === highlight
+								}
+							)}
 							style={{ height: `${Math.max(2, bar.value)}%` }}
 						>
 							{index === highlight && (

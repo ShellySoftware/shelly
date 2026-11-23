@@ -21,7 +21,12 @@ export const ListItemWidget: React.FC<{
 	<li className={listStyles["list-item-widget"]}>
 		<span
 			aria-hidden
-			className={clsx(listStyles["list-item-widget__icon"], { [listStyles["list-item-widget__icon--dark"]]: iconTone === "dark" })}
+			className={clsx(
+				listStyles["list-item-widget__icon"],
+				{
+					[listStyles["list-item-widget__icon--dark"]]: iconTone === "dark"
+				}
+			)}
 			style={iconColor ? { backgroundColor: iconColor, color: iconTextColor } : undefined}
 		>
 			{image ? (
