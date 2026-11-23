@@ -105,6 +105,10 @@ pub async fn handle(app: AppHandle, request: Request<Vec<u8>>) -> Response<Vec<u
             builder = builder.header(name, value);
         }
     }
+    let kind = response.headers().get(header::CONTENT_TYPE.as_str()).and_then(|value| value.to_str().ok()).unwrap_or_default().to_ascii_lowercase();
+    if kind.contains("html") || kind.contains("xml") || kind.contains("svg") || kind.contains("javascript") {
+        builder = builder.header(header::CONTENT_SECURITY_POLICY, "sandbox");
+    }
     let body = response.bytes().await.map(|bytes| bytes.to_vec()).unwrap_or_default();
     builder.body(body).unwrap_or_default()
 }

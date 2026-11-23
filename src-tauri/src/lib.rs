@@ -16,10 +16,31 @@ fn fit_main_window_to_monitor(window: &tauri::WebviewWindow) {
     placement::place_centered(window, &area, width, height);
 }
 
+fn is_app_url(url: &tauri::Url) -> bool {
+    let host = url.host_str().unwrap_or_default();
+    match url.scheme() {
+        "tauri" => host == "localhost",
+        scheme if scheme == backend::pages::SCHEME || scheme == backend::previews::SCHEME => host == "localhost",
+        "http" | "https" => {
+            host == "tauri.localhost"
+                || host == format!("{}.localhost", backend::pages::SCHEME)
+                || host == format!("{}.localhost", backend::previews::SCHEME)
+                || (cfg!(debug_assertions) && host == "localhost" && url.port() == Some(5180))
+        }
+        "about" => url.as_str() == "about:blank",
+        _ => false
+    }
+}
+
+fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("navigation-guard").on_navigation(|_, url| is_app_url(url)).build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     application::ui::platform::display_backend::prefer_wayland();
     tauri::Builder::default()
+        .plugin(navigation_guard())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {

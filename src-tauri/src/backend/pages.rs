@@ -63,8 +63,12 @@ fn project_of(app: &AppHandle, key: &str) -> Option<String> {
 }
 
 fn is_page_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
     !path.contains("..")
         && !path.contains("//")
+        && !lower.contains("%2e")
+        && !lower.contains("%2f")
+        && !lower.contains("%5c")
         && path.chars().all(|char| char.is_ascii_alphanumeric() || "/-_.%".contains(char))
 }
 
