@@ -21,6 +21,7 @@ pub fn run() {
     application::ui::platform::display_backend::prefer_wayland();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             application::ui::tray::show_main_window(app);
         }))
@@ -28,6 +29,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             app.manage(application::session::AppState::open(data_dir));
             app.manage(backend::realtime::Realtime::default());
+            app.manage(application::notifier::Notifier::default());
             app.manage(backend::pages::Pages::default());
             app.manage(restore::MainWindowRestore::default());
             application::ui::tray::create_tray(app.handle())?;

@@ -5,6 +5,8 @@ macro_rules! handler {
 
             crate::commands::app::app_set_background,
             crate::commands::app::app_set_language,
+            crate::commands::app::app_device_notifications,
+            crate::commands::app::app_set_device_notifications,
             crate::commands::editor::editor_open,
             crate::commands::dialog::dialog_pick_files,
             crate::commands::dialog::dialog_pick_image,

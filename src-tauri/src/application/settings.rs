@@ -7,7 +7,8 @@ const FILE_NAME: &str = "settings.json";
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Settings {
     pub server: Option<String>,
-    pub language: Option<String>
+    pub language: Option<String>,
+    pub device_notifications: Option<bool>
 }
 
 fn path(data_dir: &Path) -> PathBuf {

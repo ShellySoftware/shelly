@@ -1,5 +1,7 @@
 use tauri::window::Color;
+use tauri::plugin::PermissionState;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_notification::NotificationExt;
 
 use crate::application::locale::Language;
 use crate::application::session::AppState;
@@ -18,6 +20,47 @@ pub fn app_set_language(app: AppHandle, language: String) -> Result<(), ApiError
     }
     tray::set_language(&app, language);
     Ok(())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceNotifications {
+    is_enabled: bool,
+    is_allowed: bool
+}
+
+fn stored_device_notifications(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let enabled = state.settings.lock().map(|settings| settings.device_notifications).unwrap_or(None);
+    enabled.unwrap_or(true)
+}
+
+fn save_device_notifications(app: &AppHandle, is_enabled: bool) -> Result<(), ApiError> {
+    let state = app.state::<AppState>();
+    let mut settings = state.settings.lock().map_err(|_| ApiError::new(0, "storage"))?;
+    settings.device_notifications = Some(is_enabled);
+    settings::save(&state.data_dir, &settings).map_err(|_| ApiError::new(0, "storage"))
+}
+
+#[tauri::command]
+pub fn app_device_notifications(app: AppHandle) -> DeviceNotifications {
+    let is_allowed = !matches!(app.notification().permission_state(), Ok(PermissionState::Denied));
+    DeviceNotifications { is_enabled: stored_device_notifications(&app) && is_allowed, is_allowed }
+}
+
+#[tauri::command]
+pub fn app_set_device_notifications(app: AppHandle, is_enabled: bool) -> Result<DeviceNotifications, ApiError> {
+    if !is_enabled {
+        save_device_notifications(&app, false)?;
+        return Ok(DeviceNotifications { is_enabled: false, is_allowed: !matches!(app.notification().permission_state(), Ok(PermissionState::Denied)) });
+    }
+    let permission = match app.notification().permission_state() {
+        Ok(PermissionState::Granted) => PermissionState::Granted,
+        _ => app.notification().request_permission().unwrap_or(PermissionState::Denied)
+    };
+    let is_allowed = matches!(permission, PermissionState::Granted);
+    save_device_notifications(&app, is_allowed)?;
+    Ok(DeviceNotifications { is_enabled: is_allowed, is_allowed })
 }
 
 fn parse_color(hex: &str) -> Option<Color> {

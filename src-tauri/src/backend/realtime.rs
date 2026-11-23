@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::application::generation::Generation;
-use crate::application::session;
+use crate::application::{notifier, session};
 
 pub const STATE_EVENT: &str = "realtime:state";
 pub const MESSAGE_EVENT: &str = "realtime:event";
@@ -65,11 +65,17 @@ async fn run(app: AppHandle, socket_url: String, token: String, generation: u64)
     loop {
         let on_connected = || {
             let realtime = app.state::<Realtime>();
-            realtime.generation.if_current(generation, || realtime.set_connected(&app, true));
+            realtime.generation.if_current(generation, || {
+                realtime.set_connected(&app, true);
+                notifier::remember_current(&app);
+            });
         };
         let on_event = |value: Value| {
             let realtime = app.state::<Realtime>();
             realtime.generation.if_current(generation, || {
+                if value.get("event").and_then(Value::as_str) == Some("notifications:updated") {
+                    notifier::on_updated(&app);
+                }
                 let _ = app.emit(MESSAGE_EVENT, value);
             });
         };

@@ -1058,7 +1058,7 @@
 		},
 		"notifications": {
 			"title": "What to notify about",
-			"note": "Notifications arrive in the app. Projects send their own through notify — those are not set here.",
+			"note": "Notifications arrive in the app and, if turned on, on this computer. Projects send their own through notify — turn them off by not allowing notifications on the project's Permissions tab.",
 			"items": {
 				"disk": {
 					"title": "Disks",
@@ -1080,6 +1080,11 @@
 					"title": "Updates",
 					"text": "A new version of Shelly is out."
 				}
+			},
+			"device": {
+				"title": "Show on this computer",
+				"text": "System notifications when the Shelly window is minimized, hidden in the tray or you are in another app. Applies to this computer only.",
+				"denied": "Notifications for Shelly are turned off in the system settings. Allow them there, then turn this on again."
 			}
 		},
 		"app": {

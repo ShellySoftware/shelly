@@ -5,6 +5,7 @@ import { NavLink } from "react-router-dom";
 import settingsStyles from "./settings.module.scss";
 import { Theme, useTheme } from "@/hooks/theme.use";
 import { aiApi } from "@/api/ai.api";
+import { appApi, DeviceNotifications } from "@/api/app.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { settingsApi } from "@/api/settings.api";
 import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
@@ -612,10 +613,37 @@ Ai.displayName = "Settings.Ai";
 
 const Notifications: React.FC<{ notifications: SettingsData["notifications"]; onChange: (key: NotificationKey, isEnabled: boolean) => void }> = ({ notifications, onChange }) => {
 	const { t } = useTranslation();
+	const [onDevice, setOnDevice] = useState<DeviceNotifications | null>(null);
+
+	useEffect(() => {
+		void appApi.deviceNotifications().then(value => setOnDevice(value ?? { isEnabled: true, isAllowed: true })).catch(() => setOnDevice({ isEnabled: true, isAllowed: true }));
+	}, []);
+
+	const changeOnDevice = (isEnabled: boolean) => {
+		const previous = onDevice;
+		setOnDevice(current => ({ isAllowed: current?.isAllowed ?? true, isEnabled }));
+		void appApi.setDeviceNotifications(isEnabled)
+			.then(value => setOnDevice(value ?? { isEnabled, isAllowed: true }))
+			.catch(() => setOnDevice(previous));
+	}
 
 	return (
 		<CardWidget title={t("settings.notifications.title")}>
 			<div className={settingsStyles.rows}>
+				<Row
+					title={t("settings.notifications.device.title")}
+					text={t("settings.notifications.device.text")}
+				>
+					<ToggleSwitchWidget
+						label={t("settings.notifications.device.title")}
+						isChecked={onDevice?.isEnabled ?? true}
+						isDisabled={onDevice === null}
+						onChange={changeOnDevice}
+					/>
+				</Row>
+				<RevealWidget isOpen={onDevice?.isAllowed === false}>
+					<NoticeWidget tone="warning">{t("settings.notifications.device.denied")}</NoticeWidget>
+				</RevealWidget>
 				{NOTIFICATIONS.map(key => (
 					<Row
 						key={key}
