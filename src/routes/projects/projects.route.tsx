@@ -19,7 +19,7 @@ import { hasErrors, isSame } from "@/utils/project-settings.util";
 
 let lastProjectId: string | null = null;
 
-const TABS: ProjectTab[] = ["interface", "code", "settings", "api", "domains", "logs", "permissions"];
+const TABS: ProjectTab[] = ["interface", "code", "map", "settings", "api", "domains", "logs", "permissions"];
 
 export const ProjectsRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
@@ -358,6 +358,12 @@ export const ProjectsRoute: React.FC = () => {
 										onOpen={() => void editorApi.open(project.id).catch(() => undefined)}
 									/>
 								)}
+								{tab === "map" && (
+									<Projects.Map
+										project={project}
+										onOpen={(file, line) => void editorApi.open(project.id, { file, line }).catch(() => undefined)}
+									/>
+								)}
 								{tab === "api" && (
 									<Projects.Api
 										endpoints={project.endpoints}
@@ -446,7 +452,7 @@ export const ProjectsRoute: React.FC = () => {
 										)}
 									</CardWidget>
 								)}
-								{tab !== "interface" && (
+								{tab !== "interface" && tab !== "map" && (
 									<div className={projectsStyles.projects__side}>
 										<Projects.Status
 											project={project}

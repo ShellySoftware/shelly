@@ -18,7 +18,7 @@ export type SettingField =
 export type SettingValue = string | number | boolean | string[];
 export type SettingValues = Record<string, SettingValue>;
 export type ProjectTemplate = "blank" | "accounts" | "telegram" | "react" | "vue";
-export type ProjectTab = "interface" | "code" | "settings" | "api" | "domains" | "logs" | "permissions";
+export type ProjectTab = "interface" | "code" | "map" | "settings" | "api" | "domains" | "logs" | "permissions";
 
 export interface ProjectFile {
 	path: string;

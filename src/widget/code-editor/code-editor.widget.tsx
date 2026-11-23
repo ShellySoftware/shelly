@@ -73,10 +73,11 @@ export const CodeEditorWidget: React.FC<{
 	original?: string;
 	revision: number;
 	label: string;
+	reveal?: { line: number; key: number } | null;
 	completions?: CompletionSource;
 	hover?: (text: string) => CodeEditorHover | null;
 	onChange: (content: string) => void;
-}> = ({ path, content, original, revision, label, completions, hover, onChange }) => {
+}> = ({ path, content, original, revision, label, reveal = null, completions, hover, onChange }) => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const viewRef = useRef<EditorView | null>(null);
 	const statesRef = useRef(new Map<string, EditorState>());
@@ -140,6 +141,14 @@ export const CodeEditorWidget: React.FC<{
 			]
 		}));
 	}, [path, revision]);
+
+	useEffect(() => {
+		const view = viewRef.current;
+		if (!view || !reveal) return;
+		const line = view.state.doc.line(Math.min(Math.max(1, reveal.line), view.state.doc.lines));
+		view.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: "center" }) });
+		view.focus();
+	}, [reveal?.key, path]);
 
 	return (
 		<div

@@ -1,0 +1,86 @@
+export type MapNodeKind = "page" | "site" | "endpoint" | "job" | "table" | "store" | "volume" | "remote" | "network" | "notify";
+export type MapEdgeKind = "calls" | "reads" | "writes" | "sends";
+
+export interface MapNode {
+	id: string;
+	kind: MapNodeKind;
+	label: string;
+	detail: string | null;
+	file: string | null;
+	line: number | null;
+	isPublic: boolean;
+	isClosed: boolean;
+	isMissing: boolean;
+}
+
+export interface MapEdge {
+	from: string;
+	to: string;
+	kind: MapEdgeKind;
+	label: string | null;
+}
+
+export interface ProjectMap {
+	nodes: MapNode[];
+	edges: MapEdge[];
+}
+
+export type ModuleKind = "entry" | "page" | "route" | "job" | "service" | "db" | "module" | "package";
+export type ModuleLinkKind = "imports" | "calls" | "cycle";
+
+export interface ModuleRow {
+	name: string;
+	side: string | null;
+	line: number | null;
+	key: string | null;
+	isUnused: boolean;
+}
+
+export interface ProjectModule {
+	id: string;
+	path: string;
+	kind: ModuleKind;
+	lines: number | null;
+	rows: ModuleRow[];
+	isOrphan: boolean;
+	users: number | null;
+}
+
+export interface ModuleLink {
+	from: string;
+	to: string;
+	kind: ModuleLinkKind;
+	names: string[];
+}
+
+export interface ProjectModules {
+	modules: ProjectModule[];
+	links: ModuleLink[];
+}
+
+export type FlowActorKind = "page" | "site" | "client" | "schedule" | "handler" | "database" | "store" | "volume" | "remote" | "network" | "notify";
+export type FlowStepKind = "calls" | "reads" | "writes" | "sends" | "back" | "error";
+
+export interface FlowActor {
+	id: string;
+	kind: FlowActorKind;
+	label: string;
+}
+
+export type FlowStep =
+	| { type: "message"; from: string; to: string; kind: FlowStepKind; text: string; file: string | null; line: number | null }
+	| { type: "self"; at: string; text: string; place: string | null; file: string | null; line: number | null }
+	| { type: "block"; kind: "opt" | "loop"; condition: string; steps: FlowStep[] };
+
+export interface Flow {
+	id: string;
+	title: string;
+	file: string;
+	line: number;
+	actors: FlowActor[];
+	steps: FlowStep[];
+}
+
+export interface ProjectFlows {
+	flows: Flow[];
+}

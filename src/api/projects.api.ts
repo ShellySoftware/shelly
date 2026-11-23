@@ -1,7 +1,10 @@
 import { request } from "@/api/http.api";
 import { mocked, previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
+import { ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
 import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, ProjectTemplate, SettingValues } from "@/interfaces/projects.interface";
+import { projectFlowsMock } from "@/mock/project-flows.mock";
+import { projectMapMock, projectModulesMock } from "@/mock/project-map.mock";
 import { deployMock, domainCheckMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
 
 const at = (id: string): string => `/projects/${encodeURIComponent(id)}`;
@@ -9,6 +12,9 @@ const at = (id: string): string => `/projects/${encodeURIComponent(id)}`;
 export const projectsApi = {
 	list: (): Promise<Projects> => previewOr(() => request<Projects>("GET", "/projects"), () => projectsMock()),
 	get: (id: string): Promise<Project> => previewOr(() => request<Project>("GET", at(id)), () => projectMock(id)),
+	map: (id: string): Promise<ProjectMap> => previewOr(() => request<ProjectMap>("GET", `${at(id)}/map`), () => projectMapMock(id), 400),
+	flows: (id: string): Promise<ProjectFlows> => previewOr(() => request<ProjectFlows>("GET", `${at(id)}/flows`), () => projectFlowsMock(), 400),
+	modules: (id: string): Promise<ProjectModules> => previewOr(() => request<ProjectModules>("GET", `${at(id)}/modules`), () => projectModulesMock(), 400),
 	save: (id: string, values: SettingValues): Promise<SettingValues> => previewOr(
 		() => request<{ values: SettingValues }>("POST", `${at(id)}/settings`, { values }).then(result => result.values), () => values, 700
 	),

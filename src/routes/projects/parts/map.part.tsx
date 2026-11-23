@@ -1,0 +1,800 @@
+import clsx from "clsx";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CategoryIcon, GlobeIcon, NotificationIcon, PaperIcon, SendIcon, SwapIcon, TimeCircleIcon } from "@/assets/icons/iconly/bold";
+import { BoxIcon, CloudIcon, DiskIcon } from "@/assets/icons/custom";
+import projectsStyles from "../projects.module.scss";
+import { projectsApi } from "@/api/projects.api";
+import { MapEdge, MapEdgeKind, MapNode, MapNodeKind, ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
+import { FlowView } from "@/routes/projects/parts/map-flow.part";
+import { callsLabelOf, linkLabelOf, MODULE_COLUMNS, ModuleCard, moduleColumnOf, touchedBy } from "@/routes/projects/parts/map-modules.part";
+import { Project } from "@/interfaces/projects.interface";
+import { CardWidget, NoticeWidget, RevealWidget, SelectOptionWidget, SkeletonWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import { PORT_GAP, portsNeeded, routeEdges } from "@/utils/map-route.util";
+import { DATABASE_ID, Schema, schemaOf } from "@/utils/map-schema.util";
+
+type IconComponent = React.FC<{ size?: number; className?: string }>;
+
+interface Line {
+	key: string;
+	d: string;
+	kind: string;
+	label?: string | null;
+	labelX?: number;
+	labelY?: number;
+	endX?: number;
+	endY?: number;
+	isLoop?: boolean;
+}
+
+type MapView = "schema" | "modules" | "flows";
+
+const ICONS: Record<MapNodeKind, IconComponent> = {
+	page: PaperIcon,
+	site: GlobeIcon,
+	endpoint: SwapIcon,
+	job: TimeCircleIcon,
+	table: CategoryIcon,
+	store: BoxIcon,
+	volume: DiskIcon,
+	remote: CloudIcon,
+	network: SendIcon,
+	notify: NotificationIcon
+}
+
+const EDGE_KINDS: MapEdgeKind[] = ["calls", "reads", "writes", "sends"];
+const MIN_SCALE = 0.4;
+const MAX_SCALE = 2;
+const ZOOM_STEP = 1.2;
+const FIT_PADDING = 48;
+const FIT_MIN_SCALE = 0.7;
+const GRID_SIZE = 24;
+const DRAG_THRESHOLD = 4;
+
+interface View {
+	x: number;
+	y: number;
+	scale: number;
+}
+
+interface Drag {
+	startX: number;
+	startY: number;
+	pointer: number;
+	isMoving: boolean;
+	from: View;
+}
+
+const clampScale = (scale: number): number => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+
+const offsetIn = (element: HTMLElement, scene: HTMLElement): { x: number; y: number } => {
+	let x = 0;
+	let y = 0;
+	let current: HTMLElement | null = element;
+	while (current && current !== scene) {
+		x += current.offsetLeft;
+		y += current.offsetTop;
+		current = current.offsetParent as HTMLElement | null;
+	}
+	return { x, y };
+}
+const CODE_KINDS = new Set<MapNodeKind>(["endpoint", "table", "store", "volume", "remote", "network", "job"]);
+
+const chainOf = (edges: MapEdge[], start: string): { nodes: Set<string>; edges: Set<MapEdge> } => {
+	const nodes = new Set([start]);
+	const lit = new Set<MapEdge>();
+	const follow = (forward: boolean) => {
+		const queue = [start];
+		const seen = new Set([start]);
+		while (queue.length > 0) {
+			const current = queue.shift() as string;
+			for (const edge of edges) {
+				const [from, to] = forward ? [edge.from, edge.to] : [edge.to, edge.from];
+				if (from !== current) continue;
+				lit.add(edge);
+				nodes.add(to);
+				if (!seen.has(to)) {
+					seen.add(to);
+					queue.push(to);
+				}
+			}
+		}
+	}
+	follow(true);
+	follow(false);
+	return { nodes, edges: lit };
+}
+
+const Node: React.FC<{
+	node: MapNode;
+	isDim: boolean;
+	isActive: boolean;
+	nodeRef: (element: HTMLButtonElement | null) => void;
+	onHover: (id: string | null) => void;
+	onOpen: (node: MapNode) => void;
+	minHeight?: number;
+}> = ({ node, isDim, isActive, nodeRef, onHover, onOpen, minHeight }) => {
+	const { t } = useTranslation();
+	const Icon = ICONS[node.kind];
+	const label = node.kind === "site" ? t("projects.map.kinds.site") : node.kind === "notify" ? t("projects.map.kinds.notify") : node.label;
+	const facts = [
+		node.kind === "site" || node.kind === "notify" ? null : t(`projects.map.kinds.${node.kind}`),
+		node.detail,
+		node.isPublic ? t("projects.map.public") : null
+	].filter(Boolean).join(" · ");
+	const warning = node.isMissing ? t("projects.map.missing") : node.isClosed ? t("projects.map.closed") : null;
+
+	return (
+		<button
+			ref={nodeRef}
+			type="button"
+			disabled={!node.file}
+			data-map-node={node.id}
+			data-map-file={node.file ?? undefined}
+			data-map-line={node.line ?? 1}
+			className={clsx(
+				projectsStyles.map__node,
+				projectsStyles[`map__node--${node.kind}`],
+				{
+					[projectsStyles["map__node--dim"]]: isDim,
+					[projectsStyles["map__node--active"]]: isActive,
+					[projectsStyles["map__node--warning"]]: !!warning
+				}
+			)}
+			style={minHeight ? { minHeight } : undefined}
+			onMouseEnter={() => onHover(node.id)}
+			onMouseLeave={() => onHover(null)}
+			onFocus={() => onHover(node.id)}
+			onBlur={() => onHover(null)}
+			onClick={() => onOpen(node)}
+		>
+			<span
+				aria-hidden
+				className={projectsStyles.map__icon}
+			>
+				<Icon size={16} />
+			</span>
+			<span className={projectsStyles.map__text}>
+				<span className={clsx(
+					projectsStyles.map__label,
+					{
+						[projectsStyles["map__label--code"]]: CODE_KINDS.has(node.kind)
+					}
+				)}>
+					{label}
+				</span>
+				{facts && <span className={projectsStyles.map__facts}>{facts}</span>}
+				{warning && <span className={projectsStyles.map__warning}>{warning}</span>}
+			</span>
+		</button>
+	);
+}
+
+Node.displayName = "Projects.MapNode";
+
+const Cylinder: React.FC<{
+	node: MapNode;
+	rows: string[];
+	isDim: boolean;
+	isActive: boolean;
+	nodeRef: (element: HTMLButtonElement | null) => void;
+	onHover: (id: string | null) => void;
+	onOpen: (node: MapNode) => void;
+	minHeight?: number;
+}> = ({ node, rows, isDim, isActive, nodeRef, onHover, onOpen, minHeight }) => {
+	const { t } = useTranslation();
+	const title = node.id === DATABASE_ID ? t("projects.map.database") : node.label;
+	const facts = node.id === DATABASE_ID ? rows : [node.detail ?? t(`projects.map.kinds.${node.kind}`)];
+	const warning = node.isClosed ? t("projects.map.closed") : null;
+
+	return (
+		<button
+			ref={nodeRef}
+			type="button"
+			disabled={!node.file}
+			data-map-node={node.id}
+			data-map-file={node.file ?? undefined}
+			data-map-line={node.line ?? 1}
+			className={clsx(
+				projectsStyles.map__cylinder,
+				projectsStyles[`map__cylinder--${node.id === DATABASE_ID ? "database" : node.kind}`],
+				{
+					[projectsStyles["map__cylinder--dim"]]: isDim,
+					[projectsStyles["map__cylinder--active"]]: isActive
+				}
+			)}
+			style={minHeight ? { minHeight } : undefined}
+			onMouseEnter={() => onHover(node.id)}
+			onMouseLeave={() => onHover(null)}
+			onFocus={() => onHover(node.id)}
+			onBlur={() => onHover(null)}
+			onClick={() => onOpen(node)}
+		>
+			<span className={clsx(
+				projectsStyles.map__label,
+				{
+					[projectsStyles["map__label--code"]]: node.id !== DATABASE_ID
+				}
+			)}>
+				{title}
+			</span>
+			{facts.map(fact => (
+				<span
+					key={fact}
+					className={projectsStyles.map__row}
+				>
+					{fact}
+				</span>
+			))}
+			{warning && <span className={projectsStyles.map__warning}>{warning}</span>}
+		</button>
+	);
+}
+
+Cylinder.displayName = "Projects.MapCylinder";
+
+export const Map: React.FC<{ project: Project; onOpen: (file: string, line: number) => void }> = ({ project, onOpen }) => {
+	const { t } = useTranslation();
+	const [map, setMap] = useState<ProjectMap | null>(null);
+	const [isFailed, setIsFailed] = useState(false);
+	const [hovered, setHovered] = useState<string | null>(null);
+	const [lines, setLines] = useState<Line[]>([]);
+	const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
+	const [isDragging, setIsDragging] = useState(false);
+	const viewportRef = useRef<HTMLDivElement>(null);
+	const sceneRef = useRef<HTMLDivElement>(null);
+	const nodeRefs = useRef(new globalThis.Map<string, HTMLElement>());
+	const [mapView, setMapView] = useState<MapView>("schema");
+	const [modules, setModules] = useState<ProjectModules | null>(null);
+	const [moduleHover, setModuleHover] = useState<{ module?: string; key?: string } | null>(null);
+	const [expanded, setExpanded] = useState<Set<string>>(new Set());
+	const [flows, setFlows] = useState<ProjectFlows | null>(null);
+	const [flowId, setFlowId] = useState<string | null>(null);
+	const orderedFlows = useMemo(() => [...(flows?.flows ?? [])].sort((left, right) => Number(left.id.startsWith("job:")) - Number(right.id.startsWith("job:"))), [flows]);
+	const flow = orderedFlows.find(item => item.id === flowId) ?? orderedFlows[0] ?? null;
+	const isMovedRef = useRef(false);
+	const dragRef = useRef<Drag | null>(null);
+	const skipClickUntilRef = useRef(0);
+	const schema = useMemo<Schema | null>(() => (map ? schemaOf(map) : null), [map]);
+	const columnRefs = useRef<(HTMLDivElement | null)[]>([]);
+	const graphEdges = useMemo(() => schema?.edges ?? [], [schema]);
+	const heights = useMemo(() => new globalThis.Map([...portsNeeded(graphEdges)].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0])), [graphEdges]);
+	const chain = useMemo(() => (hovered ? chainOf(graphEdges, hovered) : null), [graphEdges, hovered]);
+	const touched = useMemo(() => (modules ? touchedBy(modules, moduleHover) : null), [modules, moduleHover]);
+
+	useEffect(() => {
+		if (mapView !== "modules") return;
+		let isActive = true;
+		projectsApi.modules(project.id).then(found => {
+			if (isActive) setModules(found);
+		}, () => {
+			if (isActive) setIsFailed(true);
+		});
+		return () => {
+			isActive = false;
+		}
+	}, [mapView, project.id, project.version]);
+
+	useEffect(() => {
+		if (mapView !== "flows") return;
+		let isActive = true;
+		projectsApi.flows(project.id).then(found => {
+			if (isActive) setFlows(found);
+		}, () => {
+			if (isActive) setIsFailed(true);
+		});
+		return () => {
+			isActive = false;
+		}
+	}, [mapView, project.id, project.version]);
+
+	useEffect(() => {
+		let isActive = true;
+		setIsFailed(false);
+		projectsApi.map(project.id).then(found => {
+			if (isActive) setMap(found);
+		}, () => {
+			if (isActive) setIsFailed(true);
+		});
+		return () => {
+			isActive = false;
+		}
+	}, [project.id, project.version]);
+
+	const fit = () => {
+		const viewport = viewportRef.current;
+		const scene = sceneRef.current;
+		if (!viewport || !scene || scene.offsetWidth === 0) return;
+		const whole = Math.min(1, (viewport.clientWidth - FIT_PADDING) / scene.offsetWidth, (viewport.clientHeight - FIT_PADDING) / scene.offsetHeight);
+		const scale = clampScale(Math.max(whole, FIT_MIN_SCALE));
+		const width = scene.offsetWidth * scale;
+		const height = scene.offsetHeight * scale;
+		setView({ scale, x: width > viewport.clientWidth ? 0 : (viewport.clientWidth - width) / 2, y: height > viewport.clientHeight ? 0 : (viewport.clientHeight - height) / 2 });
+	}
+
+	const zoomAt = (factor: number, pointX: number, pointY: number) => {
+		isMovedRef.current = true;
+		setView(current => {
+			const scale = clampScale(current.scale * factor);
+			const ratio = scale / current.scale;
+			return { scale, x: pointX - (pointX - current.x) * ratio, y: pointY - (pointY - current.y) * ratio }
+		});
+	}
+
+	const zoomCenter = (factor: number) => {
+		const viewport = viewportRef.current;
+		if (viewport) zoomAt(factor, viewport.clientWidth / 2, viewport.clientHeight / 2);
+	}
+
+	useEffect(() => {
+		viewportRef.current?.dispatchEvent(new Event("scroll"));
+	}, [view]);
+
+	useLayoutEffect(() => {
+		const scene = sceneRef.current;
+		const viewport = viewportRef.current;
+		if (!scene || !viewport || !schema || (mapView === "modules" && !modules) || (mapView === "flows" && !flow)) return;
+		const measure = () => {
+			if (mapView === "flows") {
+				setLines([]);
+				return;
+			}
+			const boxOf = (id: string) => {
+				const element = nodeRefs.current.get(id);
+				if (!element) return null;
+				const at = offsetIn(element, scene);
+				return { left: at.x, right: at.x + element.offsetWidth, top: at.y, bottom: at.y + element.offsetHeight };
+			}
+			const columnBox = (index: number) => {
+				const element = columnRefs.current[index];
+				if (!element) return null;
+				const at = offsetIn(element, scene);
+				return { left: at.x, right: at.x + element.offsetWidth };
+			}
+			if (mapView === "modules" && modules) {
+				const kindOf = new globalThis.Map(modules.modules.map(module => [module.id, module.kind]));
+				const columnOf = (id: string) => moduleColumnOf(kindOf.get(id) ?? "module");
+				const links = modules.links.map(link => ({ from: link.from, to: link.to, kind: link.kind, label: link.kind === "calls" ? callsLabelOf(link.names) : linkLabelOf(link.kind, link.names, t("projects.map.modules.cycle")) }));
+				const across = links.filter(link => columnOf(link.from) < columnOf(link.to));
+				const routed: Line[] = routeEdges(across, boxOf, edge => {
+					const from = columnOf(edge.from);
+					const left = columnBox(from);
+					const right = columnBox(columnOf(edge.to));
+					return left && right ? { key: String(from), left: left.right, right: right.left } : null;
+				});
+				const loops: Line[] = links.filter(link => columnOf(link.from) >= columnOf(link.to)).flatMap((link, index) => {
+					const a = boxOf(link.from);
+					const b = boxOf(link.to);
+					if (!a || !b) return [];
+					const lane = Math.max(a.right, b.right) + 24 + (index % 6) * 12;
+					const y1 = (a.top + a.bottom) / 2 + (index % 2 === 0 ? -8 : 8);
+					const y2 = (b.top + b.bottom) / 2 + (index % 2 === 0 ? -8 : 8);
+					const turn = Math.sign(y2 - y1) || 1;
+					return [{
+						key: `${link.from}>${link.to}>${link.kind}`, kind: link.kind, label: link.label,
+						d: `M ${a.right} ${y1} H ${lane - 8} Q ${lane} ${y1} ${lane} ${y1 + turn * 8} V ${y2 - turn * 8} Q ${lane} ${y2} ${lane - 8} ${y2} H ${b.right + 6}`,
+						labelX: a.right + 8, labelY: y1, endX: b.right, endY: y2, isLoop: true
+					}];
+				});
+				setLines([...routed, ...loops]);
+				return;
+			}
+			setLines(routeEdges(schema.edges, boxOf, edge => {
+				const from = schema.columnOf(edge.from);
+				const left = columnBox(from);
+				const right = columnBox(schema.columnOf(edge.to));
+				return left && right ? { key: String(from), left: left.right, right: right.left } : null;
+			}));
+		}
+		const settle = () => {
+			measure();
+			if (!isMovedRef.current) fit();
+		}
+		isMovedRef.current = false;
+		settle();
+		const observer = new ResizeObserver(settle);
+		observer.observe(scene);
+		observer.observe(viewport);
+		const onWheel = (event: WheelEvent) => {
+			event.preventDefault();
+			const box = viewport.getBoundingClientRect();
+			if (event.ctrlKey || event.metaKey) {
+				zoomAt(Math.exp(-event.deltaY * 0.0025), event.clientX - box.left, event.clientY - box.top);
+				return;
+			}
+			isMovedRef.current = true;
+			setView(current => ({ ...current, x: current.x - event.deltaX, y: current.y - event.deltaY }));
+		}
+		viewport.addEventListener("wheel", onWheel, { passive: false });
+		return () => {
+			observer.disconnect();
+			viewport.removeEventListener("wheel", onWheel);
+		}
+	}, [schema, mapView, modules, flow]);
+
+	if (isFailed) return <NoticeWidget tone="warning">{t("projects.map.failed")}</NoticeWidget>;
+
+	const isModules = mapView === "modules";
+	const isFlows = mapView === "flows";
+	const litKeys = isModules ? touched?.links ?? new Set<string>() : new Set([...(chain?.edges ?? [])].map(edge => `${edge.from}>${edge.to}>${edge.kind}`));
+	const isFocused = isModules ? !!touched : !!chain;
+	const isShown = (line: Line) => !isModules || !line.isLoop || line.kind === "cycle" || litKeys.has(line.key);
+
+	return (
+		<CardWidget
+			title={t("projects.map.title")}
+			className={projectsStyles.projects__wide}
+			action={(
+				<span className={projectsStyles.map__legend}>
+					{(isFlows ? ["calls", "reads", "writes", "sends", "back", "error"] : isModules ? ["imports", "calls", "cycle"] : EDGE_KINDS.filter(kind => map?.edges.some(edge => edge.kind === kind))).map(kind => (
+						<span
+							key={kind}
+							className={projectsStyles.map__key}
+						>
+							<span className={clsx(
+								projectsStyles.map__swatch,
+								projectsStyles[`map__swatch--${kind}`]
+							)} />
+							{t(isFlows ? `projects.map.flows.edges.${kind}` : isModules ? `projects.map.modules.edges.${kind}` : `projects.map.edges.${kind}`)}
+						</span>
+					))}
+				</span>
+			)}
+		>
+			{!map ? (
+				<SkeletonWidget
+					height={260}
+					rounded="12px"
+				/>
+			) : map.nodes.length === 0 ? (
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={projectsStyles.map__empty}
+				>
+					{t("projects.map.empty")}
+				</StyledTextWidget>
+			) : (
+				<TooltipWidget
+					text={t("projects.map.title")}
+					anchorSelector="[data-map-file]"
+					textOf={anchor => t("projects.map.open", { file: anchor.dataset.mapFile ?? "", line: anchor.dataset.mapLine ?? "1" })}
+					className={projectsStyles.map__tip}
+				>
+					<div
+						ref={viewportRef}
+						className={clsx(
+							projectsStyles.map,
+							{
+								[projectsStyles["map--dragging"]]: isDragging
+							}
+						)}
+						style={{ backgroundSize: `${GRID_SIZE * view.scale}px ${GRID_SIZE * view.scale}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
+						onPointerDown={event => {
+							if (event.button !== 0) return;
+							dragRef.current = {
+								startX: event.clientX, startY: event.clientY, pointer: event.pointerId, isMoving: false, from: view
+							}
+						}}
+						onPointerMove={event => {
+							const drag = dragRef.current;
+							if (!drag) return;
+							const deltaX = event.clientX - drag.startX;
+							const deltaY = event.clientY - drag.startY;
+							if (!drag.isMoving && Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD) return;
+							if (!drag.isMoving) {
+								drag.isMoving = true;
+								isMovedRef.current = true;
+								setIsDragging(true);
+								try {
+									event.currentTarget.setPointerCapture(drag.pointer);
+								} catch {
+									drag.pointer = -1;
+								}
+							}
+							setView({ ...drag.from, x: drag.from.x + deltaX, y: drag.from.y + deltaY });
+						}}
+						onPointerUp={() => {
+							if (dragRef.current?.isMoving) skipClickUntilRef.current = performance.now() + 300;
+							dragRef.current = null;
+							setIsDragging(false);
+						}}
+						onPointerCancel={() => {
+							dragRef.current = null;
+							setIsDragging(false);
+						}}
+						onClickCapture={event => {
+							if (performance.now() > skipClickUntilRef.current) return;
+							skipClickUntilRef.current = 0;
+							event.stopPropagation();
+							event.preventDefault();
+						}}
+					>
+						<div
+							ref={sceneRef}
+							className={projectsStyles.map__scene}
+							style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
+						>
+							<svg
+								aria-hidden
+								className={projectsStyles.map__lines}
+								width={1}
+								height={1}
+							>
+								{lines.filter(isShown).map(line => (
+									<path
+										key={line.key}
+										d={line.d}
+										className={clsx(
+											projectsStyles.map__line,
+											projectsStyles[`map__line--${line.kind}`],
+											{
+												[projectsStyles["map__line--lit"]]: litKeys.has(line.key),
+												[projectsStyles["map__line--dim"]]: isFocused && !litKeys.has(line.key)
+											}
+										)}
+									/>
+								))}
+								{lines.filter(line => line.endX !== undefined && line.endY !== undefined && isShown(line)).map(line => (
+									<path
+										key={`${line.key}:arrow`}
+										d={`M ${line.endX} ${line.endY} l ${line.isLoop ? 7 : -7} -4 v 8 z`}
+										className={clsx(
+											projectsStyles.map__arrow,
+											projectsStyles[`map__arrow--${line.kind}`],
+											{
+												[projectsStyles["map__line--dim"]]: isFocused && !litKeys.has(line.key)
+											}
+										)}
+									/>
+								))}
+							</svg>
+							{lines.filter(line => line.label && isShown(line)).map(line => (
+								<span
+									key={`${line.key}:label`}
+									className={clsx(
+										projectsStyles.map__edge,
+										projectsStyles[`map__edge--${line.kind}`],
+										{
+											[projectsStyles["map__edge--dim"]]: isFocused && !litKeys.has(line.key)
+										}
+									)}
+									style={{ left: line.labelX, top: line.labelY }}
+								>
+									{line.label}
+								</span>
+							))}
+								{isModules && modules && MODULE_COLUMNS.map((column, index) => (
+									<div
+										key={index}
+										ref={element => {
+											columnRefs.current[index] = element;
+										}}
+										className={clsx(
+											projectsStyles.map__lane,
+											projectsStyles["map__lane--modules"]
+										)}
+									>
+										{column.frames.map(frame => {
+											const members = modules.modules.filter(module => frame.kinds.includes(module.kind));
+											if (members.length === 0) return null;
+											return (
+												<div
+													key={frame.key}
+													className={projectsStyles.map__frame}
+												>
+													<span className={projectsStyles.map__frame_title}>{t(`projects.map.modules.frames.${frame.key}`)}</span>
+													{members.map(module => (
+														<ModuleCard
+															key={module.id}
+															module={module}
+															isDim={!!touched && !touched.modules.has(module.id)}
+															isExpanded={expanded.has(module.id)}
+															litKey={moduleHover?.key ?? null}
+															cardRef={element => {
+																if (element) nodeRefs.current.set(module.id, element);
+																else nodeRefs.current.delete(module.id);
+															}}
+															onToggle={() => setExpanded(current => {
+																const next = new Set(current);
+																if (next.has(module.id)) next.delete(module.id);
+																else next.add(module.id);
+																return next;
+															})}
+															onHover={setModuleHover}
+															onOpen={onOpen}
+														/>
+													))}
+												</div>
+											);
+										})}
+									</div>
+								))}
+								{isFlows && flow && (
+									<FlowView
+										flow={flow}
+										onOpen={onOpen}
+									/>
+								)}
+								{mapView === "schema" && schema && (() => {
+									const card = (node: MapNode) => (
+										<Node
+											key={node.id}
+											node={node}
+											isDim={!!chain && !chain.nodes.has(node.id)}
+											isActive={hovered === node.id}
+											minHeight={heights.get(node.id)}
+											nodeRef={element => {
+												if (element) nodeRefs.current.set(node.id, element);
+												else nodeRefs.current.delete(node.id);
+											}}
+											onHover={setHovered}
+											onOpen={opened => opened.file && onOpen(opened.file, opened.line ?? 1)}
+										/>
+									);
+									const frame = (title: React.ReactNode, children: React.ReactNode, isInner = false, key?: string) => (
+										<div
+											key={key}
+											className={clsx(
+												projectsStyles.map__frame,
+												{
+													[projectsStyles["map__frame--inner"]]: isInner
+												}
+											)}
+										>
+											<span className={projectsStyles.map__frame_title}>{title}</span>
+											{children}
+										</div>
+									);
+									return (
+										<>
+											<div
+												ref={element => {
+													columnRefs.current[0] = element;
+												}}
+												className={projectsStyles.map__lane}
+											>
+												{schema.interface.length > 0 && frame(t("projects.map.columns.interface"), schema.interface.map(card))}
+											</div>
+											<div
+												ref={element => {
+													columnRefs.current[1] = element;
+												}}
+												className={clsx(
+													projectsStyles.map__lane,
+													projectsStyles["map__lane--wide"]
+												)}
+											>
+												{schema.groups.length > 0 && frame(t("projects.map.columns.logic"), schema.groups.map(group => frame(
+													group.title ? <code>{group.title}</code> : t("projects.map.missing-group"),
+													group.nodes.map(card),
+													true,
+													group.key
+												)))}
+											</div>
+											<div
+												ref={element => {
+													columnRefs.current[2] = element;
+												}}
+												className={projectsStyles.map__lane}
+											>
+												{schema.data.length > 0 && frame(t("projects.map.columns.data"), schema.data.map(node => (
+													<Cylinder
+														key={node.id}
+														node={node}
+														rows={schema.rows[node.id] ?? []}
+														isDim={!!chain && !chain.nodes.has(node.id)}
+														isActive={hovered === node.id}
+														minHeight={heights.get(node.id)}
+														nodeRef={element => {
+															if (element) nodeRefs.current.set(node.id, element);
+															else nodeRefs.current.delete(node.id);
+														}}
+														onHover={setHovered}
+														onOpen={opened => opened.file && onOpen(opened.file, opened.line ?? 1)}
+													/>
+												)))}
+												{schema.outside.length > 0 && frame(t("projects.map.columns.outside"), schema.outside.map(card))}
+											</div>
+										</>
+									);
+								})()}
+						</div>
+						<div
+							className={projectsStyles.map__controls}
+							onPointerDown={event => event.stopPropagation()}
+						>
+							{(["schema", "modules", "flows"] as MapView[]).map(value => (
+								<button
+									key={value}
+									type="button"
+									aria-pressed={mapView === value}
+									className={clsx(
+										projectsStyles.map__control,
+										projectsStyles["map__control--wide"],
+										{
+											[projectsStyles["map__control--on"]]: mapView === value
+										}
+									)}
+									onClick={() => {
+										setHovered(null);
+										setModuleHover(null);
+										setLines([]);
+										setMapView(value);
+									}}
+								>
+									{t(`projects.map.views.${value}`)}
+								</button>
+							))}
+							<RevealWidget
+								isOpen={isFlows && orderedFlows.length > 0}
+								isHorizontal
+							>
+								<div className={projectsStyles.map__picker}>
+									<span className={projectsStyles.map__divider} />
+									<SelectOptionWidget
+										label={t("projects.map.flows.choose")}
+										options={orderedFlows.map(item => ({ value: item.id, label: item.id.startsWith("job:") ? `${t("projects.map.kinds.job")} · ${item.title}` : item.title }))}
+										value={flow?.id ?? ""}
+										onChange={value => {
+											isMovedRef.current = false;
+											setFlowId(value);
+										}}
+									/>
+								</div>
+							</RevealWidget>
+							<span className={projectsStyles.map__divider} />
+							<TooltipWidget text={t("projects.map.zoom-out")}>
+								<button
+									type="button"
+									aria-label={t("projects.map.zoom-out")}
+									className={projectsStyles.map__control}
+									disabled={view.scale <= MIN_SCALE}
+									onClick={() => zoomCenter(1 / ZOOM_STEP)}
+								>
+									−
+								</button>
+							</TooltipWidget>
+							<span className={projectsStyles.map__zoom}>{Math.round(view.scale * 100)}%</span>
+							<TooltipWidget text={t("projects.map.zoom-in")}>
+								<button
+									type="button"
+									aria-label={t("projects.map.zoom-in")}
+									className={projectsStyles.map__control}
+									disabled={view.scale >= MAX_SCALE}
+									onClick={() => zoomCenter(ZOOM_STEP)}
+								>
+									+
+								</button>
+							</TooltipWidget>
+							<button
+								type="button"
+								className={clsx(
+									projectsStyles.map__control,
+									projectsStyles["map__control--wide"]
+								)}
+								onClick={() => {
+									isMovedRef.current = false;
+									fit();
+								}}
+							>
+								{t("projects.map.fit")}
+							</button>
+						</div>
+					</div>
+				</TooltipWidget>
+			)}
+			{map && map.nodes.length > 0 && (
+				<StyledTextWidget
+					size="s12"
+					weight="w400"
+					className={projectsStyles.map__note}
+				>
+					{t("projects.map.note")}
+				</StyledTextWidget>
+			)}
+		</CardWidget>
+	);
+}
+
+Map.displayName = "Projects.Map";

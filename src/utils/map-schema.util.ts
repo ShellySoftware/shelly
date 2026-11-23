@@ -1,0 +1,92 @@
+import { MapEdge, MapNode, MapNodeKind, ProjectMap } from "@/interfaces/project-map.interface";
+
+export const DATABASE_ID = "database";
+
+export interface SchemaGroup {
+	key: string;
+	title: string | null;
+	nodes: MapNode[];
+}
+
+export interface Schema {
+	interface: MapNode[];
+	groups: SchemaGroup[];
+	data: MapNode[];
+	outside: MapNode[];
+	edges: MapEdge[];
+	rows: Record<string, string[]>;
+	columnOf: (id: string) => number;
+}
+
+const DATA_KINDS = new Set<MapNodeKind>(["table", "store", "volume", "remote"]);
+const OUTSIDE_KINDS = new Set<MapNodeKind>(["network", "notify"]);
+
+const logicOrder = (left: MapNode, right: MapNode): number => {
+	if (left.isMissing !== right.isMissing) return left.isMissing ? 1 : -1;
+	if (left.kind !== right.kind) return left.kind === "endpoint" ? -1 : 1;
+	const byFile = (left.file ?? "").localeCompare(right.file ?? "");
+	return byFile !== 0 ? byFile : (left.line ?? 0) - (right.line ?? 0);
+}
+
+const mergedLabel = (labels: string[]): string | null => {
+	const verbs = new Map<string, string[]>();
+	const plain: string[] = [];
+	for (const label of labels.flatMap(item => item.split(" · "))) {
+		const match = /^([A-Z]+) (\w+)$/.exec(label);
+		if (!match) {
+			if (!plain.includes(label)) plain.push(label);
+			continue;
+		}
+		const tables = verbs.get(match[1]) ?? [];
+		if (!tables.includes(match[2])) tables.push(match[2]);
+		verbs.set(match[1], tables);
+	}
+	const parts = [...[...verbs].map(([verb, tables]) => `${verb} ${tables.join(", ")}`), ...plain];
+	return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+export const schemaOf = (map: ProjectMap): Schema => {
+	const tables = map.nodes.filter(node => node.kind === "table");
+	const database: MapNode | null = tables.length > 0 ? {
+		id: DATABASE_ID,
+		kind: "table",
+		label: DATABASE_ID,
+		detail: null,
+		file: tables.find(table => table.file)?.file ?? null,
+		line: tables.find(table => table.file)?.line ?? null,
+		isPublic: false,
+		isClosed: false,
+		isMissing: false
+	} : null;
+	const idOf = (id: string): string => (id.startsWith("table:") ? DATABASE_ID : id);
+	const merged = new Map<string, { edge: MapEdge; labels: string[] }>();
+	for (const edge of map.edges) {
+		const from = idOf(edge.from);
+		const to = idOf(edge.to);
+		const key = `${from}>${to}>${edge.kind}`;
+		const known = merged.get(key) ?? { edge: { from, to, kind: edge.kind, label: null }, labels: [] };
+		if (edge.label) known.labels.push(edge.label);
+		merged.set(key, known);
+	}
+	const logic = map.nodes.filter(node => node.kind === "endpoint" || node.kind === "job").sort(logicOrder);
+	const groups: SchemaGroup[] = [];
+	for (const node of logic) {
+		const key = node.isMissing ? "missing" : node.file ?? "other";
+		const group = groups.find(item => item.key === key);
+		if (group) group.nodes.push(node);
+		else groups.push({ key, title: node.isMissing ? null : (node.file ?? "").replace(/^src\//, ""), nodes: [node] });
+	}
+	const data = [...(database ? [database] : []), ...map.nodes.filter(node => DATA_KINDS.has(node.kind) && node.kind !== "table")];
+	const columns = new Map<string, number>();
+	for (const node of map.nodes) columns.set(node.id, node.kind === "page" || node.kind === "site" ? 0 : node.kind === "endpoint" || node.kind === "job" ? 1 : 2);
+	columns.set(DATABASE_ID, 2);
+	return {
+		interface: map.nodes.filter(node => node.kind === "page" || node.kind === "site").sort((left, right) => Number(left.kind === "site") - Number(right.kind === "site")),
+		groups,
+		data,
+		outside: map.nodes.filter(node => OUTSIDE_KINDS.has(node.kind)),
+		edges: [...merged.values()].map(({ edge, labels }) => ({ ...edge, label: mergedLabel(labels) })),
+		rows: database ? { [DATABASE_ID]: tables.map(table => table.label) } : {},
+		columnOf: id => columns.get(id) ?? 1
+	}
+}

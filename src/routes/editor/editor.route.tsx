@@ -8,6 +8,7 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
+import { subscribe } from "@/api/tauri.api";
 import { sdkApi } from "@/api/sdk.api";
 import { Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
@@ -26,7 +27,11 @@ export const EditorRoute: React.FC = () => {
 	const [project, setProject] = useState<Project | null>(null);
 	const [isMissing, setIsMissing] = useState(false);
 	const [docs, setDocs] = useState<SdkDoc[]>([]);
-	const [path, setPath] = useState("");
+	const [path, setPath] = useState(() => new URLSearchParams(window.location.search).get("file") ?? "");
+	const [reveal, setReveal] = useState<{ line: number; key: number } | null>(() => {
+		const line = Number(new URLSearchParams(window.location.search).get("line"));
+		return line > 0 ? { line, key: 1 } : null;
+	});
 	const [draft, setDraft] = useState<Record<string, string | null>>({});
 	const [revision, setRevision] = useState(0);
 	const [isDeploying, setIsDeploying] = useState(false);
@@ -46,6 +51,12 @@ export const EditorRoute: React.FC = () => {
 	useEffect(() => {
 		void sdkApi.docs().then(setDocs).catch(() => undefined);
 	}, []);
+
+	useEffect(() => subscribe<{ project: string; file: string; line: number }>("editor:reveal", place => {
+		if (place.project !== id) return;
+		setPath(place.file);
+		setReveal(current => ({ line: place.line, key: (current?.key ?? 0) + 1 }));
+	}), [id]);
 
 	const settingKeys = project?.schema.map(field => field.key).join(",") ?? "";
 	const pageSettingKeys = project?.schema.filter(field => field.kind !== "secret").map(field => field.key).join(",") ?? "";
@@ -183,6 +194,7 @@ export const EditorRoute: React.FC = () => {
 								original={project.files.find(item => item.path === file.path)?.content ?? ""}
 								revision={revision}
 								label={t("editor.content", { path: file.path })}
+								reveal={file.path === path ? reveal : null}
 								completions={scopeOf(file.path).completions}
 								hover={text => {
 									const doc = sdkDocAt(scopeOf(file.path).docs, text);

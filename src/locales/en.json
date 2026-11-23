@@ -486,6 +486,7 @@
 			"label": "Project sections",
 			"interface": "Interface",
 			"code": "Code",
+			"map": "Map",
 			"settings": "Settings",
 			"api": "API",
 			"domains": "Domains",
@@ -706,6 +707,122 @@
 			"files-tag": "files are open",
 			"files-closed": "Visitors see the page but not the files from volumes — pictures and videos from media.* do not open for them.",
 			"files-open": "Visitors can open files from the volumes this project is allowed: anyone who knows a file's path there can open it."
+		},
+		"map": {
+			"title": "Project map",
+			"columns": {
+				"interface": "Interface",
+				"logic": "Project · src",
+				"data": "Data",
+				"outside": "Outside"
+			},
+			"kinds": {
+				"page": "page",
+				"site": "Public site",
+				"endpoint": "API path",
+				"job": "task",
+				"table": "table",
+				"store": "key store",
+				"volume": "volume",
+				"remote": "outside storage",
+				"network": "internet address",
+				"notify": "Notifications"
+			},
+			"edges": {
+				"calls": "calls",
+				"reads": "reads",
+				"writes": "writes",
+				"sends": "sends"
+			},
+			"public": "public",
+			"closed": "not allowed",
+			"missing": "no such path in the API",
+			"open": "Open {{file}}, line {{line}}",
+			"note": "The map is built from the code on every deploy. Drag to move it, Ctrl and the wheel to zoom. Hover a node to light up its chain, click it to open the line in the editor.",
+			"empty": "The map is empty for now. It appears once the code has http.get and http.post paths, jobs.every tasks or pages that call the API.",
+			"failed": "Could not build the project map.",
+			"zoom-in": "Zoom in",
+			"zoom-out": "Zoom out",
+			"fit": "Center",
+			"database": "SQLite database",
+			"missing-group": "not in the API",
+			"views": {
+				"schema": "Schema",
+				"modules": "Modules",
+				"flows": "Request"
+			},
+			"modules": {
+				"frames": {
+					"entry": "Entry",
+					"pages": "Pages",
+					"routes": "Paths",
+					"jobs": "Tasks",
+					"services": "Services and modules",
+					"db": "Database",
+					"packages": "Packages"
+				},
+				"kinds": {
+					"entry": "entry",
+					"page": "page",
+					"route": "paths",
+					"job": "task",
+					"service": "service",
+					"db": "database",
+					"module": "module",
+					"package": "package"
+				},
+				"edges": {
+					"imports": "imports",
+					"calls": "calls the API",
+					"cycle": "cycle"
+				},
+				"lines_one": "{{count}} line",
+				"lines_other": "{{count}} lines",
+				"unused": "not used",
+				"orphan": "nothing imports this file — its code never runs",
+				"cycle": "cycle",
+				"more_one": "{{count}} more",
+				"more_other": "{{count}} more",
+				"less": "show less",
+				"users_one": "used by {{count}} file",
+				"users_other": "used by {{count}} files"
+			},
+			"flows": {
+				"choose": "API path or task",
+				"client": "Client",
+				"schedule": "Schedule",
+				"else": "else",
+				"actors": {
+					"page": "page",
+					"site": "guests",
+					"client": "request",
+					"schedule": "",
+					"handler": "handler",
+					"database": "tables",
+					"store": "store",
+					"volume": "volume",
+					"remote": "outside storage",
+					"network": "internet",
+					"notify": "app"
+				},
+				"answers": {
+					"response": "response",
+					"result": "result",
+					"rows": "rows",
+					"row": "row",
+					"value": "value",
+					"files": "files",
+					"data": "data"
+				},
+				"edges": {
+					"calls": "calls",
+					"reads": "reads",
+					"writes": "writes",
+					"sends": "sends",
+					"back": "answers",
+					"error": "error"
+				}
+			}
 		}
 	},
 	"editor": {

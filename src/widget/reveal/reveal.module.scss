@@ -17,6 +17,27 @@
 		opacity: 1;
 	}
 
+	&--horizontal {
+		grid-template-rows: auto;
+		grid-template-columns: 0fr;
+		margin-top: 0;
+		margin-left: calc(-1 * var(--reveal-gap, 0px));
+		transition:
+			grid-template-columns var(--ease-out-02s),
+			margin-left var(--ease-out-02s),
+			opacity var(--ease-out-02s),
+			visibility var(--ease-out-02s);
+
+		.reveal__inner {
+			min-width: 0;
+		}
+	}
+
+	&--horizontal#{&}--open {
+		grid-template-columns: 1fr;
+		margin-left: 0;
+	}
+
 	&__inner {
 		min-height: 0;
 		overflow: hidden;
