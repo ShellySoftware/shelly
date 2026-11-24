@@ -491,19 +491,20 @@ Server.displayName = "Settings.Server";
 const EMPTY_BACKUP = { archivePassword: "", archiveRepeat: "", password: "", code: "" };
 
 const KEEP_OPTIONS = [3, 7, 14, 30];
+const BIG_VOLUMES_BYTES = 20_000_000_000;
 
 const formatMoment = (time: number, language: string): string => (
 	new Intl.DateTimeFormat(language, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(time)
 );
 
 const BackupSchedulePopup: React.FC<{ state: BackupState; isOpen: boolean; onClose: () => void; onSaved: () => void }> = ({ state, isOpen, onClose, onSaved }) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const [form, setForm] = useState(EMPTY_BACKUP);
 	const [remoteId, setRemoteId] = useState("");
 	const [every, setEvery] = useState<BackupEvery>("day");
 	const [keep, setKeep] = useState(7);
-	const [includeVolumes, setIncludeVolumes] = useState(false);
+	const [volumes, setVolumes] = useState<string[]>([]);
 	const [isSaving, setIsSaving] = useState(false);
 	const [isRemoving, setIsRemoving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -519,7 +520,7 @@ const BackupSchedulePopup: React.FC<{ state: BackupState; isOpen: boolean; onClo
 		setRemoteId(state.schedule?.remote?.id ?? state.remotes[0]?.id ?? "");
 		setEvery(state.schedule?.every ?? "day");
 		setKeep(state.schedule?.keep ?? 7);
-		setIncludeVolumes(state.schedule?.includeVolumes ?? false);
+		setVolumes(state.schedule?.volumes ?? []);
 	}, [isOpen]);
 
 	const field = (name: keyof typeof form, problem?: string) => {
@@ -552,7 +553,7 @@ const BackupSchedulePopup: React.FC<{ state: BackupState; isOpen: boolean; onClo
 				remoteId,
 				every,
 				keep,
-				includeVolumes,
+				volumes,
 				archivePassword: form.archivePassword,
 				password: form.password,
 				code: form.code.trim()
@@ -653,16 +654,36 @@ const BackupSchedulePopup: React.FC<{ state: BackupState; isOpen: boolean; onClo
 							onChange={value => setKeep(Number(value))}
 						/>
 					</Row>
-					<Row
-						title={t("settings.backup.volumes")}
-						text={t("settings.backup.schedule-volumes-text")}
-					>
-						<ToggleSwitchWidget
-							isChecked={includeVolumes}
-							isDisabled={isSaving}
-							onChange={setIncludeVolumes}
-						/>
-					</Row>
+					{state.volumes.length > 0 && (
+						<>
+							<StyledTextWidget
+								size="s14"
+								weight="w600"
+							>
+								{t("settings.backup.volume-copy")}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={settingsStyles.text}
+							>
+								{t("settings.backup.schedule-volumes-text")}
+							</StyledTextWidget>
+							{state.volumes.map(volume => (
+								<Row
+									key={volume.name}
+									title={volume.name.split("/")[1]}
+									text={formatBytes(volume.usedBytes, i18n.language)}
+								>
+									<ToggleSwitchWidget
+										isChecked={volumes.includes(volume.name)}
+										isDisabled={isSaving}
+										onChange={isChecked => setVolumes(current => (isChecked ? [...current, volume.name].sort() : current.filter(name => name !== volume.name)))}
+									/>
+								</Row>
+							))}
+						</>
+					)}
 					{field("archivePassword", isShort ? t("settings.backup.short") : undefined)}
 					{field("archiveRepeat", isMismatch ? t("settings.backup.mismatch") : undefined)}
 					<StyledTextWidget
@@ -831,6 +852,41 @@ const Backup: React.FC = () => {
 		return `${where} · ${t("settings.backup.last", { time: formatRelative(schedule.lastAt, i18n.language), size: formatBytes(schedule.lastBytes ?? 0, i18n.language) })}`;
 	}
 
+	const volumeCopy = schedule && schedule.volumes.length > 0 ? schedule.volumeCopy : null;
+	const storedTotals = Object.values(volumeCopy?.stored ?? {}).reduce((sum, item) => ({ files: sum.files + item.files, bytes: sum.bytes + item.bytes }), { files: 0, bytes: 0 });
+	const volumeBytes = (state?.volumes ?? []).reduce((sum, volume) => sum + volume.usedBytes, 0);
+
+	const volumeText = (): string => {
+		if (!volumeCopy) return "";
+		const progress = volumeCopy.progress;
+		if (volumeCopy.isRunning && progress?.phase === "scanning") return t("settings.backup.volumes-scanning");
+		if (volumeCopy.isRunning && progress) {
+			return t(`settings.backup.volumes-${progress.phase}`, {
+				done: formatBytes(progress.doneBytes, i18n.language),
+				total: formatBytes(progress.totalBytes, i18n.language),
+				files: progress.doneFiles,
+				all: progress.totalFiles
+			});
+		}
+		if (volumeCopy.isRunning) return t("settings.backup.running");
+		const stored = t("settings.backup.volumes-stored", { files: storedTotals.files, size: formatBytes(storedTotals.bytes, i18n.language) });
+		if (volumeCopy.missing.length > 0) return `${stored} · ${t("settings.backup.volumes-missing", { names: volumeCopy.missing.map(name => name.split("/")[1]).join(", ") })}`;
+		if (volumeCopy.lastError) return `${stored} · ${t("settings.backup.last-failed", { error: errorMessage({ code: volumeCopy.lastError, status: 0 }) })}`;
+		if (volumeCopy.isPartial) return `${stored} · ${t("settings.backup.volumes-partial")}`;
+		if (volumeCopy.lastAt === null) return t("settings.backup.never");
+		return `${stored} · ${t("settings.backup.volumes-last", { time: formatRelative(volumeCopy.lastAt, i18n.language) })}`;
+	}
+
+	const restoreVolumes = async () => {
+		setRunError(null);
+		try {
+			await backupApi.restoreVolumes();
+			void load();
+		} catch (caught) {
+			setRunError(errorMessage(caught));
+		}
+	}
+
 	const runNow = async () => {
 		setIsStarting(true);
 		setRunError(null);
@@ -954,6 +1010,23 @@ const Backup: React.FC = () => {
 						onClick={() => setIsScheduling(true)}
 					/>
 				</Row>
+				{volumeCopy && (
+					<Row
+						title={t("settings.backup.volume-copy")}
+						text={volumeText()}
+					>
+						{storedTotals.files > 0 && !volumeCopy.isRunning && (
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("settings.backup.volumes-restore")}
+								isDisabled={!schedule?.remote}
+								onClick={() => void restoreVolumes()}
+							/>
+						)}
+					</Row>
+				)}
 				<RevealWidget isOpen={!!runError}>
 					<NoticeWidget>{runError}</NoticeWidget>
 				</RevealWidget>
@@ -1018,7 +1091,7 @@ const Backup: React.FC = () => {
 					</StyledTextWidget>
 					<Row
 						title={t("settings.backup.volumes")}
-						text={t("settings.backup.volumes-text")}
+						text={t("settings.backup.volumes-text", { size: formatBytes(volumeBytes, i18n.language) })}
 					>
 						<ToggleSwitchWidget
 							isChecked={includeVolumes}
@@ -1026,6 +1099,9 @@ const Backup: React.FC = () => {
 							onChange={setIncludeVolumes}
 						/>
 					</Row>
+					<RevealWidget isOpen={includeVolumes && volumeBytes > BIG_VOLUMES_BYTES}>
+						<NoticeWidget tone="warning">{t("settings.backup.volumes-big", { size: formatBytes(volumeBytes, i18n.language) })}</NoticeWidget>
+					</RevealWidget>
 					<StyledTextWidget
 						size="s14"
 						weight="w600"

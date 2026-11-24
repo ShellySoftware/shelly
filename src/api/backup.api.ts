@@ -14,6 +14,7 @@ export const backupApi = {
 	state: (): Promise<BackupState> => previewOr(() => request<BackupState>("GET", "/backup/schedule"), () => backupStateMock()),
 	schedule: (form: BackupScheduleForm): Promise<void> => previewOr(() => request<void>("POST", "/backup/schedule", form), () => undefined, 1200),
 	unschedule: (): Promise<void> => previewOr(() => request<void>("DELETE", "/backup/schedule"), () => undefined, 600),
+	restoreVolumes: (): Promise<void> => previewOr(() => request<void>("POST", "/backup/volumes/restore"), () => undefined, 600),
 	runNow: (): Promise<void> => previewOr(() => request<void>("POST", "/backup/schedule/run"), () => undefined, 600),
 	copies: (): Promise<BackupCopy[]> => previewOr(() => request<BackupCopy[]>("GET", "/backup/copies"), () => backupCopiesMock(), 900),
 	download: (title: string, name: string): Promise<boolean> => (
