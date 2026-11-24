@@ -17,7 +17,7 @@ import {
 	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
-import { pickLocalized } from "@/utils/format.util";
+import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { PROTECTED_FILES, fileRows, pathProblem, sdkDocGroups } from "@/utils/project-code.util";
 
 type FileTarget = { kind: "root" | "folder" | "file"; path: string }
@@ -383,6 +383,37 @@ const Logs: React.FC<{ logs: ProjectLog[] }> = ({ logs }) => {
 }
 
 Logs.displayName = "Editor.Logs";
+
+const IMAGE_TYPES: Record<string, string> = {
+	png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon", bmp: "image/bmp"
+}
+
+const Binary: React.FC<{ file: ProjectFile }> = ({ file }) => {
+	const { t, i18n } = useTranslation();
+	const type = IMAGE_TYPES[file.path.split(".").pop()?.toLowerCase() ?? ""];
+	const size = Math.floor(file.content.replace(/=+$/, "").length * 3 / 4);
+
+	return (
+		<div className={editorStyles.binary}>
+			{type && (
+				<img
+					alt=""
+					src={`data:${type};base64,${file.content}`}
+					className={editorStyles.binary__image}
+				/>
+			)}
+			<StyledTextWidget
+				size="s14"
+				weight="w400"
+				className={editorStyles.binary__text}
+			>
+				{t("editor.binary", { size: formatBytes(size, i18n.language) })}
+			</StyledTextWidget>
+		</div>
+	);
+}
+
+Binary.displayName = "Editor.Binary";
 
 const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 	const { t, i18n } = useTranslation();
@@ -819,4 +850,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Editor.Skeleton";
 
-export const Editor = { Files, Terminal, Logs, Docs, Ai, Skeleton }
+export const Editor = { Files, Terminal, Logs, Docs, Ai, Binary, Skeleton }

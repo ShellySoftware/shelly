@@ -10,7 +10,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
 import { subscribe } from "@/api/tauri.api";
 import { sdkApi } from "@/api/sdk.api";
-import { Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
+import { FileEncoding, Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
 import { Projects } from "@/routes/projects/projects.parts";
@@ -33,6 +33,7 @@ export const EditorRoute: React.FC = () => {
 		return line > 0 ? { line, key: 1 } : null;
 	});
 	const [draft, setDraft] = useState<Record<string, string | null>>({});
+	const [draftEncodings, setDraftEncodings] = useState<Record<string, FileEncoding | null>>({});
 	const [revision, setRevision] = useState(0);
 	const [isDeploying, setIsDeploying] = useState(false);
 	const [isDeployed, setIsDeployed] = useState(false);
@@ -75,21 +76,31 @@ export const EditorRoute: React.FC = () => {
 		);
 	}
 
+	const encodingOf = (filePath: string): FileEncoding | null => (
+		filePath in draftEncodings ? draftEncodings[filePath] : project.files.find(item => item.path === filePath)?.encoding ?? null
+	);
+	const withEncoding = (filePath: string, content: string): ProjectFile => {
+		const encoding = encodingOf(filePath);
+		return encoding ? { path: filePath, content, encoding } : { path: filePath, content };
+	}
 	const files: ProjectFile[] = [
-		...project.files.filter(file => draft[file.path] !== null).map(file => ({ path: file.path, content: draft[file.path] ?? file.content })),
-		...Object.entries(draft).flatMap(([added, content]) => (content !== null && !project.files.some(file => file.path === added) ? [{ path: added, content }] : []))
+		...project.files.filter(file => draft[file.path] !== null).map(file => withEncoding(file.path, draft[file.path] ?? file.content)),
+		...Object.entries(draft).flatMap(([added, content]) => (content !== null && !project.files.some(file => file.path === added) ? [withEncoding(added, content)] : []))
 	];
-	const changes: ProjectFileChange[] = Object.entries(draft).flatMap(([changed, content]) => {
-		const original = project.files.find(file => file.path === changed);
-		return (content === null ? !!original : original?.content !== content) ? [{ path: changed, content }] : [];
+	const textFiles = files.filter(item => !item.encoding);
+	const changes: ProjectFileChange[] = Object.entries(draft).flatMap(([changed, content]): ProjectFileChange[] => {
+		const original = project.files.find(item => item.path === changed);
+		if (content === null) return original ? [{ path: changed, content: null }] : [];
+		return original?.content !== content || (original?.encoding ?? null) !== encodingOf(changed) ? [withEncoding(changed, content)] : [];
 	});
-	const problems = codeProblems(project.id, files);
+	const problems = codeProblems(project.id, textFiles);
 	const file = files.find(item => item.path === path) ?? files[0];
 
-	const touch = (changed: Record<string, string | null>) => {
+	const touch = (changed: Record<string, string | null>, encodings: Record<string, FileEncoding | null> = {}) => {
 		setError(null);
 		setIsDeployed(false);
 		setDraft(current => ({ ...current, ...changed }));
+		setDraftEncodings(current => ({ ...current, ...encodings }));
 	}
 
 	const deploy = async () => {
@@ -99,6 +110,7 @@ export const EditorRoute: React.FC = () => {
 			const deployed = await projectsApi.deploy(project.id, project.version, changes);
 			setProject({ ...project, ...deployed, isRunning: true, files });
 			setDraft({});
+			setDraftEncodings({});
 			setRevision(current => current + 1);
 			setIsDeployed(true);
 		} catch (caught) {
@@ -162,6 +174,7 @@ export const EditorRoute: React.FC = () => {
 						onClick={() => {
 							setError(null);
 							setDraft({});
+							setDraftEncodings({});
 							setRevision(current => current + 1);
 						}}
 					/>
@@ -175,11 +188,14 @@ export const EditorRoute: React.FC = () => {
 					changed={changes.map(change => change.path)}
 					onOpen={setPath}
 					onAdd={added => {
-						touch({ [added]: "" });
+						touch({ [added]: "" }, { [added]: null });
 						setPath(added);
 					}}
 					onRename={renames => {
-						touch(Object.fromEntries(renames.flatMap(([from, to]) => [[from, null], [to, files.find(item => item.path === from)?.content ?? ""]])));
+						touch(
+							Object.fromEntries(renames.flatMap(([from, to]) => [[from, null], [to, files.find(item => item.path === from)?.content ?? ""]])),
+							Object.fromEntries(renames.map(([from, to]) => [to, encodingOf(from)]))
+						);
 						const moved = renames.find(([from]) => from === file?.path);
 						if (moved) setPath(moved[1]);
 					}}
@@ -187,7 +203,8 @@ export const EditorRoute: React.FC = () => {
 				/>
 				<div className={editorStyles.center}>
 					<div className={editorStyles.center__editor}>
-						{file && (
+						{file?.encoding && <Editor.Binary file={file} />}
+						{file && !file.encoding && (
 							<CodeEditorWidget
 								path={file.path}
 								content={file.content}
@@ -227,7 +244,7 @@ export const EditorRoute: React.FC = () => {
 						)}>
 							<Editor.Terminal
 								project={project.id}
-								files={files}
+								files={textFiles}
 							/>
 						</div>
 						{bottom === "logs" && <Editor.Logs logs={project.logs} />}
@@ -256,14 +273,16 @@ export const EditorRoute: React.FC = () => {
 					)}>
 						<Editor.Ai
 							project={project.id}
-							files={files}
+							files={textFiles}
 							onApply={applied => {
 								const snapshot = draft;
-								touch(Object.fromEntries(applied.map(change => [change.path, change.content])));
+								const encodings = draftEncodings;
+								touch(Object.fromEntries(applied.map(change => [change.path, change.content])), Object.fromEntries(applied.map(change => [change.path, null])));
 								setPath(applied.find(change => change.content !== null)?.path ?? path);
 								setRevision(current => current + 1);
 								return () => {
 									setDraft(snapshot);
+									setDraftEncodings(encodings);
 									setRevision(current => current + 1);
 								}
 							}}

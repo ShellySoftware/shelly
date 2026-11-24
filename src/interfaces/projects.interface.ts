@@ -20,14 +20,18 @@ export type SettingValues = Record<string, SettingValue>;
 export type ProjectTemplate = "blank" | "accounts" | "telegram" | "react" | "vue";
 export type ProjectTab = "interface" | "code" | "map" | "settings" | "api" | "domains" | "logs" | "permissions";
 
+export type FileEncoding = "base64";
+
 export interface ProjectFile {
 	path: string;
 	content: string;
+	encoding?: FileEncoding;
 }
 
 export interface ProjectFileChange {
 	path: string;
 	content: string | null;
+	encoding?: FileEncoding;
 }
 
 export interface ProjectDeploy {

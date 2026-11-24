@@ -211,11 +211,25 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "database.run",
-		signature: "database.run(sql: string, ...values: unknown[]): Promise<void>",
-		summary: { en: "Changes data in the project's database.", ru: "Меняет данные в базе проекта." },
+		signature: "database.run(sql: string, ...values: unknown[]): Promise<{ changes: number; lastId: number }>",
+		summary: {
+			en: "Changes data in the project's database and tells how many rows changed and the id of the last added row.",
+			ru: "Меняет данные в базе проекта и сообщает, сколько строк изменилось, и id последней добавленной строки."
+		},
 		parameters: [{ name: "sql", text: { en: "The statement with ? placeholders.", ru: "Команда с подстановками ?." } }, SQL_VALUES],
 		permission: null,
-		example: "await database.run(\"INSERT INTO tracks (title) VALUES (?)\", title);"
+		example: "const { changes } = await database.run(\"DELETE FROM tracks WHERE id = ?\", id);\nif (changes === 0) throw http.error(404);"
+	},
+	{
+		name: "database.transaction",
+		signature: "database.transaction<Result>(run: () => Promise<Result>): Promise<Result>",
+		summary: {
+			en: "Runs several queries as one: either all of them are saved, or none if the function throws. Other queries wait until it ends.",
+			ru: "Выполняет несколько запросов как один: сохраняются все или ни одного, если функция выбросила ошибку. Остальные запросы ждут её конца."
+		},
+		parameters: [{ name: "run", text: { en: "An async function with the queries.", ru: "Асинхронная функция с запросами." } }],
+		permission: null,
+		example: "await database.transaction(async () => {\n\tawait database.run(\"UPDATE stock SET left = left - 1 WHERE id = ?\", id);\n\tawait database.run(\"INSERT INTO orders (item) VALUES (?)\", id);\n});"
 	},
 	{
 		name: "database.migrate",
@@ -329,7 +343,7 @@ const DOCS: Doc[] = [
 	{
 		name: "http.respond",
 		signature: "http.respond(answer: { status?: number; headers?: Record<string, string>; cookies?: Record<string, string | null | { value: string; maxAge?: number }>; body?: unknown }): Response",
-		summary: { en: "Answers with your own status, headers and cookies. Cookies are set only for this project's public site, are hidden from page scripts and are removed with null.", ru: "Отвечает со своим статусом, заголовками и cookie. Cookie ставятся только для публичного сайта этого проекта, скрыты от скриптов страницы и удаляются через null." },
+		summary: { en: "Answers with your own status, headers and cookies. Cookies are set only for this project's public site, are hidden from page scripts and are removed with null. The answer can also be thrown — handy for errors with your own code deep inside the code.", ru: "Отвечает со своим статусом, заголовками и cookie. Cookie ставятся только для публичного сайта этого проекта, скрыты от скриптов страницы и удаляются через null. Ответ можно и выбросить — удобно для ошибок со своим кодом глубоко внутри кода." },
 		parameters: [{ name: "answer", text: { en: "status (200 by default, 301–308 for a redirect), headers (content-type, cache-control, content-disposition, location — a path of the site like /thanks or a full https address), cookies by name, and body — text, bytes or anything for JSON.", ru: "status (по умолчанию 200, 301–308 — перенаправление), headers (content-type, cache-control, content-disposition, location — путь сайта вроде /thanks или полный https-адрес), cookies по имени и body — текст, байты или что угодно для JSON." } }],
 		permission: null,
 		example: "return http.respond({\n\tcookies: { session: { value: token, maxAge: 30 * 24 * 3600 } },\n\tbody: { ok: true }\n});"

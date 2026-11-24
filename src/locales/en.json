@@ -966,7 +966,8 @@
 			"send": "Send",
 			"thinking": "The AI is thinking…",
 			"undo": "Undo the change"
-		}
+		},
+		"binary": "A binary file · {{size}}. It can't be edited as text."
 	},
 	"devices": {
 		"title": "Devices",

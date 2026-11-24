@@ -222,6 +222,28 @@
 	min-height: 0;
 }
 
+.binary {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-medium);
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	padding: var(--spacing-large);
+	text-align: center;
+}
+
+.binary__image {
+	max-width: min(100%, 420px);
+	max-height: 60%;
+	object-fit: contain;
+	image-rendering: auto;
+}
+
+.binary__text {
+	color: var(--base-color-text-secondary);
+}
+
 .center__error {
 	padding-top: var(--spacing-medium);
 }
