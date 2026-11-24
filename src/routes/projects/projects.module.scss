@@ -1508,6 +1508,21 @@
 			color: var(--base-color-success);
 		}
 	}
+
+	&--transaction {
+		border-style: solid;
+		border-color: rgba(var(--base-color-warning-rgb), 0.7);
+		background-color: rgba(var(--base-color-warning-rgb), 0.05);
+
+		.flow__block_tab {
+			background-color: var(--base-color-warning);
+		}
+
+		.flow__block_condition {
+			left: 104px;
+			color: var(--base-color-warning);
+		}
+	}
 }
 
 .flow__block_tab {

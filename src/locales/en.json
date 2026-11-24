@@ -816,6 +816,8 @@
 				"client": "Client",
 				"schedule": "Schedule",
 				"else": "else",
+				"transaction": "transaction",
+				"transactionNote": "all or nothing",
 				"actors": {
 					"page": "page",
 					"site": "guests",

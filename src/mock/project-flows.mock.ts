@@ -651,13 +651,29 @@ export const projectFlowsMock = (): ProjectFlows => ({
 					"line": 12
 				},
 				{
-					"type": "message",
-					"from": "handler",
-					"to": "database",
-					"kind": "writes",
-					"text": "INSERT loans",
-					"file": "src/db/loans.ts",
-					"line": 16
+					"type": "block",
+					"kind": "transaction",
+					"condition": "",
+					"steps": [
+						{
+							"type": "message",
+							"from": "handler",
+							"to": "database",
+							"kind": "writes",
+							"text": "INSERT loans",
+							"file": "src/db/loans.ts",
+							"line": 16
+						},
+						{
+							"type": "message",
+							"from": "handler",
+							"to": "database",
+							"kind": "writes",
+							"text": "UPDATE books",
+							"file": "src/db/loans.ts",
+							"line": 17
+						}
+					]
 				},
 				{
 					"type": "self",

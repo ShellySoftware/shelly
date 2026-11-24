@@ -60,6 +60,7 @@ export interface ProjectModules {
 
 export type FlowActorKind = "page" | "site" | "client" | "schedule" | "handler" | "database" | "store" | "volume" | "remote" | "network" | "notify";
 export type FlowStepKind = "calls" | "reads" | "writes" | "sends" | "back" | "error";
+export type FlowBlockKind = "opt" | "loop" | "transaction";
 
 export interface FlowActor {
 	id: string;
@@ -70,7 +71,7 @@ export interface FlowActor {
 export type FlowStep =
 	| { type: "message"; from: string; to: string; kind: FlowStepKind; text: string; file: string | null; line: number | null }
 	| { type: "self"; at: string; text: string; place: string | null; file: string | null; line: number | null }
-	| { type: "block"; kind: "opt" | "loop"; condition: string; steps: FlowStep[] };
+	| { type: "block"; kind: FlowBlockKind; condition: string; steps: FlowStep[] };
 
 export interface Flow {
 	id: string;

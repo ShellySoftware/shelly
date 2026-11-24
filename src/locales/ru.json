@@ -868,6 +868,8 @@
 				"client": "Клиент",
 				"schedule": "Расписание",
 				"else": "иначе",
+				"transaction": "транзакция",
+				"transactionNote": "всё или ничего",
 				"actors": {
 					"page": "страница",
 					"site": "гости",

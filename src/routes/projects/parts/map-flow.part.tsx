@@ -119,8 +119,8 @@ export const FlowView: React.FC<{ flow: Flow; onOpen: (file: string, line: numbe
 					)}
 					style={{ left: item.left, top: item.top, width: item.width, height: item.height }}
 				>
-					<span className={projectsStyles.flow__block_tab}>{item.kind}</span>
-					<span className={projectsStyles.flow__block_condition}>[{item.condition === "else" ? t("projects.map.flows.else") : item.condition}]</span>
+					<span className={projectsStyles.flow__block_tab}>{item.kind === "transaction" ? t("projects.map.flows.transaction") : item.kind}</span>
+					<span className={projectsStyles.flow__block_condition}>{item.kind === "transaction" ? t("projects.map.flows.transactionNote") : `[${item.condition === "else" ? t("projects.map.flows.else") : item.condition}]`}</span>
 				</div>
 			))}
 			{placed.map(item => {
