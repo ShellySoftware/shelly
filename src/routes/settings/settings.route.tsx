@@ -149,6 +149,7 @@ export const SettingsRoute: React.FC = () => {
 									onRestart={() => setIsConfirmingRestart(true)}
 								/>
 							)}
+							{section === "server" && <Settings.Backup />}
 							{section === "ai" && <Settings.Ai />}
 							{section === "notifications" && (
 								<Settings.Notifications

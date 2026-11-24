@@ -3,10 +3,12 @@ import QRCode from "qrcode";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
+import { backupApi } from "@/api/backup.api";
 import { ownerApi } from "@/api/owner.api";
 import { AuthLayout } from "@/layout/auth.layout";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, SecretFieldWidget, StyledTextWidget, VerificationCodeGroupWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { formatBytes } from "@/utils/format.util";
 import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
 import { serverHost } from "@/utils/server-host.util";
 import { session } from "@/utils/session.util";
@@ -34,8 +36,12 @@ const Steps: React.FC<{ step: Step }> = ({ step }) => (
 	</div>
 );
 
-export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
-	const { t } = useTranslation();
+export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void; onRestored: () => void }> = ({ server, onChangeServer, onRestored }) => {
+	const { t, i18n } = useTranslation();
+	const [isRestoring, setIsRestoring] = useState(false);
+	const [archivePassword, setArchivePassword] = useState("");
+	const [sentBytes, setSentBytes] = useState(0);
+	const [restored, setRestored] = useState<number | null>(null);
 	const [step, setStep] = useState<Step>("password");
 	const [setupKey, setSetupKey] = useState("");
 	const [password, setPassword] = useState("");
@@ -53,6 +59,8 @@ export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void }
 	useEffect(() => {
 		if (step === "password") keyRef.current?.focus();
 	}, [step]);
+
+	useEffect(() => (isRestoring && isLoading ? backupApi.onProgress(setSentBytes) : undefined), [isRestoring, isLoading]);
 
 	useEffect(() => {
 		if (!setup) return;
@@ -92,6 +100,20 @@ export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void }
 		}).finally(() => setCode(""));
 	}
 
+	const restore = (event: React.FormEvent) => {
+		event.preventDefault();
+		setSentBytes(0);
+		void run(async () => {
+			const result = await backupApi.restore(t("setup.restore.file-title"), setupKey.trim().toUpperCase(), archivePassword);
+			if (result) setRestored(result.projects);
+		});
+	}
+
+	const toggleRestore = (isOn: boolean) => {
+		setError(null);
+		setIsRestoring(isOn);
+	}
+
 	const back = () => {
 		setError(null);
 		setCode("");
@@ -103,6 +125,91 @@ export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void }
 		void downloadRecoveryCodes(result.recoveryCodes, server)
 			.then(isSaved => isSaved && setIsDownloaded(true))
 			.catch(caught => setError(errorMessage(caught)));
+	}
+
+	if (restored !== null) {
+		return (
+			<AuthLayout
+				screen="setup-restored"
+				title={t("setup.restore.done-title")}
+				subtitle={t("setup.restore.done-subtitle", { count: restored })}
+			>
+				<div className={routesStyles.submit}>
+					<ButtonWidget
+						variant="primary"
+						borderRadius="12px"
+						text={t("setup.restore.sign-in")}
+						onClick={onRestored}
+					/>
+				</div>
+			</AuthLayout>
+		);
+	}
+
+	if (isRestoring) {
+		return (
+			<AuthLayout
+				screen="setup-restore"
+				title={t("setup.restore.title")}
+				subtitle={t("setup.restore.subtitle")}
+			>
+				<form
+					className={routesStyles.form}
+					onSubmit={restore}
+				>
+					<InputFloatingWidget
+						type="text"
+						name="setup-key"
+						placeholder={t("setup.restore.key")}
+						maxLength={14}
+						value={setupKey}
+						onChange={event => {
+							setError(null);
+							setSetupKey(event.target.value);
+						}}
+					/>
+					<SecretFieldWidget
+						name="backup-password"
+						placeholder={t("setup.restore.password")}
+						autoComplete="off"
+						value={archivePassword}
+						onChange={event => {
+							setError(null);
+							setArchivePassword(event.target.value);
+						}}
+					/>
+					<RevealWidget isOpen={!!error}>
+						<NoticeWidget>{error}</NoticeWidget>
+					</RevealWidget>
+					{isLoading && sentBytes > 0 && (
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={routesStyles.hint}
+						>
+							{t("setup.restore.progress", { size: formatBytes(sentBytes, i18n.language) })}
+						</StyledTextWidget>
+					)}
+					<div className={routesStyles.submit}>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("common.back")}
+							isDisabled={isLoading}
+							onClick={() => toggleRestore(false)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							type="submit"
+							text={t("setup.restore.submit")}
+							isLoading={isLoading}
+							isDisabled={setupKey.trim().length !== 14 || !archivePassword}
+						/>
+					</div>
+				</form>
+			</AuthLayout>
+		);
 	}
 
 	if (step === "codes" && result) {
@@ -258,6 +365,13 @@ export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void }
 						isDisabled={setupKey.trim().length !== 14 || password.length < 12 || !repeat}
 					/>
 				</div>
+				<ButtonWidget
+					variant="tertiary"
+					size="small"
+					borderRadius="12px"
+					text={t("setup.restore.open")}
+					onClick={() => toggleRestore(true)}
+				/>
 				<div className={routesStyles.server}>
 					<StyledTextWidget
 						size="s12"

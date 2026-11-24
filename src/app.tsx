@@ -137,6 +137,7 @@ export const App: React.FC = () => {
 								<SetupRoute
 									server={server ?? ""}
 									onChangeServer={() => setIsChoosingServer(true)}
+									onRestored={() => setIsSetUp(true)}
 								/>
 							)}
 						/>

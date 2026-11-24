@@ -1,21 +1,24 @@
 import clsx from "clsx";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import settingsStyles from "./settings.module.scss";
 import { Theme, useTheme } from "@/hooks/theme.use";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
+import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { settingsApi } from "@/api/settings.api";
 import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
+import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
 	ButtonWidget, CardWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
 	SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
-import { formatDays, formatRelative } from "@/utils/format.util";
+import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 import { Language, setLanguage } from "@/utils/i18n.util";
 
 const NOTIFICATIONS: NotificationKey[] = ["disk", "sign-in", "task-failed", "project-stopped", "update"];
@@ -485,6 +488,563 @@ const Server: React.FC<{
 
 Server.displayName = "Settings.Server";
 
+const EMPTY_BACKUP = { archivePassword: "", archiveRepeat: "", password: "", code: "" };
+
+const KEEP_OPTIONS = [3, 7, 14, 30];
+
+const formatMoment = (time: number, language: string): string => (
+	new Intl.DateTimeFormat(language, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(time)
+);
+
+const BackupSchedulePopup: React.FC<{ state: BackupState; isOpen: boolean; onClose: () => void; onSaved: () => void }> = ({ state, isOpen, onClose, onSaved }) => {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const [form, setForm] = useState(EMPTY_BACKUP);
+	const [remoteId, setRemoteId] = useState("");
+	const [every, setEvery] = useState<BackupEvery>("day");
+	const [keep, setKeep] = useState(7);
+	const [includeVolumes, setIncludeVolumes] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
+	const [isRemoving, setIsRemoving] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const isShort = form.archivePassword.length > 0 && form.archivePassword.length < 12;
+	const isMismatch = form.archiveRepeat.length > 0 && form.archiveRepeat !== form.archivePassword;
+	const isComplete = !!remoteId && form.archivePassword.length >= 12 && form.archiveRepeat === form.archivePassword && !!form.password && form.code.trim().length >= 6;
+	const hasRemotes = state.remotes.length > 0;
+
+	useEffect(() => {
+		if (!isOpen) return;
+		setForm(EMPTY_BACKUP);
+		setError(null);
+		setRemoteId(state.schedule?.remote?.id ?? state.remotes[0]?.id ?? "");
+		setEvery(state.schedule?.every ?? "day");
+		setKeep(state.schedule?.keep ?? 7);
+		setIncludeVolumes(state.schedule?.includeVolumes ?? false);
+	}, [isOpen]);
+
+	const field = (name: keyof typeof form, problem?: string) => {
+		const props = {
+			name: `schedule-${name}`,
+			autoComplete: name === "password" ? "current-password" : name === "code" ? "one-time-code" : "new-password",
+			placeholder: t(`settings.backup.${name === "archivePassword" ? "archive-password" : name === "archiveRepeat" ? "archive-repeat" : name}`),
+			value: form[name],
+			isError: !!problem,
+			errorMessage: problem,
+			onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+				setError(null);
+				setForm({ ...form, [name]: event.target.value });
+			}
+		};
+		return name === "code" ? <InputFloatingWidget {...props} type="text" /> : <SecretFieldWidget {...props} />;
+	}
+
+	const close = () => {
+		if (isSaving || isRemoving) return;
+		onClose();
+	}
+
+	const save = async () => {
+		if (!isComplete || isSaving) return;
+		setIsSaving(true);
+		setError(null);
+		try {
+			await backupApi.schedule({
+				remoteId,
+				every,
+				keep,
+				includeVolumes,
+				archivePassword: form.archivePassword,
+				password: form.password,
+				code: form.code.trim()
+			});
+			onSaved();
+			onClose();
+		} catch (caught) {
+			setError(errorMessage(caught));
+			setForm(current => ({ ...current, code: "" }));
+		} finally {
+			setIsSaving(false);
+		}
+	}
+
+	const remove = async () => {
+		setIsRemoving(true);
+		setError(null);
+		try {
+			await backupApi.unschedule();
+			onSaved();
+			onClose();
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsRemoving(false);
+		}
+	}
+
+	return (
+		<PopupWidget
+			isOpen={isOpen}
+			title={t("settings.backup.schedule-title")}
+			subtitle={t("settings.backup.schedule-subtitle")}
+			closeLabel={t("settings.close")}
+			footer={hasRemotes ? (
+				<>
+					{state.schedule && (
+						<ButtonWidget
+							variant="danger"
+							borderRadius="12px"
+							text={t("settings.backup.schedule-off")}
+							isLoading={isRemoving}
+							isDisabled={isSaving}
+							onClick={() => void remove()}
+						/>
+					)}
+					<ButtonWidget
+						variant="primary"
+						borderRadius="12px"
+						text={t("settings.backup.schedule-submit")}
+						isLoading={isSaving}
+						isDisabled={!isComplete || isRemoving}
+						onClick={() => void save()}
+					/>
+				</>
+			) : (
+				<ButtonWidget
+					variant="primary"
+					borderRadius="12px"
+					text={t("settings.backup.no-remotes-button")}
+					onClick={() => navigate("/storage")}
+				/>
+			)}
+			onClose={close}
+		>
+			{hasRemotes ? (
+				<form
+					className={settingsStyles.form}
+					onSubmit={event => {
+						event.preventDefault();
+						void save();
+					}}
+				>
+					<Row title={t("settings.backup.where")}>
+						<SegmentedControlWidget
+							label={t("settings.backup.where")}
+							options={state.remotes.map(remote => ({ value: remote.id, label: remote.name }))}
+							value={remoteId}
+							onChange={setRemoteId}
+						/>
+					</Row>
+					<Row title={t("settings.backup.every")}>
+						<SegmentedControlWidget
+							label={t("settings.backup.every")}
+							options={[{ value: "day", label: t("settings.backup.every-day") }, { value: "week", label: t("settings.backup.every-week") }]}
+							value={every}
+							onChange={value => setEvery(value as BackupEvery)}
+						/>
+					</Row>
+					<Row
+						title={t("settings.backup.keep")}
+						text={t("settings.backup.keep-text")}
+					>
+						<SegmentedControlWidget
+							label={t("settings.backup.keep")}
+							options={KEEP_OPTIONS.map(count => ({ value: String(count), label: String(count) }))}
+							value={String(keep)}
+							onChange={value => setKeep(Number(value))}
+						/>
+					</Row>
+					<Row
+						title={t("settings.backup.volumes")}
+						text={t("settings.backup.schedule-volumes-text")}
+					>
+						<ToggleSwitchWidget
+							isChecked={includeVolumes}
+							isDisabled={isSaving}
+							onChange={setIncludeVolumes}
+						/>
+					</Row>
+					{field("archivePassword", isShort ? t("settings.backup.short") : undefined)}
+					{field("archiveRepeat", isMismatch ? t("settings.backup.mismatch") : undefined)}
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={settingsStyles.text}
+					>
+						{t("settings.backup.schedule-hint")}
+					</StyledTextWidget>
+					<StyledTextWidget
+						size="s14"
+						weight="w600"
+					>
+						{t("settings.backup.confirm")}
+					</StyledTextWidget>
+					{field("password")}
+					{field("code")}
+					<RevealWidget isOpen={!!error}>
+						<NoticeWidget>{error}</NoticeWidget>
+					</RevealWidget>
+				</form>
+			) : (
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={settingsStyles.text}
+				>
+					{t("settings.backup.no-remotes")}
+				</StyledTextWidget>
+			)}
+		</PopupWidget>
+	);
+}
+
+BackupSchedulePopup.displayName = "Settings.BackupSchedulePopup";
+
+const BackupCopiesPopup: React.FC<{ bucket: string; isOpen: boolean; onClose: () => void }> = ({ bucket, isOpen, onClose }) => {
+	const { t, i18n } = useTranslation();
+	const [copies, setCopies] = useState<BackupCopy[] | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [loading, setLoading] = useState<string | null>(null);
+	const [bytes, setBytes] = useState(0);
+	const [saved, setSaved] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!isOpen) return;
+		setCopies(null);
+		setError(null);
+		setSaved(null);
+		void backupApi.copies().then(setCopies).catch(caught => {
+			setCopies([]);
+			setError(errorMessage(caught));
+		});
+	}, [isOpen]);
+
+	useEffect(() => (loading ? backupApi.onProgress(setBytes) : undefined), [loading]);
+
+	const download = async (copy: BackupCopy) => {
+		setLoading(copy.name);
+		setBytes(0);
+		setError(null);
+		setSaved(null);
+		try {
+			if (await backupApi.download(t("settings.backup.file-title"), copy.name)) setSaved(copy.name);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setLoading(null);
+		}
+	}
+
+	return (
+		<PopupWidget
+			isOpen={isOpen}
+			title={t("settings.backup.copies-title")}
+			subtitle={t("settings.backup.copies-subtitle", { bucket })}
+			closeLabel={t("settings.close")}
+			footerNote={loading && bytes > 0 ? t("settings.backup.downloaded", { size: formatBytes(bytes, i18n.language) }) : undefined}
+			onClose={() => {
+				if (!loading) onClose();
+			}}
+		>
+			{copies === null ? <SkeletonRowsWidget rows={3} /> : (
+				<div className={settingsStyles.rows}>
+					{copies.length === 0 && !error && (
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={settingsStyles.text}
+						>
+							{t("settings.backup.copies-empty")}
+						</StyledTextWidget>
+					)}
+					{copies.map(copy => (
+						<Row
+							key={copy.name}
+							title={formatMoment(copy.createdAt, i18n.language)}
+							text={formatBytes(copy.size, i18n.language)}
+						>
+							{saved === copy.name ? (
+								<TagWidget
+									tone="success"
+									hasDot
+								>
+									{t("settings.backup.saved")}
+								</TagWidget>
+							) : (
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("settings.backup.download")}
+									isLoading={loading === copy.name}
+									isDisabled={!!loading && loading !== copy.name}
+									onClick={() => void download(copy)}
+								/>
+							)}
+						</Row>
+					))}
+					<RevealWidget isOpen={!!error}>
+						<NoticeWidget>{error}</NoticeWidget>
+					</RevealWidget>
+				</div>
+			)}
+		</PopupWidget>
+	);
+}
+
+BackupCopiesPopup.displayName = "Settings.BackupCopiesPopup";
+
+const Backup: React.FC = () => {
+	const { t, i18n } = useTranslation();
+	const [isOpen, setIsOpen] = useState(false);
+	const [form, setForm] = useState(EMPTY_BACKUP);
+	const [includeVolumes, setIncludeVolumes] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
+	const [bytes, setBytes] = useState(0);
+	const [error, setError] = useState<string | null>(null);
+	const [isSaved, setIsSaved] = useState(false);
+	const [state, setState] = useState<BackupState | null>(null);
+	const [isScheduling, setIsScheduling] = useState(false);
+	const [isListing, setIsListing] = useState(false);
+	const [isStarting, setIsStarting] = useState(false);
+	const [runError, setRunError] = useState<string | null>(null);
+	const isShort = form.archivePassword.length > 0 && form.archivePassword.length < 12;
+	const isMismatch = form.archiveRepeat.length > 0 && form.archiveRepeat !== form.archivePassword;
+	const isComplete = form.archivePassword.length >= 12 && form.archiveRepeat === form.archivePassword && !!form.password && form.code.trim().length >= 6;
+	const schedule = state?.schedule ?? null;
+
+	const load = () => backupApi.state().then(setState).catch(() => undefined);
+
+	useEffect(() => {
+		void load();
+	}, []);
+
+	useRealtimeEvent("backup:updated", () => void load());
+
+	useEffect(() => (isSaving ? backupApi.onProgress(setBytes) : undefined), [isSaving]);
+
+	const scheduleText = (): string => {
+		if (!schedule) return t("settings.backup.schedule-text");
+		const where = t(`settings.backup.summary-${schedule.every}`, { remote: schedule.remote?.name ?? t("settings.backup.remote-gone"), keep: schedule.keep });
+		if (schedule.isRunning) return `${where} · ${t("settings.backup.running")}`;
+		if (schedule.lastError) return `${where} · ${t("settings.backup.last-failed", { error: errorMessage({ code: schedule.lastError, status: 0 }) })}`;
+		if (schedule.lastAt === null) return `${where} · ${t("settings.backup.never")}`;
+		return `${where} · ${t("settings.backup.last", { time: formatRelative(schedule.lastAt, i18n.language), size: formatBytes(schedule.lastBytes ?? 0, i18n.language) })}`;
+	}
+
+	const runNow = async () => {
+		setIsStarting(true);
+		setRunError(null);
+		try {
+			await backupApi.runNow();
+			if (state?.schedule) setState({ ...state, schedule: { ...state.schedule, isRunning: true } });
+		} catch (caught) {
+			setRunError(errorMessage(caught));
+		} finally {
+			setIsStarting(false);
+		}
+	}
+
+	const field = (name: keyof typeof form, problem?: string) => {
+		const props = {
+			name: `backup-${name}`,
+			autoComplete: name === "password" ? "current-password" : name === "code" ? "one-time-code" : "new-password",
+			placeholder: t(`settings.backup.${name === "archivePassword" ? "archive-password" : name === "archiveRepeat" ? "archive-repeat" : name}`),
+			value: form[name],
+			isError: !!problem,
+			errorMessage: problem,
+			onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+				setError(null);
+				setForm({ ...form, [name]: event.target.value });
+			}
+		};
+		return name === "code" ? <InputFloatingWidget {...props} type="text" /> : <SecretFieldWidget {...props} />;
+	}
+
+	const close = () => {
+		if (isSaving) return;
+		setIsOpen(false);
+		setForm(EMPTY_BACKUP);
+		setError(null);
+	}
+
+	const save = async () => {
+		if (!isComplete || isSaving) return;
+		setIsSaving(true);
+		setBytes(0);
+		setError(null);
+		try {
+			const stamp = new Date().toISOString().slice(0, 10);
+			const isDone = await backupApi.save(t("settings.backup.file-title"), `shelly-${stamp}.shelly`, {
+				password: form.password,
+				code: form.code.trim(),
+				archivePassword: form.archivePassword,
+				includeVolumes
+			});
+			if (!isDone) return;
+			setIsSaved(true);
+			setIsOpen(false);
+			setForm(EMPTY_BACKUP);
+		} catch (caught) {
+			setError(errorMessage(caught));
+			setForm(current => ({ ...current, code: "" }));
+		} finally {
+			setIsSaving(false);
+		}
+	}
+
+	return (
+		<>
+			<CardWidget
+				title={t("settings.backup.title")}
+				action={isSaved ? (
+					<TagWidget
+						tone="success"
+						hasDot
+					>
+						{t("settings.backup.saved")}
+					</TagWidget>
+				) : undefined}
+			>
+				<Row
+					title={t("settings.backup.save")}
+					text={t("settings.backup.save-text")}
+				>
+					<ButtonWidget
+						variant="secondary"
+						size="small"
+						borderRadius="12px"
+						text={t("settings.backup.save-button")}
+						onClick={() => {
+							setIsSaved(false);
+							setIsOpen(true);
+						}}
+					/>
+				</Row>
+				<Row
+					title={t("settings.backup.schedule")}
+					text={state ? scheduleText() : undefined}
+				>
+					{schedule && (
+						<>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("settings.backup.copies")}
+								isDisabled={!schedule.remote}
+								onClick={() => setIsListing(true)}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("settings.backup.run-now")}
+								isLoading={isStarting || schedule.isRunning}
+								isDisabled={!schedule.remote}
+								onClick={() => void runNow()}
+							/>
+						</>
+					)}
+					<ButtonWidget
+						variant="secondary"
+						size="small"
+						borderRadius="12px"
+						text={t(schedule ? "settings.backup.change" : "settings.backup.set-up")}
+						isDisabled={!state}
+						onClick={() => setIsScheduling(true)}
+					/>
+				</Row>
+				<RevealWidget isOpen={!!runError}>
+					<NoticeWidget>{runError}</NoticeWidget>
+				</RevealWidget>
+			</CardWidget>
+			{state && (
+				<BackupSchedulePopup
+					state={state}
+					isOpen={isScheduling}
+					onClose={() => setIsScheduling(false)}
+					onSaved={() => void load()}
+				/>
+			)}
+			{schedule?.remote && (
+				<BackupCopiesPopup
+					bucket={schedule.remote.bucket}
+					isOpen={isListing}
+					onClose={() => setIsListing(false)}
+				/>
+			)}
+			<PopupWidget
+				isOpen={isOpen}
+				title={t("settings.backup.popup-title")}
+				subtitle={t("settings.backup.popup-subtitle")}
+				closeLabel={t("settings.close")}
+				footerNote={isSaving && bytes > 0 ? t("settings.backup.progress", { size: formatBytes(bytes, i18n.language) }) : undefined}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("settings.backup.cancel")}
+							isDisabled={isSaving}
+							onClick={close}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("settings.backup.submit")}
+							isLoading={isSaving}
+							isDisabled={!isComplete}
+							onClick={() => void save()}
+						/>
+					</>
+				)}
+				onClose={close}
+			>
+				<form
+					className={settingsStyles.form}
+					onSubmit={event => {
+						event.preventDefault();
+						void save();
+					}}
+				>
+					{field("archivePassword", isShort ? t("settings.backup.short") : undefined)}
+					{field("archiveRepeat", isMismatch ? t("settings.backup.mismatch") : undefined)}
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={settingsStyles.text}
+					>
+						{t("settings.backup.archive-hint")}
+					</StyledTextWidget>
+					<Row
+						title={t("settings.backup.volumes")}
+						text={t("settings.backup.volumes-text")}
+					>
+						<ToggleSwitchWidget
+							isChecked={includeVolumes}
+							isDisabled={isSaving}
+							onChange={setIncludeVolumes}
+						/>
+					</Row>
+					<StyledTextWidget
+						size="s14"
+						weight="w600"
+					>
+						{t("settings.backup.confirm")}
+					</StyledTextWidget>
+					{field("password")}
+					{field("code")}
+					<RevealWidget isOpen={!!error}>
+						<NoticeWidget>{error}</NoticeWidget>
+					</RevealWidget>
+				</form>
+			</PopupWidget>
+		</>
+	);
+}
+
+Backup.displayName = "Settings.Backup";
+
 const Ai: React.FC = () => {
 	const { t } = useTranslation();
 	const [connection, setConnection] = useState<AiConnection | null | undefined>(undefined);
@@ -743,4 +1303,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Settings.Skeleton";
 
-export const Settings = { Sections, Row, Security, Sessions, Server, Ai, Notifications, App, Skeleton }
+export const Settings = { Sections, Row, Security, Sessions, Server, Backup, Ai, Notifications, App, Skeleton }
