@@ -16,6 +16,7 @@ import { sdkApi } from "@/api/sdk.api";
 import { FileEncoding, Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
+import { EditorGit } from "@/routes/editor/editor-git.part";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
 	ButtonIconWidget, ButtonWidget, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
@@ -105,7 +106,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const [isDeploying, setIsDeploying] = useState(false);
 	const [isDeployed, setIsDeployed] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [side, setSide] = useState<"docs" | "ai">("docs");
+	const [side, setSide] = useState<"docs" | "ai" | "git">("docs");
 	const [bottom, setBottom] = useState<"terminal" | "logs">("terminal");
 	const [isCacheChecked, setIsCacheChecked] = useState(false);
 	const isFreshRef = useRef(false);
@@ -450,7 +451,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 						>
 							<SegmentedControlWidget
 								label={t("editor.side.label")}
-								options={[{ value: "docs", label: t("editor.side.docs") }, { value: "ai", label: t("editor.side.ai") }]}
+								options={[{ value: "docs", label: t("editor.side.docs") }, { value: "ai", label: t("editor.side.ai") }, { value: "git", label: t("editor.side.git") }]}
 								value={side}
 								onChange={setSide}
 							/>
@@ -478,6 +479,24 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							}
 						)}>
 							<Editor.Docs docs={docs} />
+						</div>
+						<div className={clsx(
+							editorStyles.side__panel,
+							{
+								[editorStyles["side__panel--hidden"]]: side !== "git"
+							}
+						)}>
+							{side === "git" && (
+								<EditorGit
+									project={project.id}
+									isOffline={isServerDown}
+									refreshKey={project.version}
+									onPulled={() => {
+										isFreshRef.current = false;
+										void load().catch(() => undefined);
+									}}
+								/>
+							)}
 						</div>
 						<div className={clsx(
 							editorStyles.side__panel,

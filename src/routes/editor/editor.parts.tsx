@@ -447,6 +447,10 @@ const Tabs: React.FC<{ tabs: string[]; active: string; changed: string[]; onOpen
 				role="tablist"
 				aria-label={t("editor.tabs")}
 				className={editorStyles.tabs}
+				onWheel={event => {
+					if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+					event.currentTarget.scrollLeft += event.deltaY;
+				}}
 			>
 				{tabEntries.map(({ item: tab, key, isPresent, isNew }) => (
 					<RevealWidget

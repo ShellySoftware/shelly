@@ -715,7 +715,16 @@
 				}
 			},
 			"previous": "Previous templates",
-			"next": "Next templates"
+			"next": "Next templates",
+			"mode": "Where the project comes from",
+			"modes": {
+				"template": "Template",
+				"repository": "Repository"
+			},
+			"source": "Repository link or owner/repo",
+			"source-hint": "A public repository is cloned by link without signing in: GitHub, GitLab and others. For private ones, sign in to GitHub in settings. The repository needs a shelly.config.ts.",
+			"clone": "Clone",
+			"subtitle-repository": "Shelly clones the repository, builds and starts the project, then opens the editor."
 		},
 		"delete": {
 			"button": "Delete the project",
@@ -966,7 +975,8 @@
 			"docs": "Documentation",
 			"ai": "AI",
 			"hide": "Hide the panel",
-			"show": "Show the panel"
+			"show": "Show the panel",
+			"git": "Git"
 		},
 		"ai": {
 			"scope": "The AI sees only this project: its files, logs, settings schema, permissions and the SDK documentation. It writes changes to the draft — you deploy.",
@@ -1008,7 +1018,40 @@
 		"no-tabs": "Open a file from the list on the left",
 		"offline": "No connection to the server. This is the saved copy, and your edits are kept on this computer. You can deploy them once the server is back.",
 		"offline-empty": "No connection to the server, and there is no saved copy of this project on this computer. Open the editor at least once while the server is running.",
-		"offline-deploy": "You can deploy once the server is back"
+		"offline-deploy": "You can deploy once the server is back",
+		"git": {
+			"changes": "Changes",
+			"clean": "Nothing has changed since the last commit.",
+			"message": "Commit message",
+			"hint": "A commit saves the deployed version. Edits that are not deployed are left out.",
+			"commit": "Commit",
+			"history": "History",
+			"offline": "Git is not available without the server.",
+			"kinds": {
+				"added": "Added",
+				"modified": "Modified",
+				"deleted": "Deleted",
+				"renamed": "Renamed"
+			},
+			"letters": {
+				"added": "A",
+				"modified": "M",
+				"deleted": "D",
+				"renamed": "R"
+			},
+			"connect-github": "Sign in to GitHub in Shelly settings to push the project to a repository.",
+			"link": "Link to a GitHub repository",
+			"create-repository": "Create a private repository {{name}}",
+			"private": "private",
+			"public": "public",
+			"push": "Push",
+			"push-count": "Push ({{count}})",
+			"pull": "Pull",
+			"pull-count": "Pull ({{count}})",
+			"pushed": "Pushed to GitHub.",
+			"pulled": "Pulled and deployed.",
+			"up-to-date": "No new changes."
+		}
 	},
 	"devices": {
 		"title": "Devices",
@@ -1132,7 +1175,7 @@
 	},
 	"settings": {
 		"title": "Settings",
-		"subtitle": "Sign-in and sessions, the server itself, the AI, notifications and the look of the app.",
+		"subtitle": "Sign-in and sessions, the server itself, the AI, GitHub, notifications and the look of the app.",
 		"failed": "Could not load the settings.",
 		"close": "Close",
 		"cancel": "Cancel",
@@ -1144,7 +1187,8 @@
 			"server": "Server",
 			"ai": "AI",
 			"notifications": "Notifications",
-			"app": "App"
+			"app": "App",
+			"github": "GitHub"
 		},
 		"security": {
 			"password": {
@@ -1373,6 +1417,22 @@
 			"theme-text": "“System” follows the computer's theme.",
 			"language": "Language",
 			"language-text": "The language of the app and of the tray icon."
+		},
+		"github": {
+			"title": "GitHub",
+			"connected": "connected",
+			"off": "not connected",
+			"text": "Sign in to GitHub to push projects to repositories, pull changes and clone projects. You sign in with a code, so Shelly never sees your GitHub password.",
+			"connect": "Sign in with GitHub",
+			"code-text": "github.com/login/device will open. Enter this code there and allow access for Shelly.",
+			"copied": "The code is copied. Waiting for GitHub…",
+			"waiting": "Waiting for GitHub…",
+			"open": "Open GitHub",
+			"cancel": "Cancel",
+			"connected-text": "The server pushes and pulls repositories as this account. You can also revoke access on GitHub: Settings → Applications.",
+			"disconnect": "Disconnect",
+			"expired": "The code has expired. Try again.",
+			"denied": "Access was not allowed on GitHub."
 		}
 	},
 	"errors": {
@@ -1439,7 +1499,18 @@
 		"update-unavailable": "The update could not be fetched. Check the internet and try later.",
 		"update-busy": "An update is already running.",
 		"update-signature": "The update did not pass the signature check and was not installed.",
-		"update-failed": "The update failed."
+		"update-failed": "The update failed.",
+		"git-failed": "Git could not run the command.",
+		"git-nothing-to-commit": "Nothing to commit: deploy your edits first.",
+		"git-dirty": "Commit the deployed changes first.",
+		"git-conflict": "The changes on GitHub conflict with yours. Nothing was changed.",
+		"git-no-remote": "The project is not linked to a repository.",
+		"git-rejected": "GitHub has newer commits. Pull them first.",
+		"github-not-connected": "Sign in to GitHub in settings.",
+		"github-unavailable": "GitHub is not responding. Try again later.",
+		"repository-private": "The repository is private or needs a sign-in. For GitHub, sign in in Shelly settings.",
+		"repository-missing": "The repository was not found. Check the link.",
+		"not-a-project": "This is not a Shelly project: the repository has no shelly.config.ts."
 	},
 	"device": {
 		"browser": "Browser"

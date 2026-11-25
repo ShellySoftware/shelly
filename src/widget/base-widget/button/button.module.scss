@@ -290,3 +290,17 @@
 		}
 	}
 }
+
+.button-widget__text {
+	text-align: center;
+	white-space: nowrap;
+	transition: width 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+
+	& > * {
+		display: block;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}

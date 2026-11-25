@@ -13,6 +13,19 @@ export interface TooltipPosition {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
+const pointer = { x: -1, y: -1, isStill: false }
+
+if (typeof window !== "undefined") {
+	window.addEventListener("pointermove", event => {
+		if (event.clientX === pointer.x && event.clientY === pointer.y) return;
+		pointer.x = event.clientX;
+		pointer.y = event.clientY;
+		pointer.isStill = false;
+	}, { capture: true, passive: true });
+	window.addEventListener("scroll", () => {
+		pointer.isStill = true;
+	}, { capture: true, passive: true });
+}
 
 interface Bounds {
 	left: number;
@@ -166,6 +179,14 @@ export const useTooltip = (text: string, anchorSelector?: string) => {
 
 	useEffect(() => hide, [hide]);
 
+	useEffect(() => {
+		const cancelPointed = () => {
+			if (!isFocusShownRef.current && (timerRef.current || pointedRef.current)) hide();
+		}
+		window.addEventListener("scroll", cancelPointed, { capture: true, passive: true });
+		return () => window.removeEventListener("scroll", cancelPointed, { capture: true });
+	}, [hide]);
+
 	const isShown = anchorRect !== null;
 	useEffect(() => {
 		if (!isShown) return;
@@ -236,10 +257,10 @@ export const useTooltip = (text: string, anchorSelector?: string) => {
 
 	const anchorProps = {
 		onPointerEnter: () => {
-			if (!anchorSelector) show(TOOLTIP_SHOW_DELAY_MS);
+			if (!anchorSelector && !pointer.isStill) show(TOOLTIP_SHOW_DELAY_MS);
 		},
 		onPointerMove: (event: React.PointerEvent<HTMLSpanElement>) => {
-			if (!anchorSelector) return;
+			if (!anchorSelector || pointer.isStill) return;
 			const anchor = delegatedAnchor(event.target);
 			if (anchor === pointedRef.current) return;
 			if (!anchor) {

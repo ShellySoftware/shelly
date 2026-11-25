@@ -12,7 +12,7 @@ import { ButtonWidget, CrossfadeWidget, NoticeWidget, PopupWidget, RevealWidget,
 import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
 import { serverName } from "@/utils/server-name.util";
 
-const SECTIONS: SettingsSection[] = ["security", "sessions", "server", "ai", "notifications", "app"];
+const SECTIONS: SettingsSection[] = ["security", "sessions", "server", "ai", "github", "notifications", "app"];
 
 export const SettingsRoute: React.FC = () => {
 	const { t } = useTranslation();
@@ -154,6 +154,7 @@ export const SettingsRoute: React.FC = () => {
 							)}
 							{section === "server" && <Settings.Backup />}
 							{section === "ai" && <Settings.Ai />}
+							{section === "github" && <Settings.Github />}
 							{section === "notifications" && (
 								<Settings.Notifications
 									notifications={data.notifications}

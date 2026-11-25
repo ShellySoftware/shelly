@@ -15,7 +15,7 @@ export const SwapWidget = React.memo(({ swapKey, children }: PropsWithChildren<{
 				className={swapStyles.swap__item}
 				initial={{ opacity: 0, y: 4 }}
 				animate={{ opacity: 1, y: 0 }}
-				exit={{ opacity: 0, y: -4 }}
+				exit={{ opacity: 0, y: -4, transition: { duration: 0.1, ease: "easeIn" } }}
 				transition={transition}
 			>
 				{children}

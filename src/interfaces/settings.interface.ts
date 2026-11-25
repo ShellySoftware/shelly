@@ -1,4 +1,4 @@
-export type SettingsSection = "security" | "sessions" | "server" | "ai" | "notifications" | "app";
+export type SettingsSection = "security" | "sessions" | "server" | "ai" | "github" | "notifications" | "app";
 
 export type NotificationKey = "disk" | "sign-in" | "task-failed" | "project-stopped" | "update";
 

@@ -12,7 +12,7 @@ export const ButtonWidget = React.memo<ButtonWidgetProps>(({
 	hasPressAnimation = true, onClick
 }) => {
 	const isBlocked = isDisabled || isLoading;
-	const textWidth = useWholePixelWidth<HTMLSpanElement>(`${size}:${text}`);
+	const textWidth = useWholePixelWidth<HTMLSpanElement>(`${size}:${text}`, true);
 
 	const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 		if (isBlocked) {

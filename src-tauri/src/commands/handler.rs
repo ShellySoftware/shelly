@@ -4,6 +4,7 @@ macro_rules! handler {
             crate::application::ui::window::menu::show_window_menu,
 
             crate::commands::app::app_set_background,
+            crate::commands::app::app_open_github,
             crate::commands::app::app_set_language,
             crate::commands::app::app_device_notifications,
             crate::commands::app::app_set_device_notifications,

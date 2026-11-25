@@ -351,12 +351,12 @@
 	flex-direction: column;
 	gap: var(--spacing-small);
 	min-height: 0;
-	clip-path: inset(0 var(--side-clip) 0 0 round var(--border-radius-12px));
 }
 
 .center__file {
 	flex: 1;
 	min-height: 0;
+	clip-path: inset(0 var(--side-clip) 0 0 round var(--border-radius-12px));
 }
 
 .center__empty {
@@ -376,19 +376,26 @@
 }
 
 .tabs {
-	@include scrollbar(4px);
-
 	--reveal-gap: var(--spacing-extra-small);
 
 	display: flex;
 	flex-shrink: 0;
 	gap: var(--spacing-extra-small);
-	min-height: 34px;
+	min-height: 42px;
+	margin: -4px;
+	padding: 4px;
 	overflow-x: auto;
 	overflow-y: hidden;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
 }
 
 .tab {
+	@include focus-ring;
+
 	display: flex;
 	align-items: center;
 	height: 34px;
@@ -421,8 +428,6 @@
 }
 
 .tab__name {
-	@include focus-ring;
-
 	display: flex;
 	gap: 6px;
 	align-items: center;
@@ -435,8 +440,6 @@
 }
 
 .tab__close {
-	@include focus-ring;
-
 	display: grid;
 	flex-shrink: 0;
 	place-items: center;
@@ -453,7 +456,8 @@
 		opacity: 1;
 	}
 
-	&:hover {
+	&:hover,
+	&:focus-visible {
 		color: var(--base-color-text-primary);
 		background-color: rgba(var(--base-color-text-primary-rgb), 0.08);
 	}
@@ -878,4 +882,247 @@
 	.body {
 		--side-panel: 280px;
 	}
+}
+
+.git {
+	@include scrollbar(4px);
+
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--spacing-small);
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.git__loading {
+	display: grid;
+	place-items: center;
+	padding: var(--spacing-large);
+}
+
+.git__head {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+	justify-content: space-between;
+}
+
+.git__changes {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.git__change {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+	min-width: 0;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 22px;
+}
+
+.git__kind {
+	flex-shrink: 0;
+	width: 14px;
+	font-weight: 600;
+	text-align: center;
+
+	&--added {
+		color: var(--base-color-success);
+	}
+
+	&--modified {
+		color: var(--base-color-warning);
+	}
+
+	&--deleted {
+		color: var(--base-color-danger);
+	}
+
+	&--renamed {
+		color: #2F80ED;
+	}
+}
+
+.git__path {
+	overflow: hidden;
+	color: var(--base-color-text-primary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	direction: rtl;
+	text-align: left;
+}
+
+.git__log {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.git__entry {
+	display: flex;
+	flex-direction: column;
+}
+
+.git__commit {
+	@include focus-ring;
+
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+	min-width: 0;
+	padding-right: var(--spacing-extra-small);
+	text-align: left;
+	border-radius: 10px;
+	transition: background-color var(--ease-out-02s);
+
+	&:hover,
+	&--opened {
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.05);
+	}
+}
+
+.git__graph {
+	flex-shrink: 0;
+	overflow: visible;
+
+	path {
+		fill: none;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+}
+
+.git__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.git__subject {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	min-width: 0;
+	font-size: 13px;
+	color: var(--base-color-text-primary);
+}
+
+.git__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.git__ref {
+	flex-shrink: 0;
+	padding: 1px 6px;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 11px;
+	color: var(--base-color-text-secondary);
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: 6px;
+}
+
+.git__meta {
+	overflow: hidden;
+	font-size: 11px;
+	color: var(--base-color-text-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.git__files {
+	position: relative;
+	padding-block: var(--spacing-extra-small) var(--spacing-small);
+}
+
+.git__through {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 100%;
+
+	line {
+		stroke-width: 2;
+	}
+}
+
+.remote {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.remote__row {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+
+	.remote__name {
+		flex: 1;
+	}
+}
+
+.remote__name {
+	min-width: 0;
+	overflow: hidden;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.remote__choose {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+	align-items: stretch;
+}
+
+.remote__list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.remote__option {
+	@include focus-ring;
+
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	padding: var(--spacing-small);
+	color: var(--base-color-text-primary);
+	text-align: left;
+	border-radius: 10px;
+	transition: background-color var(--ease-out-02s);
+
+	&:hover {
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.05);
+	}
+
+	&:disabled {
+		opacity: 0.5;
+	}
+}
+
+.remote__private {
+	flex-shrink: 0;
+	font-size: 11px;
+	color: var(--base-color-text-secondary);
 }

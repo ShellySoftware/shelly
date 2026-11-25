@@ -80,3 +80,19 @@ pub fn app_set_background(app: AppHandle, color: String) -> Result<(), ApiError>
     }
     Ok(())
 }
+
+#[tauri::command]
+pub fn app_open_github(path: String) -> Result<(), ApiError> {
+    let is_safe = path.starts_with('/') && path.chars().all(|char| char.is_ascii_alphanumeric() || "/-_.?=&".contains(char));
+    if !is_safe {
+        return Err(ApiError::new(0, "invalid-input"));
+    }
+    let url = format!("https://github.com{path}");
+    #[cfg(target_os = "windows")]
+    let result = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(target_os = "macos")]
+    let result = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let result = std::process::Command::new("xdg-open").arg(&url).spawn();
+    result.map(|_| ()).map_err(|_| ApiError::new(0, "unknown"))
+}

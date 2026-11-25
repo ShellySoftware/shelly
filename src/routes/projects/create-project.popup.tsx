@@ -6,10 +6,14 @@ import { BoxIcon, DiceIcon, ReactIcon, VueIcon } from "@/assets/icons/custom";
 import { ArrowLeft2Icon, ArrowRight2Icon, LoginIcon, SendIcon } from "@/assets/icons/iconly/bold";
 import projectsStyles from "./projects.module.scss";
 import { editorApi } from "@/api/editor.api";
+import { githubApi } from "@/api/github.api";
 import { projectsApi } from "@/api/projects.api";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
+import { GithubRepository } from "@/interfaces/github.interface";
 import { ProjectTemplate } from "@/interfaces/projects.interface";
-import { ButtonIconWidget, ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import {
+	AutoHeightWidget, ButtonIconWidget, ButtonWidget, CrossfadeWidget, LoaderSpinnerWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TooltipWidget
+} from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { slugOf } from "@/utils/slug.util";
 
@@ -41,6 +45,9 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [name, setName] = useState("");
 	const [id, setId] = useState<string | null>(null);
 	const [template, setTemplate] = useState<ProjectTemplate>("blank");
+	const [mode, setMode] = useState<"template" | "repository">("template");
+	const [source, setSource] = useState("");
+	const [repositories, setRepositories] = useState<GithubRepository[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 	const nameRef = useRef<HTMLInputElement>(null);
@@ -71,13 +78,21 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	}, [isOpen]);
 	const shownId = id ?? slugOf(name);
 	const idProblem = shownId && !ID_PATTERN.test(shownId) ? t("projects.create.id-invalid") : undefined;
-	const isReady = !!name.trim() && ID_PATTERN.test(shownId);
+	const isReady = mode === "repository" ? source.trim().length > 2 : !!name.trim() && ID_PATTERN.test(shownId);
+
+	useEffect(() => {
+		if (!isOpen || mode !== "repository" || repositories) return;
+		void githubApi.account().then(account => (account ? githubApi.repositories() : [])).then(setRepositories).catch(() => setRepositories([]));
+	}, [isOpen, mode, repositories]);
 
 	useEffect(() => {
 		if (!isOpen) return;
 		setName("");
 		setId(null);
 		setTemplate("blank");
+		setMode("template");
+		setSource("");
+		setRepositories(null);
 		setError(null);
 		const frame = requestAnimationFrame(() => nameRef.current?.focus());
 		return () => cancelAnimationFrame(frame);
@@ -88,7 +103,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setIsCreating(true);
 		setError(null);
 		try {
-			const created = await projectsApi.create(shownId, name.trim(), template);
+			const created = mode === "repository" ? await githubApi.importRepository(source.trim()) : await projectsApi.create(shownId, name.trim(), template);
 			onClose();
 			navigate(`/projects/${created.id}/code`);
 			void editorApi.open(created.id).catch(() => undefined);
@@ -103,7 +118,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		<PopupWidget
 			isOpen={isOpen}
 			title={t("projects.create.title")}
-			subtitle={t("projects.create.subtitle")}
+			subtitle={t(mode === "repository" ? "projects.create.subtitle-repository" : "projects.create.subtitle")}
 			closeLabel={t("projects.create.close")}
 			footer={(
 				<>
@@ -118,7 +133,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 						borderRadius="12px"
 						type="submit"
 						form="create-project-form"
-						text={t("projects.create.submit")}
+						text={t(mode === "repository" ? "projects.create.clone" : "projects.create.submit")}
 						isLoading={isCreating}
 						isDisabled={!isReady}
 					/>
@@ -134,140 +149,214 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 					void create();
 				}}
 			>
-				<div className={projectsStyles.carousel}>
-					<ButtonIconWidget
-						variant="tertiary"
-						icon={ArrowLeft2Icon}
-						label={t("projects.create.previous")}
-						size={16}
-						tabIndex={-1}
-						isDisabled={edges.isAtStart}
-						className={clsx(
-							projectsStyles.carousel__button,
-							projectsStyles[`carousel__button--previous`],
-							{
-								[projectsStyles["carousel__button--hidden"]]: edges.isAtStart
-							}
-						)}
-						onClick={() => scrollStrip(-1)}
-					/>
-					<div
-						ref={stripRef}
-						role="radiogroup"
-						aria-label={t("projects.create.template")}
-						className={projectsStyles.templates}
-						onScroll={measureEdges}
-						onWheel={event => {
-							const list = event.currentTarget;
-							if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || list.scrollWidth <= list.clientWidth) return;
-							list.scrollLeft += event.deltaY;
-						}}
-					>
-						{TEMPLATES.map(({ value, icon: Icon }, index) => (
-							<button
-								key={value}
-								type="button"
-								role="radio"
-								aria-checked={template === value}
-								tabIndex={template === value ? 0 : -1}
-								className={projectsStyles.template}
-								onClick={() => setTemplate(value)}
-								onKeyDown={event => {
-									if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-									event.preventDefault();
-									const next = TEMPLATES[(index + (event.key === "ArrowRight" ? 1 : TEMPLATES.length - 1)) % TEMPLATES.length];
-									setTemplate(next.value);
-									const card = event.currentTarget.parentElement?.children[TEMPLATES.indexOf(next)] as HTMLElement | undefined;
-									card?.focus({ preventScroll: true });
-									card?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-								}}
-							>
-								<span
-									aria-hidden
-									className={projectsStyles.template__icon}
-								>
-									<Icon size={18} />
-								</span>
-								<StyledTextWidget
-									size="s14"
-									weight="w600"
-								>
-									{t(`projects.create.templates.${value}.title`)}
-								</StyledTextWidget>
+				<SegmentedControlWidget
+					label={t("projects.create.mode")}
+					options={[{ value: "template", label: t("projects.create.modes.template") }, { value: "repository", label: t("projects.create.modes.repository") }]}
+					value={mode}
+					onChange={value => {
+						setError(null);
+						setMode(value);
+					}}
+				/>
+				<AutoHeightWidget>
+					<CrossfadeWidget swapKey={mode}>
+						{mode === "repository" ? (
+							<div className={projectsStyles.clone}>
+								<InputFloatingWidget
+									type="text"
+									name="project-source"
+									maxLength={300}
+									placeholder={t("projects.create.source")}
+									value={source}
+									onChange={event => {
+										setError(null);
+										setSource(event.target.value);
+									}}
+								/>
 								<StyledTextWidget
 									size="s12"
 									weight="w400"
-									className={projectsStyles.template__text}
+									className={projectsStyles.create__hint}
 								>
-									{t(`projects.create.templates.${value}.text`)}
+									{t("projects.create.source-hint")}
 								</StyledTextWidget>
-							</button>
-						))}
-					</div>
-					<ButtonIconWidget
-						variant="tertiary"
-						icon={ArrowRight2Icon}
-						label={t("projects.create.next")}
-						size={16}
-						tabIndex={-1}
-						isDisabled={edges.isAtEnd}
-						className={clsx(
-							projectsStyles.carousel__button,
-							projectsStyles[`carousel__button--next`],
-							{
-								[projectsStyles["carousel__button--hidden"]]: edges.isAtEnd
-							}
-						)}
-						onClick={() => scrollStrip(1)}
-					/>
-				</div>
-				<InputFloatingWidget
-					ref={nameRef}
-					type="text"
-					name="project-name"
-					maxLength={40}
-					placeholder={t("projects.create.name")}
-					value={name}
-					onChange={event => {
-						setError(null);
-						setName(event.target.value);
-					}}
-				/>
-				<div className={projectsStyles.create__field}>
-					<InputFloatingWidget
-						type="text"
-						name="project-id"
-						maxLength={32}
-						placeholder={t("projects.create.id")}
-						value={shownId}
-						isError={!!idProblem}
-						errorMessage={idProblem}
-						iconRight={(
-							<TooltipWidget text={t("projects.create.random-hint")}>
+								<RevealWidget isOpen={repositories === null}>
+									<div className={projectsStyles.clone__loading}>
+										<LoaderSpinnerWidget
+											size={18}
+											borderWidth={2}
+										/>
+									</div>
+								</RevealWidget>
+								<RevealWidget isOpen={!!repositories && repositories.length > 0}>
+									<ul className={projectsStyles.clone__list}>
+										{(repositories ?? []).map(repository => (
+											<li key={repository.fullName}>
+												<button
+													type="button"
+													aria-pressed={source === repository.fullName}
+													className={clsx(
+														projectsStyles.clone__option,
+														{
+															[projectsStyles["clone__option--chosen"]]: source === repository.fullName
+														}
+													)}
+													onMouseDown={event => {
+														if (document.activeElement instanceof HTMLInputElement && document.activeElement.name === "project-source") event.preventDefault();
+													}}
+													onClick={() => {
+														setError(null);
+														setSource(repository.fullName);
+													}}
+												>
+													<span className={projectsStyles.clone__name}>{repository.fullName}</span>
+													<span className={projectsStyles.clone__kind}>{t(repository.isPrivate ? "editor.git.private" : "editor.git.public")}</span>
+												</button>
+											</li>
+										))}
+									</ul>
+								</RevealWidget>
+							</div>
+						) : (
+							<div className={projectsStyles.create__template}>
+							<div className={projectsStyles.carousel}>
 								<ButtonIconWidget
-									icon={DiceIcon}
-									label={t("projects.create.random")}
-									size={20}
-									onClick={() => {
+									variant="tertiary"
+									icon={ArrowLeft2Icon}
+									label={t("projects.create.previous")}
+									size={16}
+									tabIndex={-1}
+									isDisabled={edges.isAtStart}
+									className={clsx(
+										projectsStyles.carousel__button,
+										projectsStyles[`carousel__button--previous`],
+										{
+											[projectsStyles["carousel__button--hidden"]]: edges.isAtStart
+										}
+									)}
+									onClick={() => scrollStrip(-1)}
+								/>
+								<div
+									ref={stripRef}
+									role="radiogroup"
+									aria-label={t("projects.create.template")}
+									className={projectsStyles.templates}
+									onScroll={measureEdges}
+									onWheel={event => {
+										const list = event.currentTarget;
+										if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || list.scrollWidth <= list.clientWidth) return;
+										list.scrollLeft += event.deltaY;
+									}}
+								>
+									{TEMPLATES.map(({ value, icon: Icon }, index) => (
+										<button
+											key={value}
+											type="button"
+											role="radio"
+											aria-checked={template === value}
+											tabIndex={template === value ? 0 : -1}
+											className={projectsStyles.template}
+											onClick={() => setTemplate(value)}
+											onKeyDown={event => {
+												if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+												event.preventDefault();
+												const next = TEMPLATES[(index + (event.key === "ArrowRight" ? 1 : TEMPLATES.length - 1)) % TEMPLATES.length];
+												setTemplate(next.value);
+												const card = event.currentTarget.parentElement?.children[TEMPLATES.indexOf(next)] as HTMLElement | undefined;
+												card?.focus({ preventScroll: true });
+												card?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+											}}
+										>
+											<span
+												aria-hidden
+												className={projectsStyles.template__icon}
+											>
+												<Icon size={18} />
+											</span>
+											<StyledTextWidget
+												size="s14"
+												weight="w600"
+											>
+												{t(`projects.create.templates.${value}.title`)}
+											</StyledTextWidget>
+											<StyledTextWidget
+												size="s12"
+												weight="w400"
+												className={projectsStyles.template__text}
+											>
+												{t(`projects.create.templates.${value}.text`)}
+											</StyledTextWidget>
+										</button>
+									))}
+								</div>
+								<ButtonIconWidget
+									variant="tertiary"
+									icon={ArrowRight2Icon}
+									label={t("projects.create.next")}
+									size={16}
+									tabIndex={-1}
+									isDisabled={edges.isAtEnd}
+									className={clsx(
+										projectsStyles.carousel__button,
+										projectsStyles[`carousel__button--next`],
+										{
+											[projectsStyles["carousel__button--hidden"]]: edges.isAtEnd
+										}
+									)}
+									onClick={() => scrollStrip(1)}
+								/>
+							</div>
+							<InputFloatingWidget
+								ref={nameRef}
+								type="text"
+								name="project-name"
+								maxLength={40}
+								placeholder={t("projects.create.name")}
+								value={name}
+								onChange={event => {
+									setError(null);
+									setName(event.target.value);
+								}}
+							/>
+							<div className={projectsStyles.create__field}>
+								<InputFloatingWidget
+									type="text"
+									name="project-id"
+									maxLength={32}
+									placeholder={t("projects.create.id")}
+									value={shownId}
+									isError={!!idProblem}
+									errorMessage={idProblem}
+									iconRight={(
+										<TooltipWidget text={t("projects.create.random-hint")}>
+											<ButtonIconWidget
+												icon={DiceIcon}
+												label={t("projects.create.random")}
+												size={20}
+												onClick={() => {
+													setError(null);
+													setId(randomId(name));
+												}}
+											/>
+										</TooltipWidget>
+									)}
+									onChange={event => {
 										setError(null);
-										setId(randomId(name));
+										setId(event.target.value.toLowerCase());
 									}}
 								/>
-							</TooltipWidget>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={projectsStyles.create__hint}
+								>
+									{t("projects.create.id-hint", { id: shownId || "my-project" })}
+								</StyledTextWidget>
+							</div>
+							</div>
 						)}
-						onChange={event => {
-							setError(null);
-							setId(event.target.value.toLowerCase());
-						}}
-					/>
-					<StyledTextWidget
-						size="s12"
-						weight="w400"
-						className={projectsStyles.create__hint}
-					>
-						{t("projects.create.id-hint", { id: shownId || "my-project" })}
-					</StyledTextWidget>
-				</div>
+					</CrossfadeWidget>
+				</AutoHeightWidget>
 				<RevealWidget isOpen={!!error}>
 					<NoticeWidget>{error}</NoticeWidget>
 				</RevealWidget>

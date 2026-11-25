@@ -16,6 +16,8 @@ import { updatesApi } from "@/api/updates.api";
 import { AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
 import { CoreUpdatePopup, useAppInstall, useAppVersion } from "@/layout/updates/updates.layout";
 import { Access as AccessData } from "@/interfaces/access.interface";
+import { githubApi } from "@/api/github.api";
+import { GithubAccount, GithubLogin } from "@/interfaces/github.interface";
 import { AiConnection, AiConnectionKind, AiProvider } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
@@ -60,8 +62,9 @@ const Sections: React.FC<{ sections: SettingsSection[] }> = ({ sections }) => {
 
 Sections.displayName = "Settings.Sections";
 
-const Row: React.FC<{ title: string; text?: React.ReactNode; children?: React.ReactNode }> = ({ title, text, children }) => (
+const Row: React.FC<{ title: string; text?: React.ReactNode; icon?: React.ReactNode; children?: React.ReactNode }> = ({ title, text, icon, children }) => (
 	<div className={settingsStyles.row}>
+		{icon}
 		<span className={settingsStyles.row__body}>
 			<StyledTextWidget
 				size="s14"
@@ -1466,6 +1469,188 @@ const Ai: React.FC = () => {
 
 Ai.displayName = "Settings.Ai";
 
+const Github: React.FC = () => {
+	const { t } = useTranslation();
+	const [account, setAccount] = useState<GithubAccount | null | undefined>(undefined);
+	const [login, setLogin] = useState<GithubLogin | null>(null);
+	const [isStarting, setIsStarting] = useState(false);
+	const [isCopied, setIsCopied] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		void githubApi.account().then(setAccount).catch(() => setAccount(null));
+	}, []);
+
+	useEffect(() => {
+		if (!login) return;
+		let isActive = true;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const poll = () => {
+			timer = setTimeout(() => {
+				void githubApi.pollLogin(login.loginId).then(answer => {
+					if (!isActive) return;
+					if (answer.state === "pending") {
+						poll();
+						return;
+					}
+					setLogin(null);
+					if (answer.state === "done") setAccount(answer.account);
+					else setError(t(`settings.github.${answer.state}`));
+				}).catch(caught => {
+					if (!isActive) return;
+					setLogin(null);
+					setError(errorMessage(caught));
+				});
+			}, Math.max(login.interval, 1) * 1000);
+		}
+		poll();
+		return () => {
+			isActive = false;
+			clearTimeout(timer);
+		}
+	}, [login, t]);
+
+	const start = async () => {
+		setIsStarting(true);
+		setError(null);
+		setIsCopied(false);
+		try {
+			const started = await githubApi.startLogin();
+			setLogin(started);
+			void navigator.clipboard.writeText(started.userCode).then(() => setIsCopied(true)).catch(() => undefined);
+			void appApi.openGithub("/login/device").catch(() => undefined);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsStarting(false);
+		}
+	}
+
+	return (
+		<CardWidget
+			title={t("settings.github.title")}
+			action={(
+				<RevealWidget
+					isOpen={account !== undefined}
+					isHorizontal
+				>
+					<TagWidget
+						tone={account ? "success" : "neutral"}
+						hasDot
+					>
+						{t(account ? "settings.github.connected" : "settings.github.off")}
+					</TagWidget>
+				</RevealWidget>
+			)}
+		>
+			<CrossfadeWidget swapKey={account === undefined ? "loading" : account ? "on" : login ? "code" : "off"}>
+				{account === undefined && (
+					<LoaderSpinnerWidget
+						size={20}
+						borderWidth={2}
+					/>
+				)}
+				{account && (
+					<Row
+						title={account.name ? `${account.name} · ${account.login}` : account.login}
+						text={t("settings.github.connected-text")}
+						icon={(
+							<span
+								aria-hidden
+								className={settingsStyles.github__avatar}
+							>
+								{account.avatarUrl.startsWith("data:image/") ? (
+									<img
+										alt=""
+										src={account.avatarUrl}
+									/>
+								) : account.login.slice(0, 1).toUpperCase()}
+							</span>
+						)}
+					>
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("settings.github.disconnect")}
+							onClick={() => {
+								setAccount(null);
+								void githubApi.disconnect().catch(() => undefined);
+							}}
+						/>
+					</Row>
+				)}
+				{account === null && login && (
+					<div className={settingsStyles.form}>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={settingsStyles.text}
+						>
+							{t("settings.github.code-text")}
+						</StyledTextWidget>
+						<div className={settingsStyles.github__code}>
+							<StyledTextWidget
+								size="s24"
+								weight="w600"
+								className={settingsStyles.github__digits}
+							>
+								{login.userCode}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={settingsStyles.text}
+							>
+								{t(isCopied ? "settings.github.copied" : "settings.github.waiting")}
+							</StyledTextWidget>
+						</div>
+						<div className={settingsStyles.form__actions}>
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("settings.github.cancel")}
+								onClick={() => setLogin(null)}
+							/>
+							<ButtonWidget
+								variant="primary"
+								borderRadius="12px"
+								text={t("settings.github.open")}
+								onClick={() => void appApi.openGithub("/login/device").catch(() => undefined)}
+							/>
+						</div>
+					</div>
+				)}
+				{account === null && !login && (
+					<div className={settingsStyles.form}>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={settingsStyles.text}
+						>
+							{t("settings.github.text")}
+						</StyledTextWidget>
+						<RevealWidget isOpen={!!error}>
+							<NoticeWidget>{error}</NoticeWidget>
+						</RevealWidget>
+						<div className={settingsStyles.form__actions}>
+							<ButtonWidget
+								variant="primary"
+								borderRadius="12px"
+								text={t("settings.github.connect")}
+								isLoading={isStarting}
+								onClick={() => void start()}
+							/>
+						</div>
+					</div>
+				)}
+			</CrossfadeWidget>
+		</CardWidget>
+	);
+}
+
+Github.displayName = "Settings.Github";
+
 const Notifications: React.FC<{ notifications: SettingsData["notifications"]; onChange: (key: NotificationKey, isEnabled: boolean) => void }> = ({ notifications, onChange }) => {
 	const { t } = useTranslation();
 	const [onDevice, setOnDevice] = useState<DeviceNotifications | null>(null);
@@ -1598,4 +1783,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Settings.Skeleton";
 
-export const Settings = { Sections, Row, Security, Sessions, Server, Access, Backup, Ai, Notifications, App, Skeleton }
+export const Settings = { Sections, Row, Security, Sessions, Server, Access, Backup, Ai, Github, Notifications, App, Skeleton }
