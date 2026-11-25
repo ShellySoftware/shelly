@@ -34,6 +34,7 @@ pub fn site_open(url: String) -> Result<(), ApiError> {
 pub fn help_open(page: String) -> Result<(), ApiError> {
     let url = match page.as_str() {
         "cloudflare-tokens" => "https://dash.cloudflare.com/profile/api-tokens",
+        "tailscale" => "https://tailscale.com/download",
         _ => return Err(ApiError::new(0, "invalid-input")),
     };
     open::that_detached(url).map_err(|_| ApiError::new(0, "unknown"))

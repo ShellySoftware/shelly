@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
@@ -24,7 +25,11 @@ impl AppState {
     }
 
     pub fn origin(&self) -> Option<String> {
-        self.settings.lock().ok()?.server.clone()
+        Some(self.settings.lock().ok()?.current()?.origin.clone())
+    }
+
+    pub fn current_key(&self) -> Option<String> {
+        self.settings.lock().ok()?.current.clone()
     }
 
     pub fn language(&self) -> Language {
@@ -32,18 +37,59 @@ impl AppState {
     }
 }
 
+fn tokens(app: &AppHandle) -> HashMap<String, String> {
+    let state = app.state::<AppState>();
+    let Some(text) = TOKEN.load(&state.data_dir) else {
+        return HashMap::new();
+    };
+    if let Ok(tokens) = serde_json::from_str::<HashMap<String, String>>(&text) {
+        return tokens;
+    }
+    state.current_key().map(|key| HashMap::from([(key, text)])).unwrap_or_default()
+}
+
+fn save_tokens(app: &AppHandle, tokens: &HashMap<String, String>) -> Result<(), String> {
+    let data_dir = &app.state::<AppState>().data_dir;
+    if tokens.is_empty() {
+        TOKEN.delete(data_dir);
+        return Ok(());
+    }
+    TOKEN.store(data_dir, &serde_json::to_string(tokens).map_err(|error| error.to_string())?)
+}
+
 pub fn token(app: &AppHandle) -> Option<String> {
-    TOKEN.load(&app.state::<AppState>().data_dir)
+    let key = app.state::<AppState>().current_key()?;
+    tokens(app).remove(&key)
+}
+
+pub fn token_for(app: &AppHandle, key: &str) -> Option<String> {
+    tokens(app).remove(key)
+}
+
+pub fn signed_in_keys(app: &AppHandle) -> Vec<String> {
+    tokens(app).into_keys().collect()
 }
 
 pub fn store_token(app: &AppHandle, token: &str) -> Result<(), String> {
-    TOKEN.store(&app.state::<AppState>().data_dir, token)?;
+    let key = app.state::<AppState>().current_key().ok_or("no server")?;
+    let mut all = tokens(app);
+    all.insert(key, token.to_string());
+    save_tokens(app, &all)?;
     start_realtime(app);
     Ok(())
 }
 
+pub fn forget_token_of(app: &AppHandle, key: &str) {
+    let mut all = tokens(app);
+    if all.remove(key).is_some() {
+        let _ = save_tokens(app, &all);
+    }
+}
+
 pub fn forget_token(app: &AppHandle) {
-    TOKEN.delete(&app.state::<AppState>().data_dir);
+    if let Some(key) = app.state::<AppState>().current_key() {
+        forget_token_of(app, &key);
+    }
     app.state::<Realtime>().stop(app);
 }
 
@@ -59,4 +105,10 @@ pub fn start_realtime(app: &AppHandle) {
 pub fn end(app: &AppHandle, reason: &str) {
     forget_token(app);
     let _ = app.emit(ENDED_EVENT, reason.to_string());
+}
+
+pub fn end_for(app: &AppHandle, origin: &str, reason: &str) {
+    if app.state::<AppState>().origin().as_deref() == Some(origin) {
+        end(app, reason);
+    }
 }

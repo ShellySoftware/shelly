@@ -17,7 +17,7 @@ import { connectionLost } from "@/utils/connection-lost.util";
 import { serverName } from "@/utils/server-name.util";
 import { session } from "@/utils/session.util";
 
-export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
+export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; onSwitchServer: (key: string) => void }> = ({ server, onChangeServer, onSwitchServer }) => {
 	const { t } = useTranslation();
 	const { isConnected } = useRealtime();
 	const location = useLocation();
@@ -53,6 +53,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void }>
 					<Header.Server
 						server={server}
 						onChangeServer={onChangeServer}
+						onSwitchServer={onSwitchServer}
 					/>
 				</div>
 				<nav

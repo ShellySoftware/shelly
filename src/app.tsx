@@ -40,7 +40,7 @@ export const App: React.FC = () => {
 	const [isChoosingServer, setIsChoosingServer] = useState(false);
 	const attemptRef = useRef(0);
 
-	const load = useCallback(async () => {
+	const load = useCallback(async (canLocate = true): Promise<void> => {
 		try {
 			const address = await serverApi.address();
 			setServer(address);
@@ -54,8 +54,10 @@ export const App: React.FC = () => {
 			setIsSetUp(state.isSetUp);
 			session.set(signedIn);
 		} catch (caught) {
+			const failure = toApiError(caught);
+			if (canLocate && failure.code === "network" && attemptRef.current % 4 === 0 && await serverApi.locate()) return load(false);
 			attemptRef.current++;
-			setError(toApiError(caught));
+			setError(failure);
 		}
 	}, []);
 
@@ -85,6 +87,10 @@ export const App: React.FC = () => {
 		void load();
 	}
 
+	const switchServer = (key: string) => {
+		void serverApi.switch(key).then(connected).catch(() => undefined);
+	}
+
 	const gate: Gate = isChoosingServer ? "server" : error ?? (server === undefined ? "loading" : server === null ? "server" : isSetUp === null ? "loading" : !isSetUp ? "setup" : isSignedIn ? "app" : "sign-in");
 
 	if (gate === "loading") return null;
@@ -92,6 +98,12 @@ export const App: React.FC = () => {
 		return (
 			<ServerRoute
 				onConnected={connected}
+				onSwitch={switchServer}
+				onForgotCurrent={() => {
+					session.set(false);
+					setIsSetUp(null);
+					setServer(null);
+				}}
 				server={server}
 				onBack={() => setIsChoosingServer(false)}
 			/>
@@ -160,6 +172,7 @@ export const App: React.FC = () => {
 								<AppLayout
 									server={server ?? ""}
 									onChangeServer={() => setIsChoosingServer(true)}
+									onSwitchServer={switchServer}
 								/>
 							)}
 						>

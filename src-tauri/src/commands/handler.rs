@@ -21,7 +21,11 @@ macro_rules! handler {
 
             crate::commands::server::server_address,
             crate::commands::server::server_connect,
-            crate::commands::server::server_forget,
+            crate::commands::server::server_list,
+            crate::commands::server::server_switch,
+            crate::commands::server::server_remove,
+            crate::commands::server::server_find,
+            crate::commands::server::server_locate,
 
             crate::commands::session::session_is_signed_in,
             crate::commands::session::session_sign_out,

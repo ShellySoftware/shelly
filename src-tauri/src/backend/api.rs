@@ -93,7 +93,7 @@ pub async fn authed(app: &AppHandle, method: Method, path: &str, body: Option<&V
     let result = send(&origin, method, path, token.as_deref(), body).await;
     if let Err(error) = &result {
         if error.is_unauthorized() && token.is_some() {
-            session::end(app, "unauthorized");
+            session::end_for(app, &origin, "unauthorized");
         }
     }
     result

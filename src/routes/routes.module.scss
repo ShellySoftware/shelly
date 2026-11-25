@@ -1,3 +1,5 @@
+@use "@/assets/styles/mixins" as *;
+
 .form {
 	--reveal-gap: var(--spacing-large);
 
@@ -115,4 +117,70 @@
 	margin: 0;
 	color: var(--base-color-text-secondary);
 	line-height: 1.5;
+}
+
+.found {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.found__head {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+	justify-content: space-between;
+	min-height: 32px;
+}
+
+.found__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-extra-small);
+}
+
+.found__item {
+	@include focus-ring;
+
+	display: flex;
+	gap: var(--spacing-medium);
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	padding: var(--spacing-medium);
+	font: inherit;
+	color: var(--base-color-text-primary);
+	text-align: left;
+	cursor: pointer;
+	background-color: transparent;
+	border: 1px solid var(--base-color-border-faint);
+	border-radius: 12px;
+	transition: background-color var(--ease-out-02s), border-color var(--ease-out-02s);
+
+	&:hover {
+		background-color: var(--base-color-bg-tertiary);
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+}
+
+.found__row {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+
+	& > :first-child {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.found__body {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
 }

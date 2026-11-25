@@ -7,6 +7,7 @@ import { CategoryIcon, DangerIcon, LoginIcon, LogoutIcon, NotificationIcon, Sear
 import { BoxIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import headerStyles from "./header.module.scss";
 import { useDropdown } from "@/hooks/base-widget/dropdown.use";
+import { useSavedServers } from "@/hooks/saved-servers.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { notificationsApi } from "@/api/notifications.api";
@@ -18,14 +19,17 @@ import { Overview } from "@/interfaces/overview.interface";
 import { ButtonIconWidget, ButtonWidget, DropdownMenuWidget, InputSearchWidget, PopupWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
+import { serverHost } from "@/utils/server-host.util";
 import { serverName } from "@/utils/server-name.util";
 
 const NOTIFICATION_ICONS: Record<NotificationKind, IconComponent> = { snapshot: RestoreIcon, disk: DangerIcon, project: BoxIcon, "sign-in": LoginIcon }
 
-const Server: React.FC<{ server: string; onChangeServer: () => void }> = ({ server, onChangeServer }) => {
+const Server: React.FC<{ server: string; onChangeServer: () => void; onSwitchServer: (key: string) => void }> = ({ server, onChangeServer, onSwitchServer }) => {
 	const { t } = useTranslation();
 	const host = server.replace(/^https?:\/\//, "");
 	const name = useSyncExternalStore(serverName.subscribe, serverName.get);
+	const [servers] = useSavedServers();
+	const others = servers.filter(item => !item.isCurrent);
 
 	return (
 		<DropdownMenuWidget
@@ -56,6 +60,12 @@ const Server: React.FC<{ server: string; onChangeServer: () => void }> = ({ serv
 					)
 				},
 				{ divider: true },
+				...others.map(item => ({
+					label: item.isSignedIn ? item.name ?? serverHost(item.address) : t("header.server.sign-in", { server: item.name ?? serverHost(item.address) }),
+					icon: CategoryIcon,
+					onClick: () => onSwitchServer(item.key)
+				})),
+				...(others.length > 0 ? [{ divider: true as const }] : []),
 				{ label: t("header.server.change"), icon: SwapIcon, onClick: onChangeServer }
 			]}
 		/>

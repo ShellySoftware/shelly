@@ -44,7 +44,8 @@
 		"server": {
 			"label": "Server {{server}}",
 			"connected": "Connected to {{server}}",
-			"change": "Another server"
+			"change": "Another server",
+			"sign-in": "{{server}} · sign-in needed"
 		},
 		"create": {
 			"label": "New",
@@ -1237,6 +1238,23 @@
 			"volumes-restore": "Bring files back",
 			"volumes-big": "The file will be bigger than {{size}} and take long to save. For big volumes the scheduled “Volume copy” is better — it uploads only new and changed files."
 		},
+		"access": {
+			"title": "Server access",
+			"text": "The app remembers these addresses. If the server's IP changes or you move, it finds the server again by one of them.",
+			"kinds": {
+				"local": "Home network",
+				"name": "Network name",
+				"vpn": "VPN"
+			},
+			"current": "now",
+			"copy": "Copy",
+			"copied": "Copied",
+			"outside": "Away from home",
+			"outside-none": "Install Tailscale on the server and on your devices and sign in to the same account. The address shows up here by itself, and the server opens nothing to the internet.",
+			"outside-ready": "The app opens from anywhere while {{vpn}} is on on the device.",
+			"install": "Get Tailscale",
+			"sites": "Cloudflare Tunnel below is only for project sites, the app does not need it."
+		},
 		"tunnel": {
 			"title": "Cloudflare Tunnel",
 			"connected": "connected",
@@ -1399,6 +1417,17 @@
 		"submit": "Connect",
 		"change": "Another server",
 		"stay": "Stay on {{server}}",
-		"current": "Server: {{server}}"
+		"current": "Server: {{server}}",
+		"found": "Found on this network",
+		"searching": "Looking for Shelly servers on this network…",
+		"none": "No Shelly servers are visible on this network. Enter the address by hand.",
+		"search": "Search again",
+		"joining": "Connecting…",
+		"now": "Current",
+		"saved": "Your servers",
+		"signed-in": "Signed in",
+		"needs-sign-in": "Sign-in needed",
+		"remove": "Remove",
+		"none-new": "No new Shelly servers are visible on this network."
 	}
 }

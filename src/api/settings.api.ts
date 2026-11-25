@@ -14,8 +14,8 @@ export const settingsApi = {
 	checkUpdate: (): Promise<string> => mocked(() => "0.1.0", 1200),
 	restartServer: (): Promise<number> => mocked(() => Date.now(), 2000),
 	connectTunnel: (token: string): Promise<{ account: string }> => previewOr(() => request<{ account: string }>("POST", "/settings/tunnel", { token }), () => tunnelConnectMock(token), 1200),
-	openHelp: (page: "cloudflare-tokens"): Promise<void> => command<void>("help_open", { page }, async () => {
-		window.open("https://dash.cloudflare.com/profile/api-tokens", "_blank");
+	openHelp: (page: "cloudflare-tokens" | "tailscale"): Promise<void> => command<void>("help_open", { page }, async () => {
+		window.open(page === "tailscale" ? "https://tailscale.com/download" : "https://dash.cloudflare.com/profile/api-tokens", "_blank");
 	}),
 	disconnectTunnel: (): Promise<void> => previewOr(() => request<void>("DELETE", "/settings/tunnel"), () => undefined, 700),
 	setNotification: (key: NotificationKey, isEnabled: boolean): Promise<boolean> => (

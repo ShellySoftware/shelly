@@ -9,6 +9,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::application::generation::Generation;
 use crate::application::{notifier, session};
+use crate::backend::discovery;
 
 pub const STATE_EVENT: &str = "realtime:state";
 pub const MESSAGE_EVENT: &str = "realtime:event";
@@ -17,6 +18,8 @@ const CLOSE_REPLACED: u16 = 4002;
 const SILENCE_LIMIT: Duration = Duration::from_secs(75);
 const CONNECT_LIMIT: Duration = Duration::from_secs(15);
 const MAX_DELAY: Duration = Duration::from_secs(30);
+const LOCATE_AFTER: u32 = 3;
+const LOCATE_EVERY: u32 = 10;
 
 #[derive(Default)]
 pub struct Realtime {
@@ -62,12 +65,14 @@ impl Realtime {
 
 async fn run(app: AppHandle, socket_url: String, token: String, generation: u64) {
     let mut delay = Duration::from_secs(1);
+    let mut failures: u32 = 0;
     loop {
         let on_connected = || {
             let realtime = app.state::<Realtime>();
             realtime.generation.if_current(generation, || {
                 realtime.set_connected(&app, true);
                 notifier::remember_current(&app);
+                discovery::remember(&app);
             });
         };
         let on_event = |value: Value| {
@@ -94,6 +99,14 @@ async fn run(app: AppHandle, socket_url: String, token: String, generation: u64)
         }
         if was_connected {
             delay = Duration::from_secs(1);
+            failures = 0;
+        }
+        failures += 1;
+        if failures == LOCATE_AFTER || (failures > LOCATE_AFTER && (failures - LOCATE_AFTER) % LOCATE_EVERY == 0) {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                discovery::locate(&app).await;
+            });
         }
         tokio::time::sleep(delay).await;
         delay = (delay * 2).min(MAX_DELAY);

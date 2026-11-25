@@ -4,12 +4,14 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import settingsStyles from "./settings.module.scss";
 import { Theme, useTheme } from "@/hooks/theme.use";
+import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { settingsApi } from "@/api/settings.api";
+import { Access as AccessData } from "@/interfaces/access.interface";
 import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
@@ -20,6 +22,7 @@ import {
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 import { Language, setLanguage } from "@/utils/i18n.util";
+import { serverHost } from "@/utils/server-host.util";
 
 const NOTIFICATIONS: NotificationKey[] = ["disk", "sign-in", "task-failed", "project-stopped", "update"];
 
@@ -361,6 +364,7 @@ const Server: React.FC<{
 					</Row>
 				</div>
 			</CardWidget>
+			<Access current={server.address} />
 			<CardWidget
 				title={t("settings.tunnel.title")}
 				action={(
@@ -487,6 +491,90 @@ const Server: React.FC<{
 }
 
 Server.displayName = "Settings.Server";
+
+const Access: React.FC<{ current: string }> = ({ current }) => {
+	const { t } = useTranslation();
+	const [access, setAccess] = useState<AccessData | null>(null);
+	const [copied, setCopied] = useState<string | null>(null);
+
+	useEffect(() => {
+		void accessApi.get().then(setAccess).catch(() => undefined);
+	}, []);
+
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(null), 2000);
+		return () => clearTimeout(timer);
+	}, [copied]);
+
+	const isCurrent = (address: string): boolean => {
+		try {
+			return new URL(address).host === current;
+		} catch {
+			return false;
+		}
+	}
+
+	return (
+		<CardWidget title={t("settings.access.title")}>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={settingsStyles.text}
+			>
+				{t("settings.access.text")}
+			</StyledTextWidget>
+			{!access ? (
+				<SkeletonRowsWidget
+					rows={2}
+					lines={2}
+				/>
+			) : (
+				<div className={settingsStyles.rows}>
+					{access.addresses.map(item => (
+						<Row
+							key={item.address}
+							title={[t(`settings.access.kinds.${item.kind}`), item.network].filter(Boolean).join(" · ")}
+							text={isCurrent(item.address) ? `${serverHost(item.address)} · ${t("settings.access.current")}` : serverHost(item.address)}
+						>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t(copied === item.address ? "settings.access.copied" : "settings.access.copy")}
+								onClick={() => void navigator.clipboard.writeText(serverHost(item.address)).then(() => setCopied(item.address)).catch(() => undefined)}
+							/>
+						</Row>
+					))}
+					<Row
+						title={t("settings.access.outside")}
+						text={access.vpn ? t("settings.access.outside-ready", { vpn: access.vpn === "tailscale" ? "Tailscale" : "VPN" }) : t("settings.access.outside-none")}
+					>
+						{!access.vpn && (
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								icon={ExternalIcon}
+								text={t("settings.access.install")}
+								onClick={() => void settingsApi.openHelp("tailscale").catch(() => undefined)}
+							/>
+						)}
+					</Row>
+				</div>
+			)}
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={settingsStyles.text}
+			>
+				{t("settings.access.sites")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Access.displayName = "Settings.Access";
 
 const EMPTY_BACKUP = { archivePassword: "", archiveRepeat: "", password: "", code: "" };
 
@@ -1379,4 +1467,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Settings.Skeleton";
 
-export const Settings = { Sections, Row, Security, Sessions, Server, Backup, Ai, Notifications, App, Skeleton }
+export const Settings = { Sections, Row, Security, Sessions, Server, Access, Backup, Ai, Notifications, App, Skeleton }
