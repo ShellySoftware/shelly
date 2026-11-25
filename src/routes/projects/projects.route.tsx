@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
@@ -11,7 +12,7 @@ import { projectsApi } from "@/api/projects.api";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { Projects } from "@/routes/projects/projects.parts";
-import { ActionsWidget, ButtonWidget, CardWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, SkeletonWidget, TagWidget } from "@/widget";
+import { ActionsWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, SkeletonWidget, SwapWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
@@ -266,18 +267,20 @@ export const ProjectsRoute: React.FC = () => {
 		<main>
 			<div className={projectsStyles.projects__hello}>
 				<h1>
-					{isPageRevealed && data ? (listed ? pickLocalized(listed.name, i18n.language) : t("projects.title")) : (
-						<SkeletonWidget
-							width={200}
-							height={30}
-							rounded="12px"
-							className={projectsStyles.title__skeleton}
-						/>
-					)}
+					<SwapWidget swapKey={isPageRevealed && data ? (listed ? `project:${listed.id}` : "title") : "skeleton"}>
+						{isPageRevealed && data ? (listed ? pickLocalized(listed.name, i18n.language) : t("projects.title")) : (
+							<SkeletonWidget
+								width={200}
+								height={30}
+								rounded="12px"
+								className={projectsStyles.title__skeleton}
+							/>
+						)}
+					</SwapWidget>
 				</h1>
 				<p>{t("projects.subtitle")}</p>
 			</div>
-			{status === "error" && !data && (
+			<RevealWidget isOpen={status === "error" && !data}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -292,14 +295,14 @@ export const ProjectsRoute: React.FC = () => {
 				>
 					{t("projects.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			{listed && id !== idParam && (
 				<Navigate
 					to={`/projects/${listed.id}`}
 					replace
 				/>
 			)}
-			{isPageRevealed && data && data.projects.length === 0 && (
+			<RevealWidget isOpen={isPageRevealed && !!data && data.projects.length === 0}>
 				<CardWidget title={t("projects.empty.title")}>
 					<div className={projectsStyles.empty}>
 						<p>{t("projects.empty.text")}</p>
@@ -311,7 +314,7 @@ export const ProjectsRoute: React.FC = () => {
 						/>
 					</div>
 				</CardWidget>
-			)}
+			</RevealWidget>
 			{!isPageRevealed && status !== "error" && <Projects.Skeleton />}
 			{isPageRevealed && data && listed && (
 				<div className={projectsStyles.projects__tabs}>
@@ -343,115 +346,125 @@ export const ProjectsRoute: React.FC = () => {
 					>
 						{project && (
 							<>
-								{tab === "interface" && (
-									<Projects.Interface
-										project={project}
-										isSwitching={isSwitchingSite}
-										onSite={isPublic => void setSitePublic(isPublic).catch(() => undefined)}
-										onSiteFiles={isOpen => void setSiteFiles(isOpen).catch(() => undefined)}
-										onEditor={() => void editorApi.open(project.id).catch(() => undefined)}
-									/>
-								)}
-								{tab === "code" && (
-									<Projects.Code
-										project={project}
-										onOpen={() => void editorApi.open(project.id).catch(() => undefined)}
-									/>
-								)}
-								{tab === "map" && (
-									<Projects.Map
-										project={project}
-										onOpen={(file, line) => void editorApi.open(project.id, { file, line }).catch(() => undefined)}
-									/>
-								)}
-								{tab === "api" && (
-									<Projects.Api
-										endpoints={project.endpoints}
-										canBePublic={project.permissions.some(permission => permission.kind === "public")}
-										onChange={(endpoint, isPublic) => void setEndpointPublic(endpoint, isPublic)}
-									/>
-								)}
-								{tab === "domains" && (
-									<Projects.Domains
-										domains={project.domains}
-										canAdd={project.permissions.some(permission => permission.kind === "public")}
-										removing={removingDomain}
-										onAdd={() => {
-											setDomainError(null);
-											setDomain("");
-										}}
-										onRecord={shown => {
-								setCopied(null);
-								setRecordOf(shown.name);
-							}}
-							onRemove={removed => void removeDomain(removed).catch(() => undefined)}
-									/>
-								)}
-								{tab === "logs" && <Projects.Logs logs={project.logs} />}
-								{tab === "permissions" && (
-									<Projects.Permissions
-										permissions={project.permissions}
-										source={project.permissionsSource}
-										onChange={(permission, granted) => void setPermission(permission, granted)}
-										onInterface={() => navigate(`/projects/${project.id}/interface`, { replace: true })}
-									/>
-								)}
-								{tab === "settings" && (
-									<CardWidget
-										title={t("projects.settings.title")}
-										action={(
-											<TagWidget
-												tone={project.isRunning ? "success" : "neutral"}
-												hasDot
-											>
-												{t(project.isRunning ? "projects.running" : "projects.stopped")}
-											</TagWidget>
-										)}
-									>
-										{project.schema.length === 0 ? <Projects.SettingsEmpty /> : (
-											<>
-												<div className={projectsStyles.form}>
-													{project.schema.map(field => (
-														<Projects.Field
-															key={field.key}
-															field={field}
-															value={draft[field.key]}
-															volumes={data.volumes}
-															onChange={value => {
-																setIsSaved(false);
-																setDraft({ ...draft, [field.key]: value });
-															}}
-														/>
-													))}
-												</div>
-												<ActionsWidget
-													status={isSaved ? t("projects.settings.saved") : null}
-													className={projectsStyles.form__actions}
+								<CrossfadeWidget
+									swapKey={`${project.id}:${tab}`}
+									className={clsx(
+										projectsStyles.projects__pane,
+										{
+											[projectsStyles.projects__wide]: tab === "interface" || tab === "map"
+										}
+									)}
+								>
+									{tab === "interface" && (
+										<Projects.Interface
+											project={project}
+											isSwitching={isSwitchingSite}
+											onSite={isPublic => void setSitePublic(isPublic).catch(() => undefined)}
+											onSiteFiles={isOpen => void setSiteFiles(isOpen).catch(() => undefined)}
+											onEditor={() => void editorApi.open(project.id).catch(() => undefined)}
+										/>
+									)}
+									{tab === "code" && (
+										<Projects.Code
+											project={project}
+											onOpen={() => void editorApi.open(project.id).catch(() => undefined)}
+										/>
+									)}
+									{tab === "map" && (
+										<Projects.Map
+											project={project}
+											onOpen={(file, line) => void editorApi.open(project.id, { file, line }).catch(() => undefined)}
+										/>
+									)}
+									{tab === "api" && (
+										<Projects.Api
+											endpoints={project.endpoints}
+											canBePublic={project.permissions.some(permission => permission.kind === "public")}
+											onChange={(endpoint, isPublic) => void setEndpointPublic(endpoint, isPublic)}
+										/>
+									)}
+									{tab === "domains" && (
+										<Projects.Domains
+											domains={project.domains}
+											canAdd={project.permissions.some(permission => permission.kind === "public")}
+											removing={removingDomain}
+											onAdd={() => {
+												setDomainError(null);
+												setDomain("");
+											}}
+											onRecord={shown => {
+									setCopied(null);
+									setRecordOf(shown.name);
+								}}
+								onRemove={removed => void removeDomain(removed).catch(() => undefined)}
+										/>
+									)}
+									{tab === "logs" && <Projects.Logs logs={project.logs} />}
+									{tab === "permissions" && (
+										<Projects.Permissions
+											permissions={project.permissions}
+											source={project.permissionsSource}
+											onChange={(permission, granted) => void setPermission(permission, granted)}
+											onInterface={() => navigate(`/projects/${project.id}/interface`, { replace: true })}
+										/>
+									)}
+									{tab === "settings" && (
+										<CardWidget
+											title={t("projects.settings.title")}
+											action={(
+												<TagWidget
+													tone={project.isRunning ? "success" : "neutral"}
+													hasDot
 												>
-													<ButtonWidget
-														variant="secondary"
-														borderRadius="12px"
-														text={t("projects.settings.reset")}
-														isDisabled={!isChanged || isSaving}
-														onClick={() => setDraft(project.values)}
+													{t(project.isRunning ? "projects.running" : "projects.stopped")}
+												</TagWidget>
+											)}
+										>
+											{project.schema.length === 0 ? <Projects.SettingsEmpty /> : (
+												<>
+													<div className={projectsStyles.form}>
+														{project.schema.map(field => (
+															<Projects.Field
+																key={field.key}
+																field={field}
+																value={draft[field.key]}
+																volumes={data.volumes}
+																onChange={value => {
+																	setIsSaved(false);
+																	setDraft({ ...draft, [field.key]: value });
+																}}
+															/>
+														))}
+													</div>
+													<ActionsWidget
+														status={isSaved ? t("projects.settings.saved") : null}
+														className={projectsStyles.form__actions}
+													>
+														<ButtonWidget
+															variant="secondary"
+															borderRadius="12px"
+															text={t("projects.settings.reset")}
+															isDisabled={!isChanged || isSaving}
+															onClick={() => setDraft(project.values)}
+														/>
+														<ButtonWidget
+															variant="primary"
+															borderRadius="12px"
+															text={t("projects.settings.save")}
+															isLoading={isSaving}
+															isDisabled={!isChanged || isInvalid}
+															onClick={() => void save().catch(() => undefined)}
+														/>
+													</ActionsWidget>
+													<Projects.Schema
+														source={project.schemaSource}
+														note={t("projects.schema.note")}
 													/>
-													<ButtonWidget
-														variant="primary"
-														borderRadius="12px"
-														text={t("projects.settings.save")}
-														isLoading={isSaving}
-														isDisabled={!isChanged || isInvalid}
-														onClick={() => void save().catch(() => undefined)}
-													/>
-												</ActionsWidget>
-												<Projects.Schema
-													source={project.schemaSource}
-													note={t("projects.schema.note")}
-												/>
-											</>
-										)}
-									</CardWidget>
-								)}
+												</>
+											)}
+										</CardWidget>
+									)}
+								</CrossfadeWidget>
 								{tab !== "interface" && tab !== "map" && (
 									<div className={projectsStyles.projects__side}>
 										<Projects.Status

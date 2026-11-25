@@ -7,6 +7,7 @@ import { CategoryIcon, DangerIcon, LoginIcon, LogoutIcon, NotificationIcon, Sear
 import { BoxIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import headerStyles from "./header.module.scss";
 import { useDropdown } from "@/hooks/base-widget/dropdown.use";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useSavedServers } from "@/hooks/saved-servers.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
@@ -16,7 +17,7 @@ import { NAVIGATION } from "@/constants/navigation.constant";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { NotificationKind, ShellyNotification } from "@/interfaces/notification.interface";
 import { Overview } from "@/interfaces/overview.interface";
-import { ButtonIconWidget, ButtonWidget, DropdownMenuWidget, InputSearchWidget, PopupWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
+import { ButtonIconWidget, ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, PopupWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 import { serverHost } from "@/utils/server-host.util";
@@ -283,6 +284,7 @@ const Notifications: React.FC = () => {
 	const { open, openUpward, menuStyle, ref, menuRef, toggleOpen } = useDropdown({ align: "end", matchWidth: false });
 	const [notifications, setNotifications] = useState<ShellyNotification[]>([]);
 	const unread = notifications.filter(notification => !notification.isRead).length;
+	const freshNotifications = new Set(useLeavingList(notifications, notification => notification.id).filter(row => row.isNew).map(row => row.key));
 	const label = unread > 0 ? t("header.notifications.unread", { count: unread }) : t("header.notifications.open");
 
 	const load = useCallback(async () => {
@@ -317,7 +319,15 @@ const Notifications: React.FC = () => {
 					onClick={toggleOpen}
 				>
 					<NotificationIcon size={20} />
-					{unread > 0 && <span className={headerStyles.notifications__dot} />}
+					<span
+						aria-hidden
+						className={clsx(
+							headerStyles.notifications__dot,
+							{
+								[headerStyles["notifications__dot--shown"]]: unread > 0
+							}
+						)}
+					/>
 				</button>
 			</TooltipWidget>
 			{createPortal(
@@ -350,67 +360,70 @@ const Notifications: React.FC = () => {
 							{t("header.notifications.read-all")}
 						</button>
 					</div>
-					{notifications.length === 0 ? (
-						<StyledTextWidget
-							size="s14"
-							weight="w400"
-							className={headerStyles.search__empty}
-						>
-							{t("header.notifications.empty")}
-						</StyledTextWidget>
-					) : (
-						<ul className={headerStyles.panel__list}>
-							{notifications.map(notification => {
-								const Icon = NOTIFICATION_ICONS[notification.kind];
-								return (
-									<li
-										key={notification.id}
-										className={clsx(
-											headerStyles.notification,
-											{
-												[headerStyles["notification--unread"]]: !notification.isRead
-											}
-										)}
-									>
-										<span
-											aria-hidden
+					<CrossfadeWidget swapKey={notifications.length === 0 ? "empty" : "list"}>
+						{notifications.length === 0 ? (
+							<StyledTextWidget
+								size="s14"
+								weight="w400"
+								className={headerStyles.search__empty}
+							>
+								{t("header.notifications.empty")}
+							</StyledTextWidget>
+						) : (
+							<ul className={headerStyles.panel__list}>
+								{notifications.map(notification => {
+									const Icon = NOTIFICATION_ICONS[notification.kind];
+									return (
+										<li
+											key={notification.id}
 											className={clsx(
-												headerStyles.search__icon,
+												headerStyles.notification,
 												{
-													[headerStyles["search__icon--warning"]]: notification.kind === "disk"
+													[headerStyles["notification--unread"]]: !notification.isRead,
+												[headerStyles["notification--new"]]: freshNotifications.has(notification.id)
 												}
 											)}
 										>
-											<Icon size={16} />
-										</span>
-										<span className={headerStyles.search__body}>
-											<StyledTextWidget
-												size="s14"
-												weight="w500"
-												className={headerStyles.search__title}
+											<span
+												aria-hidden
+												className={clsx(
+													headerStyles.search__icon,
+													{
+														[headerStyles["search__icon--warning"]]: notification.kind === "disk"
+													}
+												)}
 											>
-												{pickLocalized(notification.title, i18n.language)}
-											</StyledTextWidget>
+												<Icon size={16} />
+											</span>
+											<span className={headerStyles.search__body}>
+												<StyledTextWidget
+													size="s14"
+													weight="w500"
+													className={headerStyles.search__title}
+												>
+													{pickLocalized(notification.title, i18n.language)}
+												</StyledTextWidget>
+												<StyledTextWidget
+													size="s12"
+													weight="w400"
+													className={headerStyles.search__text}
+												>
+													{pickLocalized(notification.text, i18n.language)}
+												</StyledTextWidget>
+											</span>
 											<StyledTextWidget
 												size="s12"
 												weight="w400"
-												className={headerStyles.search__text}
+												className={headerStyles.notification__time}
 											>
-												{pickLocalized(notification.text, i18n.language)}
+												{formatRelative(notification.at, i18n.language)}
 											</StyledTextWidget>
-										</span>
-										<StyledTextWidget
-											size="s12"
-											weight="w400"
-											className={headerStyles.notification__time}
-										>
-											{formatRelative(notification.at, i18n.language)}
-										</StyledTextWidget>
-									</li>
-								);
-							})}
-						</ul>
-					)}
+										</li>
+									);
+								})}
+							</ul>
+						)}
+					</CrossfadeWidget>
 				</div>,
 				document.body
 			)}

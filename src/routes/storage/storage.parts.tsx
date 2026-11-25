@@ -4,12 +4,13 @@ import { useTranslation } from "react-i18next";
 import { DangerIcon } from "@/assets/icons/iconly/bold";
 import { CloudIcon, DiskIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custom";
 import storageStyles from "./storage.module.scss";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import {
 	Disk as DiskData, Storage as StorageData, DiskHealth, Pool as PoolData, PoolForm, PoolLayout, PoolState, RemoteProvider, RemoteStorage, RemoteStorageForm, Snapshot, Space as SpaceData
 } from "@/interfaces/storage.interface";
 import {
 	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget,
-	SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, TooltipWidget
+	SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { formatBytes, formatPercent, formatRelative, pickLocalized } from "@/utils/format.util";
 
@@ -423,25 +424,29 @@ const PoolCreate: React.FC<{ disks: DiskData[]; form: PoolForm; error: string | 
 					</StyledTextWidget>
 				</button>
 			))}
-			{layouts.length > 1 && (
+			<RevealWidget isOpen={layouts.length > 1}>
 				<SegmentedControlWidget
 					label={t("storage.create.layout")}
 					options={layouts.map(layout => ({ value: layout, label: t(`storage.create.layouts.${layout}`) }))}
 					value={form.layout}
 					onChange={layout => onChange({ ...form, layout })}
 				/>
-			)}
-			{sizes.length > 0 && (
+			</RevealWidget>
+			<RevealWidget isOpen={sizes.length > 0}>
 				<StyledTextWidget
 					size="s12"
 					weight="w400"
 					className={storageStyles.form__hint}
 				>
-					{t(`storage.create.about.${form.layout}`, { size: formatBytes(usableBytes(form.layout, sizes), i18n.language), name: form.name || "tank" })}
+					<SwapWidget swapKey={form.layout}>
+						{t(`storage.create.about.${form.layout}`, { size: formatBytes(usableBytes(form.layout, sizes), i18n.language), name: form.name || "tank" })}
+					</SwapWidget>
 				</StyledTextWidget>
-			)}
+			</RevealWidget>
 			<NoticeWidget tone="warning">{t("storage.create.warning")}</NoticeWidget>
-			{error && <NoticeWidget>{error}</NoticeWidget>}
+			<RevealWidget isOpen={!!error}>
+				<NoticeWidget>{error}</NoticeWidget>
+			</RevealWidget>
 		</form>
 	);
 }
@@ -452,6 +457,8 @@ const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate
 	snapshots, isCreating, onCreate, onRestore
 }) => {
 	const { t, i18n } = useTranslation();
+
+	const snapshotRows = useLeavingList(snapshots, snapshot => snapshot.name);
 
 	return (
 		<CardWidget
@@ -469,9 +476,11 @@ const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate
 			)}
 		>
 			<ListWidget>
-				{snapshots.map(snapshot => (
+				{snapshotRows.map(({ item: snapshot, key, isPresent, isNew }) => (
 					<ListItemWidget
-						key={snapshot.name}
+						key={key}
+						isOpen={isPresent}
+						isAppearing={isNew}
 						icon={RestoreIcon}
 						iconTone={snapshot.kind === "manual" ? "accent" : "dark"}
 						title={snapshot.name}
@@ -511,6 +520,8 @@ const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDis
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 
+	const remoteRows = useLeavingList(remotes, remote => String(remote.id));
+
 	return (
 		<CardWidget
 			title={t("storage.remotes.title")}
@@ -528,9 +539,11 @@ const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDis
 		>
 			{remotes.length > 0 ? (
 				<ListWidget>
-					{remotes.map(remote => (
+					{remoteRows.map(({ item: remote, key, isPresent, isNew }) => (
 						<ListItemWidget
-							key={remote.id}
+							key={key}
+							isOpen={isPresent}
+							isAppearing={isNew}
 							icon={CloudIcon}
 							iconTone="dark"
 							title={remote.name}

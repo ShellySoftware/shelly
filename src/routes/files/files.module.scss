@@ -126,6 +126,8 @@
 }
 
 .list {
+	--reveal-gap: 2px;
+
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -135,6 +137,7 @@
 	@include focus-ring;
 
 	display: grid;
+	width: 100%;
 	grid-template-columns: 28px minmax(0, 1fr) 120px 150px;
 	gap: var(--spacing-medium);
 	align-items: center;
@@ -247,10 +250,41 @@
 	}
 }
 
+.share__group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-large);
+}
+
 .viewer {
 	display: grid;
 	place-items: center;
 	min-height: 220px;
+}
+
+.viewer__media,
+.viewer__audio,
+.viewer__document,
+.viewer__text,
+.viewer__message {
+	animation: viewer-in 0.25s ease-out;
+}
+
+@keyframes viewer-in {
+	from {
+		opacity: 0;
+		transform: scale(0.99);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.viewer__media,
+	.viewer__audio,
+	.viewer__document,
+	.viewer__text,
+	.viewer__message {
+		animation: none;
+	}
 }
 
 .viewer__media {

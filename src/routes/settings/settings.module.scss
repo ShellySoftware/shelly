@@ -80,6 +80,28 @@
 	}
 }
 
+.more > .row {
+	padding: var(--spacing-medium) 0 0;
+}
+
+.rows--animated {
+	--reveal-gap: 0px;
+
+	& > * .row {
+		padding: var(--spacing-medium) 0;
+		border-bottom: 1px solid var(--base-color-border-faint);
+	}
+
+	& > :first-child .row {
+		padding-top: 0;
+	}
+
+	& > :last-child .row {
+		padding-bottom: 0;
+		border-bottom: none;
+	}
+}
+
 .row__body {
 	display: flex;
 	flex-direction: column;
@@ -88,6 +110,8 @@
 }
 
 .row__side {
+	--reveal-gap: var(--spacing-small);
+
 	display: flex;
 	flex-shrink: 0;
 	gap: var(--spacing-small);

@@ -1,4 +1,7 @@
 .card-widget {
+	--reveal-gap: 14px;
+	--reveal-bleed: 4px;
+
 	display: flex;
 	flex-direction: column;
 	gap: 14px;

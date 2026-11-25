@@ -14,7 +14,7 @@ const dayKey = (time: number): string => {
 	return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
-const List: React.FC<{ entries: JournalEntry[] }> = ({ entries }) => {
+const List: React.FC<{ entries: JournalEntry[]; fresh: Set<number> }> = ({ entries, fresh }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const time = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" });
@@ -38,7 +38,14 @@ const List: React.FC<{ entries: JournalEntry[] }> = ({ entries }) => {
 								{key === today ? t("journal.today") : key === yesterday ? t("journal.yesterday") : day.format(entry.at)}
 							</StyledTextWidget>
 						)}
-						<div className={journalStyles.entry}>
+						<div
+							className={clsx(
+								journalStyles.entry,
+								{
+									[journalStyles["entry--new"]]: fresh.has(entry.id)
+								}
+							)}
+						>
 							<span className={journalStyles.entry__time}>{time.format(entry.at)}</span>
 							<span
 								aria-hidden

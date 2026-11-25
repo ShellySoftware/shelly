@@ -8,7 +8,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { settingsApi } from "@/api/settings.api";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import { Settings } from "@/routes/settings/settings.parts";
-import { ButtonWidget, NoticeWidget, PopupWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CrossfadeWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
 import { serverName } from "@/utils/server-name.util";
 
@@ -97,7 +97,7 @@ export const SettingsRoute: React.FC = () => {
 				<h1>{t("settings.title")}</h1>
 				<p>{t("settings.subtitle")}</p>
 			</div>
-			{status === "error" && !data && (
+			<RevealWidget isOpen={status === "error" && !data}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -112,7 +112,7 @@ export const SettingsRoute: React.FC = () => {
 				>
 					{t("settings.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!data}
 				skeleton={status === "error" ? null : <Settings.Skeleton />}
@@ -120,7 +120,10 @@ export const SettingsRoute: React.FC = () => {
 				{data && (
 					<div className={settingsStyles.settings__grid}>
 						<Settings.Sections sections={SECTIONS} />
-						<div className={settingsStyles.settings__content}>
+						<CrossfadeWidget
+							swapKey={section}
+							className={settingsStyles.settings__content}
+						>
 							{section === "security" && (
 								<Settings.Security
 									security={data.security}
@@ -158,7 +161,7 @@ export const SettingsRoute: React.FC = () => {
 								/>
 							)}
 							{section === "app" && <Settings.App />}
-						</div>
+						</CrossfadeWidget>
 					</div>
 				)}
 			</SkeletonRevealWidget>

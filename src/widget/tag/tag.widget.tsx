@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import React from "react";
 import tagStyles from "./tag.module.scss";
+import { SwapWidget } from "@/widget/animated/swap.widget";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 
 export const TagWidget: React.FC<{
@@ -21,6 +22,6 @@ export const TagWidget: React.FC<{
 			}
 		)}
 	>
-		{children}
+		{typeof children === "string" || typeof children === "number" ? <SwapWidget swapKey={String(children)}>{children}</SwapWidget> : children}
 	</StyledTextWidget>
 );

@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { DeleteIcon, FolderIcon, ImageIcon, PaperIcon } from "@/assets/icons/iconly/bold";
 import { DiskIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
-import { ButtonWidget, CardWidget, DropdownMenuWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CardWidget, DropdownMenuWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget } from "@/widget";
 import { previewKind } from "@/utils/file-preview.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 
@@ -166,6 +167,8 @@ const List: React.FC<{
 	const menuRef = useRef<DropdownMenuHandle>(null);
 	const [target, setTarget] = useState<FileEntry | null>(null);
 
+	const entryRows = useLeavingList(entries, entry => entry.path);
+
 	return (
 		<div
 			role="listbox"
@@ -196,67 +199,72 @@ const List: React.FC<{
 					{t("files.list.modified")}
 				</StyledTextWidget>
 			</div>
-			{entries.map(entry => (
-				<button
-					key={entry.path}
-					type="button"
-					role="option"
-					aria-selected={entry.path === selected}
-					className={clsx(
-						filesStyles.row,
-						{
-							[filesStyles["row--selected"]]: entry.path === selected
-						}
-					)}
-					onClick={() => onSelect(entry.path)}
-					onDoubleClick={() => (entry.kind === "folder" || previewKind(entry.name)) && onOpen(entry)}
-					onKeyDown={event => {
-						if (event.key === "Enter" && (entry.kind === "folder" || previewKind(entry.name))) onOpen(entry);
-					}}
-					onContextMenu={event => {
-						event.preventDefault();
-						onSelect(entry.path);
-						flushSync(() => setTarget(entry));
-						menuRef.current?.openAt(event.clientX, event.clientY);
-					}}
+			{entryRows.map(({ item: entry, key, isPresent, isNew }) => (
+				<RevealWidget
+					key={key}
+					isOpen={isPresent}
+					isAppearing={isNew}
 				>
-					<span
-						aria-hidden
+					<button
+						type="button"
+						role="option"
+						aria-selected={entry.path === selected}
 						className={clsx(
-							filesStyles.row__icon,
+							filesStyles.row,
 							{
-								[filesStyles["row__icon--folder"]]: entry.kind === "folder"
+								[filesStyles["row--selected"]]: entry.path === selected
 							}
 						)}
+						onClick={() => onSelect(entry.path)}
+						onDoubleClick={() => (entry.kind === "folder" || previewKind(entry.name)) && onOpen(entry)}
+						onKeyDown={event => {
+							if (event.key === "Enter" && (entry.kind === "folder" || previewKind(entry.name))) onOpen(entry);
+						}}
+						onContextMenu={event => {
+							event.preventDefault();
+							onSelect(entry.path);
+							flushSync(() => setTarget(entry));
+							menuRef.current?.openAt(event.clientX, event.clientY);
+						}}
 					>
-						<EntryIcon
-							kind={entry.kind}
-							name={entry.name}
-							size={16}
-						/>
-					</span>
-					<StyledTextWidget
-						size="s14"
-						weight="w500"
-						className={filesStyles.row__name}
-					>
-						{entry.name}
-					</StyledTextWidget>
-					<StyledTextWidget
-						size="s12"
-						weight="w400"
-						className={filesStyles.text}
-					>
-						{entry.items === null ? formatBytes(entry.sizeBytes, language) : t("files.list.items", { count: entry.items })}
-					</StyledTextWidget>
-					<StyledTextWidget
-						size="s12"
-						weight="w400"
-						className={filesStyles.text}
-					>
-						{formatRelative(entry.modifiedAt, language)}
-					</StyledTextWidget>
-				</button>
+						<span
+							aria-hidden
+							className={clsx(
+								filesStyles.row__icon,
+								{
+									[filesStyles["row__icon--folder"]]: entry.kind === "folder"
+								}
+							)}
+						>
+							<EntryIcon
+								kind={entry.kind}
+								name={entry.name}
+								size={16}
+							/>
+						</span>
+						<StyledTextWidget
+							size="s14"
+							weight="w500"
+							className={filesStyles.row__name}
+						>
+							{entry.name}
+						</StyledTextWidget>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={filesStyles.text}
+						>
+							{entry.items === null ? formatBytes(entry.sizeBytes, language) : t("files.list.items", { count: entry.items })}
+						</StyledTextWidget>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={filesStyles.text}
+						>
+							{formatRelative(entry.modifiedAt, language)}
+						</StyledTextWidget>
+					</button>
+				</RevealWidget>
 			))}
 			<DropdownMenuWidget
 				ref={menuRef}
@@ -280,61 +288,68 @@ const Trash: React.FC<{ items: TrashEntry[]; busy: number | null; onRestore: (it
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 
+	const itemRows = useLeavingList(items, item => String(item.id));
+
 	return (
 		<div className={filesStyles.list}>
-			{items.map(item => (
-				<div
-					key={item.id}
-					className={clsx(
-						filesStyles.row,
-						filesStyles["row--trash"]
-					)}
+			{itemRows.map(({ item: item, key, isPresent, isNew }) => (
+				<RevealWidget
+					key={key}
+					isOpen={isPresent}
+					isAppearing={isNew}
 				>
-					<span
-						aria-hidden
+					<div
 						className={clsx(
-							filesStyles.row__icon,
-							{
-								[filesStyles["row__icon--folder"]]: item.kind === "folder"
-							}
+							filesStyles.row,
+							filesStyles["row--trash"]
 						)}
 					>
-						<EntryIcon
-							kind={item.kind}
-							name={item.path}
-							size={16}
+						<span
+							aria-hidden
+							className={clsx(
+								filesStyles.row__icon,
+								{
+									[filesStyles["row__icon--folder"]]: item.kind === "folder"
+								}
+							)}
+						>
+							<EntryIcon
+								kind={item.kind}
+								name={item.path}
+								size={16}
+							/>
+						</span>
+						<span className={filesStyles.row__body}>
+							<StyledTextWidget
+								size="s14"
+								weight="w500"
+								className={filesStyles.row__name}
+							>
+								{item.path}
+							</StyledTextWidget>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={filesStyles.text}
+							>
+								{[
+									formatBytes(item.sizeBytes, language),
+									t("files.trash.deleted", { time: formatRelative(item.deletedAt, language) }),
+									t("files.trash.expires", { time: formatDays(item.expiresAt - Date.now(), language) })
+								].join(" · ")}
+							</StyledTextWidget>
+						</span>
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("files.trash.restore")}
+							isLoading={busy === item.id}
+							isDisabled={busy !== null && busy !== item.id}
+							onClick={() => onRestore(item)}
 						/>
-					</span>
-					<span className={filesStyles.row__body}>
-						<StyledTextWidget
-							size="s14"
-							weight="w500"
-							className={filesStyles.row__name}
-						>
-							{item.path}
-						</StyledTextWidget>
-						<StyledTextWidget
-							size="s12"
-							weight="w400"
-							className={filesStyles.text}
-						>
-							{[
-								formatBytes(item.sizeBytes, language),
-								t("files.trash.deleted", { time: formatRelative(item.deletedAt, language) }),
-								t("files.trash.expires", { time: formatDays(item.expiresAt - Date.now(), language) })
-							].join(" · ")}
-						</StyledTextWidget>
-					</span>
-					<ButtonWidget
-						variant="secondary"
-						size="small"
-						borderRadius="12px"
-						text={t("files.trash.restore")}
-						isLoading={busy === item.id}
-						isDisabled={busy !== null && busy !== item.id}
-						onClick={() => onRestore(item)}
-					/>
-				</div>
+					</div>
+				</RevealWidget>
 			))}
 		</div>
 	);

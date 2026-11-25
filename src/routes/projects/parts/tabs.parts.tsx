@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import { FolderIcon, PaperIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, ExternalIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission } from "@/interfaces/projects.interface";
-import { ButtonWidget, CardWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
 import { formatRelative } from "@/utils/format.util";
 import { PROTECTED_FILES, fileRows } from "@/utils/project-code.util";
 import { Empty, Note, PERMISSIONS_EXAMPLE, Row, Schema } from "@/routes/projects/parts/common.parts";
@@ -13,6 +14,7 @@ import { Empty, Note, PERMISSIONS_EXAMPLE, Row, Schema } from "@/routes/projects
 export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onOpen }) => {
 	const { t } = useTranslation();
 	const [closed, setClosed] = useState<string[]>([]);
+	const shownRows = new Set(fileRows(project.files.map(file => file.path), closed).map(row => `${row.kind}:${row.path}`));
 
 	return (
 		<CardWidget
@@ -29,54 +31,63 @@ export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ proje
 			)}
 		>
 			<div className={projectsStyles.tree}>
-				{fileRows(project.files.map(file => file.path), closed).map(row => {
+				{fileRows(project.files.map(file => file.path), []).map(row => {
 					const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-extra-large))` }
+					const isShown = shownRows.has(`${row.kind}:${row.path}`);
 					if (row.kind === "folder") {
 						const isClosed = closed.includes(row.path);
 						return (
-							<button
+							<RevealWidget
 								key={`${row.path}/`}
-								type="button"
-								aria-expanded={!isClosed}
-								className={clsx(
-									projectsStyles.tree__row,
-									projectsStyles["tree__row--folder"]
-								)}
-								style={indent}
-								onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+								isOpen={isShown}
 							>
-								<ChevronDownIcon
-									size={12}
+								<button
+									type="button"
+									aria-expanded={!isClosed}
 									className={clsx(
-										projectsStyles.tree__chevron,
-										{
-											[projectsStyles["tree__chevron--closed"]]: isClosed
-										}
+										projectsStyles.tree__row,
+										projectsStyles["tree__row--folder"]
 									)}
-								/>
-								<FolderIcon size={16} />
-								<span className={projectsStyles.tree__name}>{row.name}</span>
-							</button>
+									style={indent}
+									onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+								>
+									<ChevronDownIcon
+										size={12}
+										className={clsx(
+											projectsStyles.tree__chevron,
+											{
+												[projectsStyles["tree__chevron--closed"]]: isClosed
+											}
+										)}
+									/>
+									<FolderIcon size={16} />
+									<span className={projectsStyles.tree__name}>{row.name}</span>
+								</button>
+						</RevealWidget>
 						);
 					}
 					return (
-						<div
+						<RevealWidget
 							key={row.path}
-							className={projectsStyles.tree__row}
-							style={indent}
+							isOpen={isShown}
 						>
-							<span className={projectsStyles.tree__chevron} />
-							<PaperIcon size={16} />
-							<span className={projectsStyles.tree__name}>{row.name}</span>
-							<StyledTextWidget
-								size="s12"
-								weight="w400"
-								className={projectsStyles.tree__text}
+							<div
+								className={projectsStyles.tree__row}
+								style={indent}
 							>
-								{t("projects.code.lines", { count: project.files.find(file => file.path === row.path)?.content.split("\n").length ?? 0 })}
-							</StyledTextWidget>
-							{PROTECTED_FILES.includes(row.path) && <TagWidget tone="neutral">{t("projects.code.required")}</TagWidget>}
-						</div>
+								<span className={projectsStyles.tree__chevron} />
+								<PaperIcon size={16} />
+								<span className={projectsStyles.tree__name}>{row.name}</span>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={projectsStyles.tree__text}
+								>
+									{t("projects.code.lines", { count: project.files.find(file => file.path === row.path)?.content.split("\n").length ?? 0 })}
+								</StyledTextWidget>
+								{PROTECTED_FILES.includes(row.path) && <TagWidget tone="neutral">{t("projects.code.required")}</TagWidget>}
+							</div>
+						</RevealWidget>
 					);
 				})}
 			</div>
@@ -156,49 +167,63 @@ export const Domains: React.FC<{
 		/>
 	);
 
+	const domainRows = useLeavingList(domains, domain => domain.name);
+
 	return (
 		<CardWidget
 			title={t("projects.domains.title")}
 			action={canAdd ? add : <TooltipWidget text={t("projects.domains.needs-permission")}>{add}</TooltipWidget>}
 		>
-			{domains.length > 0 ? (
-				<div className={projectsStyles.rows}>
-					{domains.map(domain => (
-						<Row
-							key={domain.name}
-							isMonospace
-							title={domain.name}
-							text={t("projects.domains.added", { time: formatRelative(domain.addedAt, i18n.language) })}
-							side={(
-								<>
-									<TagWidget
-										tone={domain.state === "active" ? "success" : "warning"}
-										hasDot
-									>
-										{t(`projects.domains.states.${domain.state}`)}
-									</TagWidget>
-									<ButtonWidget
-										variant="secondary"
-										size="small"
-										borderRadius="12px"
-										text={t("projects.domains.record.open")}
-										onClick={() => onRecord(domain)}
-									/>
-									<ButtonWidget
-										variant="secondary"
-										size="small"
-										borderRadius="12px"
-										text={t("projects.domains.remove")}
-										isLoading={removing === domain.name}
-										isDisabled={removing !== null && removing !== domain.name}
-										onClick={() => onRemove(domain)}
-									/>
-								</>
-							)}
-						/>
-					))}
-				</div>
-			) : <Empty>{t("projects.domains.empty")}</Empty>}
+			<CrossfadeWidget swapKey={domains.length > 0 ? "list" : "empty"}>
+				{domains.length > 0 ? (
+					<div
+						className={clsx(
+							projectsStyles.rows,
+							projectsStyles["rows--animated"]
+						)}
+					>
+						{domainRows.map(({ item: domain, key, isPresent, isNew }) => (
+							<RevealWidget
+								key={key}
+								isOpen={isPresent}
+								isAppearing={isNew}
+							>
+								<Row
+									isMonospace
+									title={domain.name}
+									text={t("projects.domains.added", { time: formatRelative(domain.addedAt, i18n.language) })}
+									side={(
+										<>
+											<TagWidget
+												tone={domain.state === "active" ? "success" : "warning"}
+												hasDot
+											>
+												{t(`projects.domains.states.${domain.state}`)}
+											</TagWidget>
+											<ButtonWidget
+												variant="secondary"
+												size="small"
+												borderRadius="12px"
+												text={t("projects.domains.record.open")}
+												onClick={() => onRecord(domain)}
+											/>
+											<ButtonWidget
+												variant="secondary"
+												size="small"
+												borderRadius="12px"
+												text={t("projects.domains.remove")}
+												isLoading={removing === domain.name}
+												isDisabled={removing !== null && removing !== domain.name}
+												onClick={() => onRemove(domain)}
+											/>
+										</>
+									)}
+								/>
+							</RevealWidget>
+						))}
+					</div>
+				) : <Empty>{t("projects.domains.empty")}</Empty>}
+			</CrossfadeWidget>
 			<Note>{t("projects.domains.note")}</Note>
 		</CardWidget>
 	);

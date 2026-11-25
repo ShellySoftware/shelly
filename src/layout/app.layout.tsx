@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import layoutStyles from "./layout.module.scss";
 import { useSlidingIndicator } from "@/hooks/base-widget/sliding-indicator.use";
+import { useStuck } from "@/hooks/stuck.use";
 import { useWholePixelWidth } from "@/hooks/whole-pixel-width.use";
 import { useRealtime } from "@/context/realtime.context";
 import { sessionApi } from "@/api/session.api";
@@ -17,6 +18,8 @@ import { connectionLost } from "@/utils/connection-lost.util";
 import { serverName } from "@/utils/server-name.util";
 import { session } from "@/utils/session.util";
 
+const STUCK_AFTER_PX = 0;
+
 export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; onSwitchServer: (key: string) => void }> = ({ server, onChangeServer, onSwitchServer }) => {
 	const { t } = useTranslation();
 	const { isConnected } = useRealtime();
@@ -24,6 +27,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; o
 	const navigationWidth = useWholePixelWidth<HTMLElement>(NAVIGATION.map(item => t(`navigation.${item.key}`)).join("|"));
 	const activeIndex = NAVIGATION.findIndex(item => item.to !== null && (item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to)));
 	const { containerRef, itemsRef, indicator, transition } = useSlidingIndicator<HTMLElement, HTMLAnchorElement>(activeIndex, NAVIGATION.length);
+	const header = useStuck<HTMLElement>(STUCK_AFTER_PX);
 
 	useEffect(() => {
 		if (isConnected) {
@@ -47,7 +51,15 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; o
 
 	return (
 		<div className={layoutStyles.app}>
-			<header className={layoutStyles.header}>
+			<header
+				ref={header.ref}
+				className={clsx(
+					layoutStyles.header,
+					{
+						[layoutStyles["header--stuck"]]: header.isStuck
+					}
+				)}
+			>
 				<div className={layoutStyles.header__side}>
 					<LogoLayout />
 					<Header.Server

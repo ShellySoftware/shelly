@@ -9,6 +9,7 @@ import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { settingsApi } from "@/api/settings.api";
 import { Access as AccessData } from "@/interfaces/access.interface";
@@ -16,8 +17,8 @@ import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
-	SkeletonHeadingWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget
+	ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
+	SkeletonHeadingWidget, SkeletonRevealWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
@@ -56,7 +57,7 @@ const Sections: React.FC<{ sections: SettingsSection[] }> = ({ sections }) => {
 
 Sections.displayName = "Settings.Sections";
 
-const Row: React.FC<{ title: string; text?: string; children?: React.ReactNode }> = ({ title, text, children }) => (
+const Row: React.FC<{ title: string; text?: React.ReactNode; children?: React.ReactNode }> = ({ title, text, children }) => (
 	<div className={settingsStyles.row}>
 		<span className={settingsStyles.row__body}>
 			<StyledTextWidget
@@ -128,14 +129,19 @@ const Security: React.FC<{ security: SettingsData["security"]; onCodes: () => vo
 		<>
 			<CardWidget
 				title={t("settings.security.password.title")}
-				action={isChanged ? (
-					<TagWidget
-						tone="success"
-						hasDot
+				action={(
+					<RevealWidget
+						isOpen={isChanged}
+						isHorizontal
 					>
-						{t("settings.security.password.changed")}
-					</TagWidget>
-				) : undefined}
+						<TagWidget
+							tone="success"
+							hasDot
+						>
+							{t("settings.security.password.changed")}
+						</TagWidget>
+					</RevealWidget>
+				)}
 			>
 				<form
 					className={settingsStyles.form}
@@ -196,6 +202,7 @@ const Sessions: React.FC<{ sessions: Session[]; busy: string | null; onEnd: (ses
 }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
+	const sessionEntries = useLeavingList(sessions, session => session.id);
 
 	return (
 		<CardWidget
@@ -212,36 +219,46 @@ const Sessions: React.FC<{ sessions: Session[]; busy: string | null; onEnd: (ses
 				/>
 			)}
 		>
-			<div className={settingsStyles.rows}>
-				{sessions.map(session => (
-					<Row
-						key={session.id}
-						title={session.device}
-						text={[
-							session.address,
-							t("settings.sessions.created", { time: formatRelative(session.createdAt, language) }),
-							session.isCurrent ? null : t("settings.sessions.seen", { time: formatRelative(session.lastSeenAt, language) })
-						].filter(Boolean).join(" · ")}
+			<div
+				className={clsx(
+					settingsStyles.rows,
+					settingsStyles["rows--animated"]
+				)}
+			>
+				{sessionEntries.map(({ item: session, key, isPresent, isNew }) => (
+					<RevealWidget
+						key={key}
+						isOpen={isPresent}
+						isAppearing={isNew}
 					>
-						{session.isCurrent ? (
-							<TagWidget
-								tone="success"
-								hasDot
-							>
-								{t("settings.sessions.current")}
-							</TagWidget>
-						) : (
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("settings.sessions.end")}
-								isLoading={busy === session.id}
-								isDisabled={busy !== null && busy !== session.id}
-								onClick={() => onEnd(session)}
-							/>
-						)}
-					</Row>
+						<Row
+							title={session.device}
+							text={[
+								session.address,
+								t("settings.sessions.created", { time: formatRelative(session.createdAt, language) }),
+								session.isCurrent ? null : t("settings.sessions.seen", { time: formatRelative(session.lastSeenAt, language) })
+							].filter(Boolean).join(" · ")}
+						>
+							{session.isCurrent ? (
+								<TagWidget
+									tone="success"
+									hasDot
+								>
+									{t("settings.sessions.current")}
+								</TagWidget>
+							) : (
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("settings.sessions.end")}
+									isLoading={busy === session.id}
+									isDisabled={busy !== null && busy !== session.id}
+									onClick={() => onEnd(session)}
+								/>
+							)}
+						</Row>
+					</RevealWidget>
 				))}
 			</div>
 			<StyledTextWidget
@@ -339,7 +356,11 @@ const Server: React.FC<{
 					/>
 					<Row
 						title={t("settings.server.version", { version: server.version })}
-						text={update === null ? t("settings.server.uptime", { time: formatDays(Date.now() - server.startedAt, i18n.language) }) : update === server.version ? t("settings.server.latest") : t("settings.server.available", { version: update })}
+						text={(
+							<SwapWidget swapKey={update === null ? "uptime" : update === server.version ? "latest" : "available"}>
+								{update === null ? t("settings.server.uptime", { time: formatDays(Date.now() - server.startedAt, i18n.language) }) : update === server.version ? t("settings.server.latest") : t("settings.server.available", { version: update })}
+							</SwapWidget>
+						)}
 					>
 						<ButtonWidget
 							variant="secondary"
@@ -376,67 +397,69 @@ const Server: React.FC<{
 					</TagWidget>
 				)}
 			>
-				{tunnel ? (
-					<Row
-						title={tunnel.account}
-						text={t("settings.tunnel.text")}
-					>
-						<ButtonWidget
-							variant="secondary"
-							size="small"
-							borderRadius="12px"
-							text={t("settings.tunnel.disconnect")}
-							onClick={() => {
-								onTunnel(null);
-								void settingsApi.disconnectTunnel().catch(() => undefined);
-							}}
-						/>
-					</Row>
-				) : (
-					<form
-						className={settingsStyles.form}
-						onSubmit={event => {
-							event.preventDefault();
-							void connect();
-						}}
-					>
-						<StyledTextWidget
-							size="s12"
-							weight="w400"
-							className={settingsStyles.text}
+				<CrossfadeWidget swapKey={tunnel ? "on" : "off"}>
+					{tunnel ? (
+						<Row
+							title={tunnel.account}
+							text={t("settings.tunnel.text")}
 						>
-							{t("settings.tunnel.hint")}
-						</StyledTextWidget>
-						<SecretFieldWidget
-							name="tunnel-token"
-							placeholder={t("settings.tunnel.token")}
-							value={token}
-							onChange={event => {
-								setTunnelError(null);
-								setToken(event.target.value);
-							}}
-						/>
-						<RevealWidget isOpen={!!tunnelError}>
-							<NoticeWidget>{tunnelError}</NoticeWidget>
-						</RevealWidget>
-						<div className={settingsStyles.form__actions}>
-							<ButtonWidget
-								variant="primary"
-								borderRadius="12px"
-								type="submit"
-								text={t("settings.tunnel.connect")}
-								isLoading={isConnecting}
-								isDisabled={!token.trim()}
-							/>
 							<ButtonWidget
 								variant="secondary"
+								size="small"
 								borderRadius="12px"
-								text={t("settings.tunnel.guide.open")}
-								onClick={() => setIsGuideOpen(true)}
+								text={t("settings.tunnel.disconnect")}
+								onClick={() => {
+									onTunnel(null);
+									void settingsApi.disconnectTunnel().catch(() => undefined);
+								}}
 							/>
-						</div>
-					</form>
-				)}
+						</Row>
+					) : (
+						<form
+							className={settingsStyles.form}
+							onSubmit={event => {
+								event.preventDefault();
+								void connect();
+							}}
+						>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={settingsStyles.text}
+							>
+								{t("settings.tunnel.hint")}
+							</StyledTextWidget>
+							<SecretFieldWidget
+								name="tunnel-token"
+								placeholder={t("settings.tunnel.token")}
+								value={token}
+								onChange={event => {
+									setTunnelError(null);
+									setToken(event.target.value);
+								}}
+							/>
+							<RevealWidget isOpen={!!tunnelError}>
+								<NoticeWidget>{tunnelError}</NoticeWidget>
+							</RevealWidget>
+							<div className={settingsStyles.form__actions}>
+								<ButtonWidget
+									variant="primary"
+									borderRadius="12px"
+									type="submit"
+									text={t("settings.tunnel.connect")}
+									isLoading={isConnecting}
+									isDisabled={!token.trim()}
+								/>
+								<ButtonWidget
+									variant="secondary"
+									borderRadius="12px"
+									text={t("settings.tunnel.guide.open")}
+									onClick={() => setIsGuideOpen(true)}
+								/>
+							</div>
+						</form>
+					)}
+				</CrossfadeWidget>
 			</CardWidget>
 			<PopupWidget
 				isOpen={isGuideOpen}
@@ -524,45 +547,50 @@ const Access: React.FC<{ current: string }> = ({ current }) => {
 			>
 				{t("settings.access.text")}
 			</StyledTextWidget>
-			{!access ? (
-				<SkeletonRowsWidget
-					rows={2}
-					lines={2}
-				/>
-			) : (
-				<div className={settingsStyles.rows}>
-					{access.addresses.map(item => (
+			<SkeletonRevealWidget
+				ready={!!access}
+				skeleton={(
+					<SkeletonRowsWidget
+						rows={2}
+						lines={2}
+					/>
+				)}
+			>
+				{access && (
+					<div className={settingsStyles.rows}>
+						{access.addresses.map(item => (
+							<Row
+								key={item.address}
+								title={[t(`settings.access.kinds.${item.kind}`), item.network].filter(Boolean).join(" · ")}
+								text={isCurrent(item.address) ? `${serverHost(item.address)} · ${t("settings.access.current")}` : serverHost(item.address)}
+							>
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t(copied === item.address ? "settings.access.copied" : "settings.access.copy")}
+									onClick={() => void navigator.clipboard.writeText(serverHost(item.address)).then(() => setCopied(item.address)).catch(() => undefined)}
+								/>
+							</Row>
+						))}
 						<Row
-							key={item.address}
-							title={[t(`settings.access.kinds.${item.kind}`), item.network].filter(Boolean).join(" · ")}
-							text={isCurrent(item.address) ? `${serverHost(item.address)} · ${t("settings.access.current")}` : serverHost(item.address)}
+							title={t("settings.access.outside")}
+							text={access.vpn ? t("settings.access.outside-ready", { vpn: access.vpn === "tailscale" ? "Tailscale" : "VPN" }) : t("settings.access.outside-none")}
 						>
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t(copied === item.address ? "settings.access.copied" : "settings.access.copy")}
-								onClick={() => void navigator.clipboard.writeText(serverHost(item.address)).then(() => setCopied(item.address)).catch(() => undefined)}
-							/>
+							{!access.vpn && (
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									icon={ExternalIcon}
+									text={t("settings.access.install")}
+									onClick={() => void settingsApi.openHelp("tailscale").catch(() => undefined)}
+								/>
+							)}
 						</Row>
-					))}
-					<Row
-						title={t("settings.access.outside")}
-						text={access.vpn ? t("settings.access.outside-ready", { vpn: access.vpn === "tailscale" ? "Tailscale" : "VPN" }) : t("settings.access.outside-none")}
-					>
-						{!access.vpn && (
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								icon={ExternalIcon}
-								text={t("settings.access.install")}
-								onClick={() => void settingsApi.openHelp("tailscale").catch(() => undefined)}
-							/>
-						)}
-					</Row>
-				</div>
-			)}
+					</div>
+				)}
+			</SkeletonRevealWidget>
 			<StyledTextWidget
 				size="s12"
 				weight="w400"
@@ -1040,14 +1068,19 @@ const Backup: React.FC = () => {
 		<>
 			<CardWidget
 				title={t("settings.backup.title")}
-				action={isSaved ? (
-					<TagWidget
-						tone="success"
-						hasDot
+				action={(
+					<RevealWidget
+						isOpen={isSaved}
+						isHorizontal
 					>
-						{t("settings.backup.saved")}
-					</TagWidget>
-				) : undefined}
+						<TagWidget
+							tone="success"
+							hasDot
+						>
+							{t("settings.backup.saved")}
+						</TagWidget>
+					</RevealWidget>
+				)}
 			>
 				<Row
 					title={t("settings.backup.save")}
@@ -1066,16 +1099,23 @@ const Backup: React.FC = () => {
 				</Row>
 				<Row
 					title={t("settings.backup.schedule")}
-					text={state ? scheduleText() : undefined}
+					text={(
+						<SwapWidget swapKey={state ? scheduleText() : "loading"}>
+							{state ? scheduleText() : "\u00a0"}
+						</SwapWidget>
+					)}
 				>
-					{schedule && (
-						<>
+					<RevealWidget
+						isOpen={!!schedule}
+						isHorizontal
+					>
+						<span className={settingsStyles.row__side}>
 							<ButtonWidget
 								variant="secondary"
 								size="small"
 								borderRadius="12px"
 								text={t("settings.backup.copies")}
-								isDisabled={!schedule.remote}
+								isDisabled={!schedule?.remote}
 								onClick={() => setIsListing(true)}
 							/>
 							<ButtonWidget
@@ -1083,12 +1123,12 @@ const Backup: React.FC = () => {
 								size="small"
 								borderRadius="12px"
 								text={t("settings.backup.run-now")}
-								isLoading={isStarting || schedule.isRunning}
-								isDisabled={!schedule.remote}
+								isLoading={isStarting || !!schedule?.isRunning}
+								isDisabled={!schedule?.remote}
 								onClick={() => void runNow()}
 							/>
-						</>
-					)}
+						</span>
+					</RevealWidget>
 					<ButtonWidget
 						variant="secondary"
 						size="small"
@@ -1098,23 +1138,28 @@ const Backup: React.FC = () => {
 						onClick={() => setIsScheduling(true)}
 					/>
 				</Row>
-				{volumeCopy && (
-					<Row
-						title={t("settings.backup.volume-copy")}
-						text={volumeText()}
-					>
-						{storedTotals.files > 0 && !volumeCopy.isRunning && (
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("settings.backup.volumes-restore")}
-								isDisabled={!schedule?.remote}
-								onClick={() => void restoreVolumes()}
-							/>
-						)}
-					</Row>
-				)}
+				<RevealWidget isOpen={!!volumeCopy}>
+					<div className={settingsStyles.more}>
+						<Row
+							title={t("settings.backup.volume-copy")}
+							text={volumeCopy ? volumeText() : undefined}
+						>
+							<RevealWidget
+								isOpen={storedTotals.files > 0 && !volumeCopy?.isRunning}
+								isHorizontal
+							>
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("settings.backup.volumes-restore")}
+									isDisabled={!schedule?.remote}
+									onClick={() => void restoreVolumes()}
+								/>
+							</RevealWidget>
+						</Row>
+					</div>
+				</RevealWidget>
 				<RevealWidget isOpen={!!runError}>
 					<NoticeWidget>{runError}</NoticeWidget>
 				</RevealWidget>
@@ -1237,98 +1282,106 @@ const Ai: React.FC = () => {
 	return (
 		<CardWidget
 			title={t("settings.ai.title")}
-			action={connection !== undefined && (
-				<TagWidget
-					tone={connection ? "success" : "neutral"}
-					hasDot
+			action={(
+				<RevealWidget
+					isOpen={connection !== undefined}
+					isHorizontal
 				>
-					{t(connection ? "settings.ai.connected" : "settings.ai.off")}
-				</TagWidget>
+					<TagWidget
+						tone={connection ? "success" : "neutral"}
+						hasDot
+					>
+						{t(connection ? "settings.ai.connected" : "settings.ai.off")}
+					</TagWidget>
+				</RevealWidget>
 			)}
 		>
-			{connection === undefined && (
-				<LoaderSpinnerWidget
-					size={20}
-					borderWidth={2}
-				/>
-			)}
-			{connection && (
-				<Row
-					title={t(`editor.ai.connected.${connection.kind}`, { label: connection.label })}
-					text={t("editor.ai.scope")}
-				>
-					<ButtonWidget
-						variant="secondary"
-						size="small"
-						borderRadius="12px"
-						text={t("editor.ai.disconnect")}
-						onClick={() => {
-							setConnection(null);
-							void aiApi.disconnect().catch(() => undefined);
-						}}
+			<CrossfadeWidget swapKey={connection === undefined ? "loading" : connection ? "on" : "off"}>
+				{connection === undefined && (
+					<LoaderSpinnerWidget
+						size={20}
+						borderWidth={2}
 					/>
-				</Row>
-			)}
-			{connection === null && (
-				<form
-					className={settingsStyles.form}
-					onSubmit={event => {
-						event.preventDefault();
-						void connect();
-					}}
-				>
-					<StyledTextWidget
-						size="s12"
-						weight="w400"
-						className={settingsStyles.text}
+				)}
+				{connection && (
+					<Row
+						title={t(`editor.ai.connected.${connection.kind}`, { label: connection.label })}
+						text={t("editor.ai.scope")}
 					>
-						{t("editor.ai.scope")}
-					</StyledTextWidget>
-					<span className={settingsStyles.inline}>
-						<SegmentedControlWidget
-							label={t("editor.ai.connect.kind")}
-							options={[{ value: "subscription", label: t("editor.ai.connect.subscription") }, { value: "api-key", label: t("editor.ai.connect.api-key") }]}
-							value={kind}
-							onChange={value => {
-								setError(null);
-								setKind(value);
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("editor.ai.disconnect")}
+							onClick={() => {
+								setConnection(null);
+								void aiApi.disconnect().catch(() => undefined);
 							}}
 						/>
-					</span>
-					{kind === "api-key" ? (
-						<SecretFieldWidget
-							name="ai-key"
-							placeholder={t("editor.ai.connect.key")}
-							value={key}
-							onChange={event => {
-								setError(null);
-								setKey(event.target.value);
-							}}
-						/>
-					) : (
+					</Row>
+				)}
+				{connection === null && (
+					<form
+						className={settingsStyles.form}
+						onSubmit={event => {
+							event.preventDefault();
+							void connect();
+						}}
+					>
 						<StyledTextWidget
 							size="s12"
 							weight="w400"
 							className={settingsStyles.text}
 						>
-							{t("editor.ai.connect.subscription-hint")}
+							{t("editor.ai.scope")}
 						</StyledTextWidget>
-					)}
-					<RevealWidget isOpen={!!error}>
-						<NoticeWidget>{error}</NoticeWidget>
-					</RevealWidget>
-					<div className={settingsStyles.form__actions}>
-						<ButtonWidget
-							variant="primary"
-							borderRadius="12px"
-							type="submit"
-							text={t(kind === "subscription" ? "editor.ai.connect.sign-in" : "editor.ai.connect.submit")}
-							isLoading={isConnecting}
-							isDisabled={kind === "api-key" && !key.trim()}
-						/>
-					</div>
-				</form>
-			)}
+						<span className={settingsStyles.inline}>
+							<SegmentedControlWidget
+								label={t("editor.ai.connect.kind")}
+								options={[{ value: "subscription", label: t("editor.ai.connect.subscription") }, { value: "api-key", label: t("editor.ai.connect.api-key") }]}
+								value={kind}
+								onChange={value => {
+									setError(null);
+									setKind(value);
+								}}
+							/>
+						</span>
+						<RevealWidget isOpen={kind === "api-key"}>
+							<SecretFieldWidget
+								name="ai-key"
+								placeholder={t("editor.ai.connect.key")}
+								value={key}
+								onChange={event => {
+									setError(null);
+									setKey(event.target.value);
+								}}
+							/>
+						</RevealWidget>
+						<RevealWidget isOpen={kind !== "api-key"}>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={settingsStyles.text}
+							>
+								{t("editor.ai.connect.subscription-hint")}
+							</StyledTextWidget>
+						</RevealWidget>
+						<RevealWidget isOpen={!!error}>
+							<NoticeWidget>{error}</NoticeWidget>
+						</RevealWidget>
+						<div className={settingsStyles.form__actions}>
+							<ButtonWidget
+								variant="primary"
+								borderRadius="12px"
+								type="submit"
+								text={t(kind === "subscription" ? "editor.ai.connect.sign-in" : "editor.ai.connect.submit")}
+								isLoading={isConnecting}
+								isDisabled={kind === "api-key" && !key.trim()}
+							/>
+						</div>
+					</form>
+				)}
+			</CrossfadeWidget>
 		</CardWidget>
 	);
 }

@@ -1,7 +1,13 @@
 .list-widget {
+	--reveal-gap: 14px;
+
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
+}
+
+.list-item-widget-slot {
+	display: contents;
 }
 
 .list-item-widget {

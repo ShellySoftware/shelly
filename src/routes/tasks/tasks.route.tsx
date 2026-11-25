@@ -8,7 +8,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { tasksApi } from "@/api/tasks.api";
 import { Task } from "@/interfaces/tasks.interface";
 import { Tasks } from "@/routes/tasks/tasks.parts";
-import { ButtonWidget, CardWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CardWidget, CrossfadeWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
 
@@ -66,7 +66,7 @@ export const TasksRoute: React.FC = () => {
 				<h1>{t("tasks.title")}</h1>
 				<p>{t("tasks.subtitle")}</p>
 			</div>
-			{status === "error" && !tasks && (
+			<RevealWidget isOpen={status === "error" && !tasks}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -81,7 +81,7 @@ export const TasksRoute: React.FC = () => {
 				>
 					{t("tasks.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			<RevealWidget isOpen={!!actionError}>
 				<NoticeWidget>{actionError}</NoticeWidget>
 			</RevealWidget>
@@ -104,23 +104,25 @@ export const TasksRoute: React.FC = () => {
 								/>
 							)}
 						>
-							{shown.length > 0 ? (
-								<Tasks.List
-									tasks={shown}
-									running={running}
-									onOpen={task => setOpened(task.id)}
-									onRun={task => void run(task).catch(() => undefined)}
-									onEnable={(task, isEnabled) => void setEnabled(task, isEnabled)}
-								/>
-							) : (
-								<StyledTextWidget
-									size="s14"
-									weight="w400"
-									className={tasksStyles.empty}
-								>
-									{t("tasks.empty")}
-								</StyledTextWidget>
-							)}
+							<CrossfadeWidget swapKey={`${filter}:${shown.length > 0 ? "list" : "empty"}`}>
+								{shown.length > 0 ? (
+									<Tasks.List
+										tasks={shown}
+										running={running}
+										onOpen={task => setOpened(task.id)}
+										onRun={task => void run(task).catch(() => undefined)}
+										onEnable={(task, isEnabled) => void setEnabled(task, isEnabled)}
+									/>
+								) : (
+									<StyledTextWidget
+										size="s14"
+										weight="w400"
+										className={tasksStyles.empty}
+									>
+										{t("tasks.empty")}
+									</StyledTextWidget>
+								)}
+							</CrossfadeWidget>
 							<StyledTextWidget
 								size="s12"
 								weight="w400"

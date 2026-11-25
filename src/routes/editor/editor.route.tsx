@@ -156,15 +156,23 @@ export const EditorRoute: React.FC = () => {
 				</StyledTextWidget>
 				<TagWidget tone="neutral">{t("editor.version", { version: project.version })}</TagWidget>
 				<span className={editorStyles.bar__actions}>
-					{changes.length > 0 && <TagWidget tone="warning">{t("editor.changed", { count: changes.length })}</TagWidget>}
-					{isDeployed && (
+					<RevealWidget
+						isOpen={changes.length > 0}
+						isHorizontal
+					>
+						<TagWidget tone="warning">{t("editor.changed", { count: changes.length })}</TagWidget>
+					</RevealWidget>
+					<RevealWidget
+						isOpen={isDeployed}
+						isHorizontal
+					>
 						<TagWidget
 							tone="success"
 							hasDot
 						>
 							{t("editor.deployed", { version: project.version })}
 						</TagWidget>
-					)}
+					</RevealWidget>
 					<ButtonWidget
 						variant="secondary"
 						size="small"

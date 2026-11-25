@@ -9,7 +9,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { journalApi } from "@/api/journal.api";
 import { JournalEntry, JournalKind } from "@/interfaces/journal.interface";
 import { Journal } from "@/routes/journal/journal.parts";
-import { ButtonWidget, CardWidget, InputSearchWidget, NoticeWidget, SegmentedControlWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CardWidget, CrossfadeWidget, InputSearchWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 
 type Filter = "all" | JournalKind;
 
@@ -20,6 +20,8 @@ export const JournalRoute: React.FC = () => {
 	const [entries, setEntries] = useCachedState<JournalEntry[]>("journal");
 	const [hasMore, setHasMore] = useState(false);
 	const [filter, setFilter] = useState<Filter>("all");
+	const [shownFilter, setShownFilter] = useState<Filter>("all");
+	const [fresh, setFresh] = useState<Set<number>>(() => new Set());
 	const [query, setQuery] = useState("");
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
 	const requestRef = useRef(0);
@@ -29,6 +31,8 @@ export const JournalRoute: React.FC = () => {
 		if (request !== requestRef.current) return;
 		setEntries(page.entries);
 		setHasMore(page.hasMore);
+		setShownFilter(kind);
+		setFresh(new Set());
 	}, []);
 	const load = useCallback(() => fetchPage("all", ""), [fetchPage]);
 	const { status } = useRealtimeNode("journal", load);
@@ -43,7 +47,9 @@ export const JournalRoute: React.FC = () => {
 		const page = await journalApi.list(kind === "all" ? null : kind, text, null);
 		if (request !== requestRef.current) return;
 		const oldest = page.entries[page.entries.length - 1]?.id ?? 0;
+		const known = new Set((latestRef.current.entries ?? []).map(entry => entry.id));
 		const older = (latestRef.current.entries ?? []).filter(entry => entry.id < oldest);
+		setFresh(new Set(page.entries.filter(entry => !known.has(entry.id)).map(entry => entry.id)));
 		setEntries([...page.entries, ...older]);
 		if (older.length === 0) setHasMore(page.hasMore);
 	}
@@ -80,7 +86,7 @@ export const JournalRoute: React.FC = () => {
 				<h1>{t("journal.title")}</h1>
 				<p>{t("journal.subtitle")}</p>
 			</div>
-			{status === "error" && !entries && (
+			<RevealWidget isOpen={status === "error" && !entries}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -95,7 +101,7 @@ export const JournalRoute: React.FC = () => {
 				>
 					{t("journal.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			{status !== "error" && (
 				<CardWidget>
 					<div className={journalStyles.toolbar}>
@@ -120,28 +126,35 @@ export const JournalRoute: React.FC = () => {
 						ready={isRevealed && !!entries}
 						skeleton={<Journal.Skeleton />}
 					>
-						{entries && entries.length > 0 && <Journal.List entries={entries} />}
-						{entries && entries.length === 0 && (
-							<StyledTextWidget
-								size="s14"
-								weight="w400"
-								className={journalStyles.empty}
-							>
-								{t("journal.empty")}
-							</StyledTextWidget>
-						)}
-						{entries && hasMore && (
-							<div className={journalStyles.more}>
-								<ButtonWidget
-									variant="secondary"
-									size="small"
-									borderRadius="12px"
-									text={t("journal.more")}
-									isLoading={isLoadingMore}
-									onClick={() => void loadMore().catch(() => undefined)}
+						<CrossfadeWidget swapKey={`${shownFilter}:${entries && entries.length === 0 ? "empty" : "list"}`}>
+							{entries && entries.length > 0 && (
+								<Journal.List
+									entries={entries}
+									fresh={fresh}
 								/>
-							</div>
-						)}
+							)}
+							{entries && entries.length === 0 && (
+								<StyledTextWidget
+									size="s14"
+									weight="w400"
+									className={journalStyles.empty}
+								>
+									{t("journal.empty")}
+								</StyledTextWidget>
+							)}
+							<RevealWidget isOpen={!!entries && hasMore}>
+								<div className={journalStyles.more}>
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("journal.more")}
+										isLoading={isLoadingMore}
+										onClick={() => void loadMore().catch(() => undefined)}
+									/>
+								</div>
+							</RevealWidget>
+						</CrossfadeWidget>
 					</SkeletonRevealWidget>
 					<StyledTextWidget
 						size="s12"

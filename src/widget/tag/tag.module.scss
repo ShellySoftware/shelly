@@ -5,6 +5,7 @@
 	padding: 3px var(--spacing-small);
 	white-space: nowrap;
 	border-radius: 6px;
+	transition: color var(--ease-out-02s), background-color var(--ease-out-02s);
 
 	&--success {
 		color: var(--base-color-success);

@@ -12,7 +12,7 @@ import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/inte
 import { FileViewerPopup } from "@/routes/files/file-viewer.popup";
 import { Files } from "@/routes/files/files.parts";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
+	ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
 	StyledTextWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -256,7 +256,7 @@ export const FilesRoute: React.FC = () => {
 				<h1>{t("files.title")}</h1>
 				<p>{t("files.subtitle")}</p>
 			</div>
-			{status === "error" && !volumes && (
+			<RevealWidget isOpen={status === "error" && !volumes}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -271,7 +271,7 @@ export const FilesRoute: React.FC = () => {
 				>
 					{t("files.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!volumes}
 				skeleton={status === "error" ? null : <Files.Skeleton />}
@@ -357,43 +357,45 @@ export const FilesRoute: React.FC = () => {
 									<NoticeWidget>{error}</NoticeWidget>
 								</div>
 							</RevealWidget>
-							{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows />}
-							{isTrash && shownTrash && (shownTrash.length > 0 ? (
-								<Files.Trash
-									items={shownTrash}
-									busy={restoring}
-									onRestore={item => void restore(item)}
-								/>
-							) : (
-								<StyledTextWidget
-									size="s14"
-									weight="w400"
-									className={filesStyles.empty}
-								>
-									{t("files.trash.none")}
-								</StyledTextWidget>
-							))}
-							{!isTrash && shownEntries && (shown.length > 0 ? (
-								<Files.List
-									entries={shown}
-									selected={selected}
-									onSelect={setSelected}
-									onOpen={openEntry}
-									onDownload={entry => void download(entry)}
-									onShare={startShare}
-									onRename={startRename}
-									onRemove={entry => void remove(entry)}
-								/>
-							) : (
-								<StyledTextWidget
-									size="s14"
-									weight="w400"
-									className={filesStyles.empty}
-								>
-									{t(needle ? "files.list.not-found" : "files.list.empty")}
-								</StyledTextWidget>
-							))}
-							{isTrash && (
+							<CrossfadeWidget swapKey={`${volume}:${path}:${isTrash ? "trash" : "files"}:${(isTrash ? !shownTrash : !shownEntries) ? "loading" : (isTrash ? shownTrash?.length : shown.length) ? "list" : "empty"}`}>
+								{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows />}
+								{isTrash && shownTrash && (shownTrash.length > 0 ? (
+									<Files.Trash
+										items={shownTrash}
+										busy={restoring}
+										onRestore={item => void restore(item)}
+									/>
+								) : (
+									<StyledTextWidget
+										size="s14"
+										weight="w400"
+										className={filesStyles.empty}
+									>
+										{t("files.trash.none")}
+									</StyledTextWidget>
+								))}
+								{!isTrash && shownEntries && (shown.length > 0 ? (
+									<Files.List
+										entries={shown}
+										selected={selected}
+										onSelect={setSelected}
+										onOpen={openEntry}
+										onDownload={entry => void download(entry)}
+										onShare={startShare}
+										onRename={startRename}
+										onRemove={entry => void remove(entry)}
+									/>
+								) : (
+									<StyledTextWidget
+										size="s14"
+										weight="w400"
+										className={filesStyles.empty}
+									>
+										{t(needle ? "files.list.not-found" : "files.list.empty")}
+									</StyledTextWidget>
+								))}
+							</CrossfadeWidget>
+							<RevealWidget isOpen={isTrash}>
 								<StyledTextWidget
 									size="s12"
 									weight="w400"
@@ -401,7 +403,7 @@ export const FilesRoute: React.FC = () => {
 								>
 									{t("files.trash.note")}
 								</StyledTextWidget>
-							)}
+							</RevealWidget>
 						</CardWidget>
 					</div>
 				)}
@@ -501,13 +503,13 @@ export const FilesRoute: React.FC = () => {
 			>
 				{sharing && (
 					<div className={filesStyles.popup__form}>
-						{share ? (
-							<>
+						<RevealWidget isOpen={!!share}>
+							<div className={filesStyles.share__group}>
 								<pre
 									data-selectable
 									className={filesStyles.share__url}
 								>
-									{share.url}
+									{share?.url}
 								</pre>
 								<StyledTextWidget
 									size="s12"
@@ -516,9 +518,10 @@ export const FilesRoute: React.FC = () => {
 								>
 									{t("files.share.expires", { time: t("files.share.days-value", { count: Number(shareDays) }) })}
 								</StyledTextWidget>
-							</>
-						) : (
-							<>
+							</div>
+						</RevealWidget>
+						<RevealWidget isOpen={!share}>
+							<div className={filesStyles.share__group}>
 								<SelectOptionWidget
 									label={t("files.share.days")}
 									options={SHARE_DAYS.map(value => ({ value, label: t("files.share.days-value", { count: Number(value) }) }))}
@@ -532,8 +535,8 @@ export const FilesRoute: React.FC = () => {
 								>
 									{t("files.share.hint")}
 								</StyledTextWidget>
-							</>
-						)}
+							</div>
+						</RevealWidget>
 						<RevealWidget isOpen={openShares > 0}>
 							<div className={filesStyles.share__open}>
 								<StyledTextWidget

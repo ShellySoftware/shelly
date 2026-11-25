@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FolderIcon, PaperIcon, PaperPlusIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, FolderPlusIcon } from "@/assets/icons/custom";
 import editorStyles from "./editor.module.scss";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { aiApi } from "@/api/ai.api";
 import { terminalApi } from "@/api/terminal.api";
 import { AiConnection, AiConnectionKind, AiMessage } from "@/interfaces/ai.interface";
@@ -13,7 +14,7 @@ import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/project
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { TerminalLine } from "@/interfaces/terminal.interface";
 import {
-	ButtonWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
+	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -40,6 +41,8 @@ const Files: React.FC<{
 	const [entry, setEntry] = useState<FileEntry | null>(null);
 	const paths = [...files.map(file => file.path), ...folders.map(folder => `${folder}/`)];
 	const rows = fileRows(paths, closed);
+	const shownRows = new Set(rows.map(row => `${row.kind}:${row.path}`));
+	const rowEntries = useLeavingList(fileRows(paths, []), row => `${row.kind}:${row.path}`);
 	const entered = entry ? `${entry.folder}${entry.name.trim().replace(/\/+$/, "")}` : "";
 	const problem = entry?.name.trim() && entered !== entry.from ? pathProblem(entered, paths) : null;
 	const activeFolder = active.includes("/") ? active.slice(0, active.lastIndexOf("/") + 1) : "";
@@ -120,15 +123,15 @@ const Files: React.FC<{
 					}}
 				/>
 			</div>
-			{problem && (
+			<RevealWidget isOpen={!!problem}>
 				<StyledTextWidget
 					size="s12"
 					weight="w400"
 					className={editorStyles.file__problem}
 				>
-					{t(`editor.path-errors.${problem}`)}
+					{problem ? t(`editor.path-errors.${problem}`) : null}
 				</StyledTextWidget>
-			)}
+			</RevealWidget>
 		</div>
 	);
 
@@ -167,67 +170,83 @@ const Files: React.FC<{
 					</button>
 				</TooltipWidget>
 			</div>
-			{entry?.mode === "create" && entry.folder === "" && field}
-			{rows.map(row => {
+			<RevealWidget isOpen={entry?.mode === "create" && entry.folder === ""}>
+				{entry?.mode === "create" && entry.folder === "" ? field : null}
+			</RevealWidget>
+			{rowEntries.map(({ item: row, key, isPresent, isNew }) => {
 				const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-large))` }
-				if (entry?.mode === "rename" && entry.from === row.path) return field;
+				const isShown = isPresent && shownRows.has(key);
+				if (entry?.mode === "rename" && entry.from === row.path) return <React.Fragment key={key}>{field}</React.Fragment>;
 				if (row.kind === "folder") {
 					const isClosed = closed.includes(row.path);
+					const isCreatingHere = entry?.mode === "create" && entry.folder === `${row.path}/`;
 					return (
-						<React.Fragment key={`${row.path}/`}>
-							<div
-								className={editorStyles.file}
-								onContextMenu={event => openMenu(event, { kind: "folder", path: row.path })}
+						<React.Fragment key={key}>
+							<RevealWidget
+								isOpen={isShown}
+								isAppearing={isNew}
 							>
-								<button
-									type="button"
-									aria-expanded={!isClosed}
-									className={editorStyles.file__name}
-									style={indent}
-									onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+								<div
+									className={editorStyles.file}
+									onContextMenu={event => openMenu(event, { kind: "folder", path: row.path })}
 								>
-									<ChevronDownIcon
-										size={12}
-										className={clsx(
-											editorStyles.file__chevron,
-											{
-												[editorStyles["file__chevron--closed"]]: isClosed
-											}
-										)}
-									/>
-									<FolderIcon size={14} />
-									<span className={editorStyles.file__label}>{row.name}</span>
-								</button>
-							</div>
-							{entry?.mode === "create" && entry.folder === `${row.path}/` && field}
+									<button
+										type="button"
+										aria-expanded={!isClosed}
+										className={editorStyles.file__name}
+										style={indent}
+										onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+									>
+										<ChevronDownIcon
+											size={12}
+											className={clsx(
+												editorStyles.file__chevron,
+												{
+													[editorStyles["file__chevron--closed"]]: isClosed
+												}
+											)}
+										/>
+										<FolderIcon size={14} />
+										<span className={editorStyles.file__label}>{row.name}</span>
+									</button>
+								</div>
+							</RevealWidget>
+							<RevealWidget isOpen={isCreatingHere}>
+								{isCreatingHere ? field : null}
+							</RevealWidget>
 						</React.Fragment>
 					);
 				}
 				return (
-					<div
-						key={row.path}
-						className={clsx(
-							editorStyles.file,
-							{
-								[editorStyles["file--active"]]: row.path === active,
-								[editorStyles["file--changed"]]: changed.includes(row.path)
-							}
-						)}
-						onContextMenu={event => openMenu(event, { kind: "file", path: row.path })}
+					<RevealWidget
+						key={key}
+						isOpen={isShown}
+						isAppearing={isNew}
 					>
-						<button
-							type="button"
-							aria-current={row.path === active}
-							title={row.path}
-							className={editorStyles.file__name}
-							style={indent}
-							onClick={() => onOpen(row.path)}
+						<div
+							className={clsx(
+								editorStyles.file,
+								{
+									[editorStyles["file--active"]]: row.path === active,
+									[editorStyles["file--changed"]]: changed.includes(row.path)
+								}
+							)}
+							onContextMenu={event => openMenu(event, { kind: "file", path: row.path })}
 						>
-							<span className={editorStyles.file__chevron} />
-							<PaperIcon size={14} />
-							<span className={editorStyles.file__label}>{row.name}</span>
-						</button>
-					</div>
+							<button
+								type="button"
+								aria-current={row.path === active}
+								title={row.path}
+								className={editorStyles.file__name}
+								style={indent}
+								onClick={() => onOpen(row.path)}
+							>
+								<span className={editorStyles.file__chevron} />
+								<PaperIcon size={14} />
+								<span className={editorStyles.file__label}>{row.name}</span>
+							</button>
+						</div>
+					</RevealWidget>
 				);
 			})}
 			<DropdownMenuWidget
@@ -600,8 +619,18 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 		}
 	}
 
+	const state = connection === undefined ? "loading" : connection ? "chat" : "connect";
+	const wrap = (body: React.ReactNode) => (
+		<CrossfadeWidget
+			swapKey={state}
+			className={editorStyles.ai__state}
+		>
+			{body}
+		</CrossfadeWidget>
+	);
+
 	if (connection === undefined) {
-		return (
+		return wrap(
 			<LoaderSpinnerWidget
 				size={20}
 				borderWidth={2}
@@ -610,7 +639,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 	}
 
 	if (!connection) {
-		return (
+		return wrap(
 			<form
 				className={editorStyles.ai__connect}
 				onSubmit={event => {
@@ -640,7 +669,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 						setKind(value);
 					}}
 				/>
-				{kind === "api-key" ? (
+				<RevealWidget isOpen={kind === "api-key"}>
 					<SecretFieldWidget
 						isFloating={false}
 						name="key"
@@ -651,7 +680,8 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 							setKey(event.target.value);
 						}}
 					/>
-				) : (
+				</RevealWidget>
+				<RevealWidget isOpen={kind !== "api-key"}>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
@@ -659,7 +689,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 					>
 						{t("editor.ai.connect.subscription-hint")}
 					</StyledTextWidget>
-				)}
+				</RevealWidget>
 				<RevealWidget isOpen={!!error}>
 					<NoticeWidget>{error}</NoticeWidget>
 				</RevealWidget>
@@ -675,7 +705,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 		);
 	}
 
-	return (
+	return wrap(
 		<>
 			<div className={editorStyles.ai__account}>
 				<StyledTextWidget
@@ -700,7 +730,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 				ref={listRef}
 				className={editorStyles.ai__messages}
 			>
-				{messages.length === 0 && (
+				<RevealWidget isOpen={messages.length === 0}>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
@@ -708,7 +738,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 					>
 						{t("editor.ai.scope")}
 					</StyledTextWidget>
-				)}
+				</RevealWidget>
 				{messages.map(message => (
 					<div
 						key={message.id}
@@ -727,7 +757,10 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 						{message.changed.length > 0 && (
 							<span className={editorStyles.message__changed}>
 								{message.changed.map(path => <TagWidget key={path} tone="warning">{path}</TagWidget>)}
-								{undoable === message.id && (
+								<RevealWidget
+									isOpen={undoable === message.id}
+									isHorizontal
+								>
 									<ButtonWidget
 										variant="secondary"
 										size="small"
@@ -739,20 +772,23 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 											setUndoable(null);
 										}}
 									/>
-								)}
+								</RevealWidget>
 							</span>
 						)}
 					</div>
 				))}
-				{isThinking && (
+				<RevealWidget isOpen={isThinking}>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
-						className={editorStyles.doc__text}
+						className={clsx(
+							editorStyles.doc__text,
+							editorStyles.thinking
+						)}
 					>
 						{t("editor.ai.thinking")}
 					</StyledTextWidget>
-				)}
+				</RevealWidget>
 			</div>
 			<RevealWidget isOpen={!!error}>
 				<NoticeWidget>{error}</NoticeWidget>

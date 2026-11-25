@@ -12,6 +12,8 @@
 	-webkit-user-select: none;
 
 	&__brand {
+		--reveal-gap: var(--spacing-small);
+
 		display: flex;
 		gap: var(--spacing-small);
 		align-items: center;

@@ -4,6 +4,7 @@ import buttonStyles from "./button.module.scss";
 import { useWholePixelWidth } from "@/hooks/whole-pixel-width.use";
 import { ButtonIconWidgetProps, ButtonWidgetProps } from "@/interfaces/base-widgets.interface";
 import { LoaderSpinnerWidget } from "@/widget/loader-spinner/loader-spinner.widget";
+import { SwapWidget } from "@/widget/animated/swap.widget";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 
 export const ButtonWidget = React.memo<ButtonWidgetProps>(({
@@ -60,7 +61,7 @@ export const ButtonWidget = React.memo<ButtonWidgetProps>(({
 					weight="w600"
 					className={buttonStyles["button-widget__text"]}
 				>
-					{text}
+					<SwapWidget swapKey={text}>{text}</SwapWidget>
 				</StyledTextWidget>
 			</span>
 		</button>

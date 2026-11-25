@@ -9,7 +9,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { storageApi } from "@/api/storage.api";
 import { Disk, PoolForm, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
 import { defaultLayout, layoutsFor, Storage } from "@/routes/storage/storage.parts";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
 
@@ -201,7 +201,7 @@ export const StorageRoute: React.FC = () => {
 				<h1>{t("storage.title")}</h1>
 				<p>{data?.mode === "plain" ? t("storage.plain.subtitle") : t("storage.subtitle", { pool: data?.pool?.name ?? "tank" })}</p>
 			</div>
-			{status === "error" && !data && (
+			<RevealWidget isOpen={status === "error" && !data}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -216,14 +216,16 @@ export const StorageRoute: React.FC = () => {
 				>
 					{t("storage.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!data}
 				skeleton={status === "error" ? null : <Storage.Skeleton />}
 			>
 				{data && (
 					<>
-						{data.pool && !data.pool.isMirrored && <Storage.Banner onAdd={openAdding} />}
+						<RevealWidget isOpen={!!data.pool && !data.pool.isMirrored}>
+							<Storage.Banner onAdd={openAdding} />
+						</RevealWidget>
 						<div className={storageStyles.storage__grid}>
 							{data.pool ? (
 								<Storage.Pool
@@ -428,7 +430,9 @@ export const StorageRoute: React.FC = () => {
 							{t("storage.add.none")}
 						</StyledTextWidget>
 					)}
-					{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
+					<RevealWidget isOpen={!!actionError}>
+						<NoticeWidget>{actionError}</NoticeWidget>
+					</RevealWidget>
 				</div>
 			</PopupWidget>
 			<PopupWidget
@@ -487,7 +491,9 @@ export const StorageRoute: React.FC = () => {
 							</StyledTextWidget>
 						</div>
 						<NoticeWidget tone="warning">{t("storage.rename.warning")}</NoticeWidget>
-						{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
+						<RevealWidget isOpen={!!actionError}>
+							<NoticeWidget>{actionError}</NoticeWidget>
+						</RevealWidget>
 					</form>
 				)}
 			</PopupWidget>
@@ -574,7 +580,9 @@ export const StorageRoute: React.FC = () => {
 								{t("storage.add.none")}
 							</StyledTextWidget>
 						)}
-						{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
+						<RevealWidget isOpen={!!actionError}>
+							<NoticeWidget>{actionError}</NoticeWidget>
+						</RevealWidget>
 					</div>
 				)}
 			</PopupWidget>
@@ -612,7 +620,9 @@ export const StorageRoute: React.FC = () => {
 						>
 							{t("storage.rollback.text", { pool: data.pool?.name ?? "", time: formatRelative(restoring.createdAt, i18n.language) })}
 						</StyledTextWidget>
-						{actionError && <NoticeWidget>{actionError}</NoticeWidget>}
+						<RevealWidget isOpen={!!actionError}>
+							<NoticeWidget>{actionError}</NoticeWidget>
+						</RevealWidget>
 					</div>
 				)}
 			</PopupWidget>

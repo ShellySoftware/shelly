@@ -40,6 +40,8 @@
 
 	&__inner {
 		min-height: 0;
+		padding: var(--reveal-bleed, 0px);
+		margin: calc(-1 * var(--reveal-bleed, 0px));
 		overflow: hidden;
 	}
 }

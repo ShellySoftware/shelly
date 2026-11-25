@@ -32,6 +32,23 @@
 	gap: 2px;
 }
 
+.entry--new {
+	animation: entry-in 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+@keyframes entry-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.entry--new {
+		animation: none;
+	}
+}
+
 .day {
 	display: block;
 	padding: var(--spacing-medium) var(--spacing-small) var(--spacing-extra-small);

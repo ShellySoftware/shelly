@@ -7,7 +7,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { overviewApi } from "@/api/overview.api";
 import { Overview as OverviewData } from "@/interfaces/overview.interface";
 import { Overview } from "@/routes/overview/overview.parts";
-import { ButtonWidget, NoticeWidget, SkeletonRevealWidget } from "@/widget";
+import { ButtonWidget, NoticeWidget, RevealWidget, SkeletonRevealWidget } from "@/widget";
 
 const greetingKey = (): string => {
 	const hour = new Date().getHours();
@@ -29,7 +29,7 @@ export const OverviewRoute: React.FC = () => {
 				<h1>{t(`overview.greeting.${greetingKey()}`)}</h1>
 				<p>{t("overview.subtitle")}</p>
 			</div>
-			{status === "error" && !data && (
+			<RevealWidget isOpen={status === "error" && !data}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -44,7 +44,7 @@ export const OverviewRoute: React.FC = () => {
 				>
 					{t("overview.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!data}
 				skeleton={status === "error" ? null : <Overview.Skeleton />}

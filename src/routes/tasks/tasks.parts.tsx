@@ -120,20 +120,12 @@ const List: React.FC<{
 									{pickLocalized(task.name, language)}
 								</StyledTextWidget>
 								<TagWidget tone="neutral">{task.owner.kind === "core" ? t("tasks.core") : pickLocalized(task.owner.name, language)}</TagWidget>
-								{last && running !== task.id && (
+								{(last || running === task.id) && (
 									<TagWidget
-										tone={last.result === "success" ? "success" : "warning"}
+										tone={running === task.id ? "neutral" : last?.result === "success" ? "success" : "warning"}
 										hasDot
 									>
-										{t(`tasks.results.${last.result}`)}
-									</TagWidget>
-								)}
-								{running === task.id && (
-									<TagWidget
-										tone="neutral"
-										hasDot
-									>
-										{t("tasks.running")}
+										{running === task.id ? t("tasks.running") : t(`tasks.results.${last?.result}`)}
 									</TagWidget>
 								)}
 							</span>

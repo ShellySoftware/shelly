@@ -117,6 +117,14 @@
 	background-color: var(--base-color-accent);
 	border: 2px solid var(--base-color-bg-secondary);
 	border-radius: var(--border-radius-round);
+	opacity: 0;
+	transform: scale(0.4);
+	transition: opacity var(--ease-out-02s), transform var(--ease-out-02s);
+
+	&--shown {
+		opacity: 1;
+		transform: scale(1);
+	}
 }
 
 .panel {
@@ -186,6 +194,23 @@
 	padding: 0;
 	overflow-y: auto;
 	list-style: none;
+}
+
+.notification--new {
+	animation: notification-in 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+@keyframes notification-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.notification--new {
+		animation: none;
+	}
 }
 
 .notification {

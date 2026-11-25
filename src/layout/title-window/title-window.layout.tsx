@@ -5,7 +5,7 @@ import { WindowCloseIcon, WindowMaximizeIcon, WindowMinimizeIcon, WindowRestoreI
 import titleWindowStyles from "./title-window.module.scss";
 import { windowApi } from "@/api/window.api";
 import { NAUTILUS } from "@/layout/logo.layout";
-import { ButtonIconWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
+import { ButtonIconWidget, RevealWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
 import { connectionLost } from "@/utils/connection-lost.util";
 
 export const TitleWindowLayout: React.FC = () => {
@@ -52,7 +52,10 @@ export const TitleWindowLayout: React.FC = () => {
 				>
 					Shelly
 				</StyledTextWidget>
-				{isLost && (
+				<RevealWidget
+					isOpen={isLost}
+					isHorizontal
+				>
 					<span className={titleWindowStyles["title-window-layout__status"]}>
 						<TooltipWidget text={t("connection.lost-hint")}>
 							<TagWidget
@@ -63,7 +66,7 @@ export const TitleWindowLayout: React.FC = () => {
 							</TagWidget>
 						</TooltipWidget>
 					</span>
-				)}
+				</RevealWidget>
 			</span>
 			<div className={titleWindowStyles["title-window-layout__controls"]}>
 				<ButtonIconWidget

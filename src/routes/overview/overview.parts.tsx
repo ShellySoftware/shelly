@@ -6,8 +6,8 @@ import { CloudIcon } from "@/assets/icons/custom";
 import overviewStyles from "./overview.module.scss";
 import { FileCategory, Overview as OverviewData, ProjectIcon } from "@/interfaces/overview.interface";
 import {
-	BarChartWidget, CardWidget, ChipWidget, ListItemWidget, ListWidget, SegmentedControlWidget, SegmentsWidget, SkeletonHeadingWidget, SkeletonRowsWidget,
-	SkeletonWidget, StatWidget, StyledTextWidget, TagWidget
+	BarChartWidget, CardWidget, ChipWidget, CrossfadeWidget, ListItemWidget, ListWidget, RevealWidget, SegmentedControlWidget, SegmentsWidget, SkeletonHeadingWidget,
+	SkeletonRowsWidget, SkeletonWidget, StatWidget, StyledTextWidget, SwapWidget, TagWidget
 } from "@/widget";
 import { formatBytes, formatDays, formatPercent, formatRelative, formatWeekday, pickLocalized } from "@/utils/format.util";
 
@@ -114,31 +114,33 @@ const Tasks: React.FC<{ data: OverviewData }> = ({ data }) => {
 			title={t("overview.tasks.title")}
 			action={<ChipWidget to="/tasks">{t("overview.all")}</ChipWidget>}
 		>
-			{data.tasks.length === 0 ? (
-				<StyledTextWidget
-					size="s14"
-					weight="w400"
-					className={overviewStyles.overview__note}
-				>
-					{t("overview.tasks.empty")}
-				</StyledTextWidget>
-			) : (
-				<ListWidget>
-					{data.tasks.map(task => (
-						<ListItemWidget
-							key={task.id}
-							icon={TimeCircleIcon}
-							title={task.name}
-							text={[
-								pickLocalized(task.project, i18n.language),
-								pickLocalized(task.schedule, i18n.language),
-								...(task.isOk === null ? [] : [t(`overview.tasks.${task.isOk ? "ok" : "failed"}`)])
-							].join(" · ")}
-							side={task.lastRunAt === null ? t("overview.tasks.not-yet") : formatRelative(task.lastRunAt, i18n.language)}
-						/>
-					))}
-				</ListWidget>
-			)}
+			<CrossfadeWidget swapKey={data.tasks.length === 0 ? "empty" : "list"}>
+				{data.tasks.length === 0 ? (
+					<StyledTextWidget
+						size="s14"
+						weight="w400"
+						className={overviewStyles.overview__note}
+					>
+						{t("overview.tasks.empty")}
+					</StyledTextWidget>
+				) : (
+					<ListWidget>
+						{data.tasks.map(task => (
+							<ListItemWidget
+								key={task.id}
+								icon={TimeCircleIcon}
+								title={task.name}
+								text={[
+									pickLocalized(task.project, i18n.language),
+									pickLocalized(task.schedule, i18n.language),
+									...(task.isOk === null ? [] : [t(`overview.tasks.${task.isOk ? "ok" : "failed"}`)])
+								].join(" · ")}
+								side={task.lastRunAt === null ? t("overview.tasks.not-yet") : formatRelative(task.lastRunAt, i18n.language)}
+							/>
+						))}
+					</ListWidget>
+				)}
+			</CrossfadeWidget>
 		</CardWidget>
 	);
 }
@@ -185,7 +187,7 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 					color: CATEGORY_COLORS[category]
 				}))}
 			/>
-			{data.remotes.length > 0 && (
+			<RevealWidget isOpen={data.remotes.length > 0}>
 				<div className={overviewStyles.overview__remotes}>
 					<StyledTextWidget
 						size="s12"
@@ -225,7 +227,7 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 						</div>
 					))}
 				</div>
-			)}
+			</RevealWidget>
 		</CardWidget>
 	);
 }
@@ -311,13 +313,15 @@ const Load: React.FC<{ data: OverviewData }> = ({ data }) => {
 				weight="w400"
 				className={overviewStyles.overview__note}
 			>
-				{metric === "cpu"
-					? t("overview.load.now-cpu", { percent: formatPercent((week[today] ?? 0) / 100, language) })
-					: t("overview.load.now-memory", {
-						used: formatBytes(data.memory.usedBytes, language),
-						total: formatBytes(data.memory.totalBytes, language),
-						percent: formatPercent(data.memory.usedBytes / data.memory.totalBytes, language)
-					})}
+				<SwapWidget swapKey={metric}>
+					{metric === "cpu"
+						? t("overview.load.now-cpu", { percent: formatPercent((week[today] ?? 0) / 100, language) })
+						: t("overview.load.now-memory", {
+							used: formatBytes(data.memory.usedBytes, language),
+							total: formatBytes(data.memory.totalBytes, language),
+							percent: formatPercent(data.memory.usedBytes / data.memory.totalBytes, language)
+						})}
+				</SwapWidget>
 			</StyledTextWidget>
 		</CardWidget>
 	);

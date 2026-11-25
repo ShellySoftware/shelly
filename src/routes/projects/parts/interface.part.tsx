@@ -6,7 +6,7 @@ import projectsStyles from "../projects.module.scss";
 import { projectsApi } from "@/api/projects.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
 import { Project } from "@/interfaces/projects.interface";
-import { ButtonWidget, CardWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget } from "@/widget";
+import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
 import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
@@ -88,48 +88,58 @@ export const Interface: React.FC<{
 				</div>
 			)}
 		>
-			{project.isRunning && (!opened || source || fallback) ? (
-				<div className={projectsStyles.frame}>
-					{(loaded !== reloads || !opened) && (
-						<SkeletonWidget
-							rounded="12px"
-							className={projectsStyles.frame__skeleton}
-						/>
-					)}
-					{opened && (
-						<iframe
-							key={reloads}
-							ref={frameRef}
-							title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
-							sandbox="allow-scripts allow-forms"
-							allow="fullscreen; autoplay"
-							{...(source ? { src: source } : { srcDoc: fallback ?? "" })}
-							className={clsx(
-								projectsStyles.frame__page,
-								{
-									[projectsStyles["frame__page--loaded"]]: loaded === reloads
-								}
-							)}
-							onLoad={() => setLoaded(reloads)}
-						/>
-					)}
-				</div>
-			) : <Empty>{t("projects.interface.stopped")}</Empty>}
-			<div className={projectsStyles.rows}>
+			<CrossfadeWidget swapKey={project.isRunning && (!opened || source || fallback) ? "frame" : "stopped"}>
+				{project.isRunning && (!opened || source || fallback) ? (
+					<div className={projectsStyles.frame}>
+						{(loaded !== reloads || !opened) && (
+							<SkeletonWidget
+								rounded="12px"
+								className={projectsStyles.frame__skeleton}
+							/>
+						)}
+						{opened && (
+							<iframe
+								key={reloads}
+								ref={frameRef}
+								title={t("projects.interface.frame", { name: pickLocalized(project.name, i18n.language) })}
+								sandbox="allow-scripts allow-forms"
+								allow="fullscreen; autoplay"
+								{...(source ? { src: source } : { srcDoc: fallback ?? "" })}
+								className={clsx(
+									projectsStyles.frame__page,
+									{
+										[projectsStyles["frame__page--loaded"]]: loaded === reloads
+									}
+								)}
+								onLoad={() => setLoaded(reloads)}
+							/>
+						)}
+					</div>
+				) : <Empty>{t("projects.interface.stopped")}</Empty>}
+			</CrossfadeWidget>
+			<div
+				className={clsx(
+					projectsStyles.rows,
+					projectsStyles["rows--site"]
+				)}
+			>
 				<Row
 					title={t("projects.site.title")}
 					text={project.site.isPublic && siteAddress ? siteAddress : t(asksPublic ? "projects.site.closed" : "projects.site.not-declared")}
 					isTextMonospace={project.site.isPublic && !!siteAddress}
 					side={(
 						<>
-							{project.site.isPublic && siteAddress && (
-								<>
+							<RevealWidget
+								isOpen={project.site.isPublic && !!siteAddress}
+								isHorizontal
+							>
+								<span className={projectsStyles.row__side}>
 									<ButtonWidget
 										variant="secondary"
 										size="small"
 										borderRadius="12px"
 										text={t(copied ? "projects.site.copied" : "projects.site.copy")}
-										onClick={() => void navigator.clipboard.writeText(siteAddress).then(() => {
+										onClick={() => siteAddress && void navigator.clipboard.writeText(siteAddress).then(() => {
 											setCopied(true);
 											setTimeout(() => setCopied(false), 1500);
 										})}
@@ -140,10 +150,10 @@ export const Interface: React.FC<{
 										borderRadius="12px"
 										icon={ExternalIcon}
 										text={t("projects.site.open")}
-										onClick={() => void projectsApi.openSite(siteAddress).catch(() => undefined)}
+										onClick={() => siteAddress && void projectsApi.openSite(siteAddress).catch(() => undefined)}
 									/>
-								</>
-							)}
+								</span>
+							</RevealWidget>
 							{!asksPublic && !project.site.isPublic ? (
 								<ToggleSwitchWidget
 									label={t("projects.site.title")}
@@ -162,25 +172,32 @@ export const Interface: React.FC<{
 						</>
 					)}
 				/>
-				{project.site.isPublic && (
-					<Row
-						title={t("projects.site.files")}
-						text={t(project.site.areFilesOpen ? "projects.site.files-open" : "projects.site.files-closed")}
-						side={(
-							<>
-								{project.site.areFilesOpen && <TagWidget tone="warning">{t("projects.site.files-tag")}</TagWidget>}
-								<ToggleSwitchWidget
-									label={t("projects.site.files")}
-									isChecked={project.site.areFilesOpen}
-									isDisabled={isSwitching}
-									onChange={onSiteFiles}
-								/>
-							</>
-						)}
-					/>
-				)}
+				<RevealWidget isOpen={project.site.isPublic}>
+					<div className={projectsStyles.site__more}>
+						<Row
+							title={t("projects.site.files")}
+							text={t(project.site.areFilesOpen ? "projects.site.files-open" : "projects.site.files-closed")}
+							side={(
+								<>
+									<RevealWidget
+										isOpen={project.site.areFilesOpen}
+										isHorizontal
+									>
+										<TagWidget tone="warning">{t("projects.site.files-tag")}</TagWidget>
+									</RevealWidget>
+									<ToggleSwitchWidget
+										label={t("projects.site.files")}
+										isChecked={project.site.areFilesOpen}
+										isDisabled={isSwitching}
+										onChange={onSiteFiles}
+									/>
+								</>
+							)}
+						/>
+					</div>
+				</RevealWidget>
 			</div>
-			{!asksPublic && !project.site.isPublic && (
+			<RevealWidget isOpen={!asksPublic && !project.site.isPublic}>
 				<div className={projectsStyles.site__help}>
 					<StyledTextWidget
 						size="s12"
@@ -211,7 +228,7 @@ export const Interface: React.FC<{
 						/>
 					</div>
 				</div>
-			)}
+			</RevealWidget>
 			<Note>{t(project.site.isPublic ? "projects.site.note" : "projects.interface.note")}</Note>
 		</CardWidget>
 	);

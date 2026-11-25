@@ -5,7 +5,8 @@ import { CategoryIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { MonitorIcon } from "@/assets/icons/custom";
 import devicesStyles from "./devices.module.scss";
 import { Device, DeviceKind, FoundDevice, Playback } from "@/interfaces/devices.interface";
-import { ButtonWidget, CardWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, TagWidget } from "@/widget";
+import { ButtonWidget, CardWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, SwapWidget, TagWidget } from "@/widget";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 
 const formatTime = (total: number): string => {
@@ -73,10 +74,11 @@ const List: React.FC<{
 }> = ({ devices, checks, checking, onCheck, onForget }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
+	const deviceEntries = useLeavingList(devices, device => device.name);
 
 	return (
 		<CardWidget title={t("devices.list.title")}>
-			{devices.length === 0 && (
+			<RevealWidget isOpen={devices.length === 0}>
 				<StyledTextWidget
 					size="s14"
 					weight="w400"
@@ -84,67 +86,74 @@ const List: React.FC<{
 				>
 					{t("devices.list.empty")}
 				</StyledTextWidget>
-			)}
+			</RevealWidget>
 			<div className={devicesStyles.devices}>
-				{devices.map(device => (
-					<div
-						key={device.name}
-						className={devicesStyles.device}
+				{deviceEntries.map(({ item: device, key, isPresent }) => (
+					<RevealWidget
+						key={key}
+						isOpen={isPresent}
+						isAppearing
 					>
-						<Icon kind={device.kind} />
-						<span className={devicesStyles.device__body}>
-							<span className={devicesStyles.device__title}>
-								<span className={devicesStyles.device__name}>{device.name}</span>
-								<TagWidget
-									tone={device.isOnline ? "success" : "neutral"}
-									hasDot
+						<div
+							className={devicesStyles.device}
+						>
+							<Icon kind={device.kind} />
+							<span className={devicesStyles.device__body}>
+								<span className={devicesStyles.device__title}>
+									<span className={devicesStyles.device__name}>{device.name}</span>
+									<TagWidget
+										tone={device.isOnline ? "success" : "neutral"}
+										hasDot
+									>
+										{t(device.isOnline ? "devices.states.online" : "devices.states.offline")}
+									</TagWidget>
+								</span>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={devicesStyles.text}
 								>
-									{t(device.isOnline ? "devices.states.online" : "devices.states.offline")}
-								</TagWidget>
+									{[
+										device.title,
+										device.model && device.model !== device.title ? device.model : null,
+										t(`devices.protocols.${device.protocol}`),
+										device.host,
+										!device.isOnline && device.lastSeenAt ? t("devices.seen", { time: formatRelative(device.lastSeenAt, language) }) : null
+									].filter(Boolean).join(" · ")}
+								</StyledTextWidget>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={devicesStyles.text}
+								>
+									{device.projects.length > 0
+										? t("devices.used-by", { projects: device.projects.map(project => pickLocalized(project, language)).join(", ") })
+										: t("devices.unused")}
+								</StyledTextWidget>
+								<RevealWidget isOpen={!!checks[device.name]}>
+									{checks[device.name] ? <PlaybackLine check={checks[device.name]} /> : null}
+								</RevealWidget>
 							</span>
-							<StyledTextWidget
-								size="s12"
-								weight="w400"
-								className={devicesStyles.text}
-							>
-								{[
-									device.title,
-									device.model && device.model !== device.title ? device.model : null,
-									t(`devices.protocols.${device.protocol}`),
-									device.host,
-									!device.isOnline && device.lastSeenAt ? t("devices.seen", { time: formatRelative(device.lastSeenAt, language) }) : null
-								].filter(Boolean).join(" · ")}
-							</StyledTextWidget>
-							<StyledTextWidget
-								size="s12"
-								weight="w400"
-								className={devicesStyles.text}
-							>
-								{device.projects.length > 0
-									? t("devices.used-by", { projects: device.projects.map(project => pickLocalized(project, language)).join(", ") })
-									: t("devices.unused")}
-							</StyledTextWidget>
-							{checks[device.name] && <PlaybackLine check={checks[device.name]} />}
-						</span>
-						<span className={devicesStyles.device__actions}>
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("devices.list.check")}
-								isLoading={checking === device.name}
-								isDisabled={checking !== null && checking !== device.name}
-								onClick={() => onCheck(device)}
-							/>
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("devices.list.forget")}
-								onClick={() => onForget(device)}
-							/>
-						</span>
-					</div>
+							<span className={devicesStyles.device__actions}>
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("devices.list.check")}
+									isLoading={checking === device.name}
+									isDisabled={checking !== null && checking !== device.name}
+									onClick={() => onCheck(device)}
+								/>
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("devices.list.forget")}
+									onClick={() => onForget(device)}
+								/>
+							</span>
+						</div>
+					</RevealWidget>
 				))}
 			</div>
 		</CardWidget>
@@ -160,6 +169,7 @@ const Found: React.FC<{
 	onAdd: (device: FoundDevice) => void;
 }> = ({ found, isScanning, onScan, onAdd }) => {
 	const { t } = useTranslation();
+	const foundEntries = useLeavingList(found ?? [], device => device.key);
 
 	return (
 		<CardWidget
@@ -175,20 +185,25 @@ const Found: React.FC<{
 				/>
 			)}
 		>
-			{(found === null || found.length === 0) && (
+			<RevealWidget isOpen={found === null || found.length === 0}>
 				<StyledTextWidget
 					size="s14"
 					weight="w400"
 					className={devicesStyles.text}
 				>
-					{t(isScanning ? "devices.found.scanning" : found === null ? "devices.found.hint" : "devices.found.empty")}
+					<SwapWidget swapKey={isScanning ? "scanning" : found === null ? "hint" : "empty"}>
+						{t(isScanning ? "devices.found.scanning" : found === null ? "devices.found.hint" : "devices.found.empty")}
+					</SwapWidget>
 				</StyledTextWidget>
-			)}
-			{found && found.length > 0 && (
-				<div className={devicesStyles.devices}>
-					{found.map(device => (
+			</RevealWidget>
+			<div className={devicesStyles.devices}>
+				{foundEntries.map(({ item: device, key, isPresent }) => (
+					<RevealWidget
+						key={key}
+						isOpen={isPresent}
+						isAppearing
+					>
 						<div
-							key={device.key}
 							className={clsx(
 								devicesStyles.device,
 								devicesStyles["device--compact"]
@@ -210,27 +225,29 @@ const Found: React.FC<{
 									{[device.model, t(`devices.protocols.${device.protocol}`), device.host].filter(Boolean).join(" · ")}
 								</StyledTextWidget>
 							</span>
-							{device.addedAs ? (
-								<StyledTextWidget
-									size="s12"
-									weight="w500"
-									className={devicesStyles.text}
-								>
-									{t("devices.found.added", { name: device.addedAs })}
-								</StyledTextWidget>
-							) : (
-								<ButtonWidget
-									variant="secondary"
-									size="small"
-									borderRadius="12px"
-									text={t("devices.found.add")}
-									onClick={() => onAdd(device)}
-								/>
-							)}
+							<SwapWidget swapKey={device.addedAs ? "added" : "add"}>
+								{device.addedAs ? (
+									<StyledTextWidget
+										size="s12"
+										weight="w500"
+										className={devicesStyles.text}
+									>
+										{t("devices.found.added", { name: device.addedAs })}
+									</StyledTextWidget>
+								) : (
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t("devices.found.add")}
+										onClick={() => onAdd(device)}
+									/>
+								)}
+							</SwapWidget>
 						</div>
-					))}
-				</div>
-			)}
+					</RevealWidget>
+				))}
+			</div>
 		</CardWidget>
 	);
 }

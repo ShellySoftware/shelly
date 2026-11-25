@@ -22,12 +22,16 @@
 }
 
 .devices__side {
+	--reveal-gap: 14px;
+
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
 }
 
 .devices {
+	--reveal-gap: 10px;
+
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -58,6 +62,9 @@
 }
 
 .device__body {
+	--reveal-gap: 3px;
+	--reveal-bleed: 0px;
+
 	display: flex;
 	flex-direction: column;
 	gap: 3px;

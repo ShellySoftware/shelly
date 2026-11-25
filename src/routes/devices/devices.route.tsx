@@ -99,7 +99,7 @@ export const DevicesRoute: React.FC = () => {
 				<h1>{t("devices.title")}</h1>
 				<p>{t("devices.subtitle")}</p>
 			</div>
-			{status === "error" && !devices && (
+			<RevealWidget isOpen={status === "error" && !devices}>
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -114,7 +114,7 @@ export const DevicesRoute: React.FC = () => {
 				>
 					{t("devices.failed")}
 				</NoticeWidget>
-			)}
+			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!devices}
 				skeleton={status === "error" ? null : <Devices.Skeleton />}
