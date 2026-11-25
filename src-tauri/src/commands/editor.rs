@@ -55,6 +55,7 @@ pub async fn editor_open(app: AppHandle, project: String, file: Option<String>, 
         .inner_size(EDITOR_WINDOW_SIZE.0, EDITOR_WINDOW_SIZE.1)
         .min_inner_size(EDITOR_WINDOW_MIN_SIZE.0, EDITOR_WINDOW_MIN_SIZE.1)
         .decorations(false)
+        .disable_drag_drop_handler()
         .build()
         .map_err(|_| ApiError::new(0, "unknown"))?;
     menu::track(&window);

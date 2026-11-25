@@ -38,6 +38,13 @@ export const initI18n = (): void => {
 	const language = storedLanguage() ?? browserLanguage();
 	document.documentElement.lang = language;
 	void appApi.setLanguage(language).catch(() => undefined);
+	window.addEventListener("storage", event => {
+		if (event.key !== LANGUAGE_KEY) return;
+		const changed = storedLanguage();
+		if (!changed || changed === i18n.language) return;
+		document.documentElement.lang = changed;
+		void i18n.changeLanguage(changed);
+	});
 	void i18n.use(initReactI18next).init({
 		resources: { en: { translation: en }, ru: { translation: ru } },
 		lng: language,

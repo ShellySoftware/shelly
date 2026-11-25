@@ -69,7 +69,13 @@
 	transition: background-color var(--ease-out-02s);
 
 	&:hover {
+		--journal-row: var(--base-color-bg-tertiary);
+
 		background-color: var(--base-color-bg-tertiary);
+
+		.icon {
+			background-color: var(--base-color-bg-secondary);
+		}
 	}
 }
 
@@ -80,24 +86,46 @@
 	white-space: nowrap;
 }
 
-.entry__icon {
+.icon {
+	position: relative;
 	display: grid;
 	place-items: center;
 	width: 28px;
 	height: 28px;
-	color: var(--base-color-text-secondary);
+	color: var(--base-color-text-primary);
 	background-color: var(--base-color-bg-tertiary);
 	border-radius: 8px;
+	transition: background-color var(--ease-out-02s);
+}
 
-	&--security {
-		color: var(--base-color-success);
-		background-color: var(--base-color-success-soft);
+.icon__mark {
+	position: absolute;
+	right: -5px;
+	bottom: -5px;
+	display: grid;
+	place-items: center;
+	width: 12px;
+	height: 12px;
+	color: #FFFFFF;
+	border: 2px solid var(--journal-row, var(--base-color-bg-secondary));
+	border-radius: 50%;
+	box-sizing: content-box;
+	transition: border-color var(--ease-out-02s);
+
+	&--success {
+		background-color: var(--base-color-success);
 	}
 
-	&--error,
-	&--failed {
-		color: var(--base-color-warning);
-		background-color: var(--base-color-warning-soft);
+	&--warning {
+		background-color: var(--base-color-warning);
+	}
+
+	&--danger {
+		background-color: var(--base-color-danger);
+	}
+
+	&--neutral {
+		background-color: var(--base-color-text-secondary);
 	}
 }
 

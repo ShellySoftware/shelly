@@ -1,3 +1,5 @@
+@use "@/assets/styles/mixins" as *;
+
 .code-editor-widget {
 	height: 100%;
 	overflow: hidden;
@@ -8,6 +10,10 @@
 
 	&:focus-within {
 		border-color: var(--base-color-border-light);
+	}
+
+	:global(.cm-scroller) {
+		@include scrollbar(4px);
 	}
 
 	&__hover {

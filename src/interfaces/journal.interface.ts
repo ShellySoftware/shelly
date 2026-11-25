@@ -6,6 +6,7 @@ export interface JournalEntry {
 	id: number;
 	at: number;
 	kind: JournalKind;
+	event?: string;
 	text: Localized;
 	source: Localized;
 	details: string | null;

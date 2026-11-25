@@ -878,6 +878,9 @@
 		"blocked": "First fix the error under the editor",
 		"new-file": "New file",
 		"new-folder": "New folder",
+		"upload": "Upload files",
+		"upload-too-large": "Larger than {{limit}}, not added: {{names}}.",
+		"move-exists": "“{{name}}” is already there.",
 		"menu": {
 			"label": "File actions",
 			"rename": "Rename",
@@ -896,7 +899,8 @@
 			"config-define": "shelly.config.ts must export defineProject({ … }) by default.",
 			"config-id": "shelly.config.ts must keep id: \"{{id}}\".",
 			"ui-framework": "ui.framework in shelly.config.ts can be only \"react\" or \"vue\".",
-			"ui-package": "ui/package.json must list the framework from ui.framework in its dependencies."
+			"ui-package": "ui/package.json must list the framework from ui.framework in its dependencies.",
+			"too-large": "{{path}} is larger than {{limit}}: the server will not accept it."
 		},
 		"missing": "There is no such project.",
 		"bottom": {
@@ -960,23 +964,36 @@
 		"side": {
 			"label": "Right panel",
 			"docs": "Documentation",
-			"ai": "AI"
+			"ai": "AI",
+			"hide": "Hide the panel",
+			"show": "Show the panel"
 		},
 		"ai": {
 			"scope": "The AI sees only this project: its files, logs, settings schema, permissions and the SDK documentation. It writes changes to the draft — you deploy.",
+			"providers": {
+				"claude": "Claude",
+				"codex": "Codex"
+			},
 			"connect": {
 				"title": "Connect the AI",
+				"provider": "AI service",
 				"kind": "How to connect",
 				"subscription": "Subscription",
 				"api-key": "API key",
-				"subscription-hint": "Sign in to a Claude account with a subscription. Shelly keeps the sign-in on the server.",
-				"key": "API key",
+				"subscription-hint": {
+					"claude": "Sign in to a Claude account with a Pro or Max plan. Shelly keeps the sign-in on the server.",
+					"codex": "Sign in to a ChatGPT account with a Plus, Pro or Business plan: Codex runs on it. Shelly keeps the sign-in on the server."
+				},
+				"key": {
+					"claude": "Anthropic API key",
+					"codex": "OpenAI API key"
+				},
 				"sign-in": "Sign in",
 				"submit": "Connect"
 			},
 			"connected": {
-				"subscription": "Subscription · {{label}}",
-				"api-key": "API key · {{label}}"
+				"subscription": "{{provider}} · subscription · {{label}}",
+				"api-key": "{{provider}} · API key · {{label}}"
 			},
 			"disconnect": "Disconnect",
 			"placeholder": "What should be done in the project?",
@@ -984,7 +1001,14 @@
 			"thinking": "The AI is thinking…",
 			"undo": "Undo the change"
 		},
-		"binary": "A binary file · {{size}}. It can't be edited as text."
+		"binary": "A binary file · {{size}}. It can't be edited as text.",
+		"resize-files": "Resize the file list",
+		"tabs": "Open files",
+		"close-tab": "Close {{name}}",
+		"no-tabs": "Open a file from the list on the left",
+		"offline": "No connection to the server. This is the saved copy, and your edits are kept on this computer. You can deploy them once the server is back.",
+		"offline-empty": "No connection to the server, and there is no saved copy of this project on this computer. Open the editor at least once while the server is running.",
+		"offline-deploy": "You can deploy once the server is back"
 	},
 	"devices": {
 		"title": "Devices",

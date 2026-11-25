@@ -3,7 +3,10 @@ import { ProjectFileChange } from "@/interfaces/projects.interface";
 
 export type AiConnectionKind = "subscription" | "api-key";
 
+export type AiProvider = "claude" | "codex";
+
 export interface AiConnection {
+	provider: AiProvider;
 	kind: AiConnectionKind;
 	label: string;
 }

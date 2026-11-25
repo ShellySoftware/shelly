@@ -1,5 +1,5 @@
 import { request } from "@/api/http.api";
-import { mocked, previewOr } from "@/api/mock.api";
+import { previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
 import { ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
 import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, ProjectTemplate, SettingValues } from "@/interfaces/projects.interface";
@@ -34,7 +34,9 @@ export const projectsApi = {
 		() => request<Project>("POST", "/projects", { id, name, template }), () => ({ ...projectsMock().projects[0], id, name: { en: name, ru: name } }), 700
 	),
 	remove: (id: string): Promise<void> => previewOr(() => request<void>("DELETE", at(id)), () => undefined, 700),
-	setLogo: (_id: string, logo: string | null): Promise<string | null> => mocked(() => logo, 600),
+	setLogo: (id: string, logo: string | null): Promise<string | null> => previewOr(
+		() => request<{ logo: string | null }>("POST", `${at(id)}/logo`, { logo }).then(result => result.logo), () => logo, 600
+	),
 	setEndpointPublic: (id: string, endpoint: string, isPublic: boolean): Promise<boolean> => previewOr(
 		() => request<{ isPublic: boolean }>("POST", `${at(id)}/endpoints`, { endpoint, isPublic }).then(result => result.isPublic), () => isPublic, 500
 	),

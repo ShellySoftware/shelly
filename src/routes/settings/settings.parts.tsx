@@ -16,7 +16,7 @@ import { updatesApi } from "@/api/updates.api";
 import { AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
 import { CoreUpdatePopup, useAppInstall, useAppVersion } from "@/layout/updates/updates.layout";
 import { Access as AccessData } from "@/interfaces/access.interface";
-import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
+import { AiConnection, AiConnectionKind, AiProvider } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
@@ -1325,6 +1325,7 @@ Backup.displayName = "Settings.Backup";
 const Ai: React.FC = () => {
 	const { t } = useTranslation();
 	const [connection, setConnection] = useState<AiConnection | null | undefined>(undefined);
+	const [provider, setProvider] = useState<AiProvider>("claude");
 	const [kind, setKind] = useState<AiConnectionKind>("subscription");
 	const [key, setKey] = useState("");
 	const [isConnecting, setIsConnecting] = useState(false);
@@ -1338,7 +1339,7 @@ const Ai: React.FC = () => {
 		setIsConnecting(true);
 		setError(null);
 		try {
-			setConnection(await aiApi.connect(kind, key));
+			setConnection(await aiApi.connect(provider, kind, key));
 			setKey("");
 		} catch (caught) {
 			setError(errorMessage(caught));
@@ -1373,7 +1374,7 @@ const Ai: React.FC = () => {
 				)}
 				{connection && (
 					<Row
-						title={t(`editor.ai.connected.${connection.kind}`, { label: connection.label })}
+						title={t(`editor.ai.connected.${connection.kind}`, { provider: t(`editor.ai.providers.${connection.provider}`), label: connection.label })}
 						text={t("editor.ai.scope")}
 					>
 						<ButtonWidget
@@ -1405,6 +1406,15 @@ const Ai: React.FC = () => {
 						</StyledTextWidget>
 						<span className={settingsStyles.inline}>
 							<SegmentedControlWidget
+								label={t("editor.ai.connect.provider")}
+								options={[{ value: "claude", label: t("editor.ai.providers.claude") }, { value: "codex", label: t("editor.ai.providers.codex") }]}
+								value={provider}
+								onChange={value => {
+									setError(null);
+									setProvider(value);
+								}}
+							/>
+							<SegmentedControlWidget
 								label={t("editor.ai.connect.kind")}
 								options={[{ value: "subscription", label: t("editor.ai.connect.subscription") }, { value: "api-key", label: t("editor.ai.connect.api-key") }]}
 								value={kind}
@@ -1417,7 +1427,7 @@ const Ai: React.FC = () => {
 						<RevealWidget isOpen={kind === "api-key"}>
 							<SecretFieldWidget
 								name="ai-key"
-								placeholder={t("editor.ai.connect.key")}
+								placeholder={t(`editor.ai.connect.key.${provider}`)}
 								value={key}
 								onChange={event => {
 									setError(null);
@@ -1431,7 +1441,7 @@ const Ai: React.FC = () => {
 								weight="w400"
 								className={settingsStyles.text}
 							>
-								{t("editor.ai.connect.subscription-hint")}
+								{t(`editor.ai.connect.subscription-hint.${provider}`)}
 							</StyledTextWidget>
 						</RevealWidget>
 						<RevealWidget isOpen={!!error}>

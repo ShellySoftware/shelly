@@ -1,13 +1,18 @@
-import { AiConnection, AiConnectionKind, AiReply } from "@/interfaces/ai.interface";
+import { AiConnection, AiConnectionKind, AiProvider, AiReply } from "@/interfaces/ai.interface";
 import { ProjectFile } from "@/interfaces/projects.interface";
 
 let connection: AiConnection | null = null;
 
 export const aiConnectionMock = (): AiConnection | null => connection;
 
-export const aiConnectMock = (kind: AiConnectionKind, key: string): AiConnection => {
-	if (kind === "api-key" && !key.trim().startsWith("sk-")) throw { status: 400, code: "ai-key-rejected", details: {} };
-	connection = { kind, label: kind === "subscription" ? "owner@example.com" : `${key.trim().slice(0, 6)}…${key.trim().slice(-4)}` }
+const KEY_PREFIXES: Record<AiProvider, RegExp> = {
+	claude: /^sk-ant-/,
+	codex: /^sk-(?!ant-)/
+}
+
+export const aiConnectMock = (provider: AiProvider, kind: AiConnectionKind, key: string): AiConnection => {
+	if (kind === "api-key" && !KEY_PREFIXES[provider].test(key.trim())) throw { status: 400, code: "ai-key-rejected", details: {} };
+	connection = { provider, kind, label: kind === "subscription" ? "owner@example.com" : `${key.trim().slice(0, 6)}…${key.trim().slice(-4)}` }
 	return connection;
 }
 

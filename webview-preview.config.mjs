@@ -91,7 +91,7 @@ export default {
 			},
 			realtime_is_connected: () => true,
 			api_request: ({ method, path, body }) => {
-				if (window.__previewServerDown) throw { status: 0, code: "network", details: {} };
+				if (window.__previewServerDown || sessionStorage.getItem("previewServerDown")) throw { status: 0, code: "network", details: {} };
 				if (method === "GET" && path === "/owner/state") return { isSetUp: !window.__previewNotSetUp };
 				if (path === "/updates" || path === "/updates/check" || path === "/updates/install") {
 					return {
@@ -138,13 +138,21 @@ export default {
 					const owner = { en: "owner", ru: "владелец" };
 					const core = { en: "core", ru: "ядро" };
 					const entries = [
-						[6, 0.2, "security", owner, "Signed in", "Вход выполнен", "Shelly · Laptop · 192.168.1.31", false],
-						[5, 0.3, "security", owner, "Wrong code on sign-in", "Неверный код при входе", "Shelly · Laptop · 192.168.1.31", true],
-						[4, 5, "action", owner, "The server was renamed", "Сервер переименован", "Shelly → Home server", false],
-						[3, 26, "security", owner, "A session was ended", "Сессия завершена", "Shelly · Phone · 192.168.1.40", false],
-						[2, 96, "security", owner, "Signed in", "Вход выполнен", "Shelly · Desktop · 192.168.1.24", false],
-						[1, 96.1, "system", core, "The server started", "Сервер запущен", "Shelly 0.1.0", false]
-					].map(([id, hoursAgo, kind, source, en, ru, details, isFailed]) => ({ id, at: now - hoursAgo * hour, kind, text: { en, ru }, source, details, isFailed }));
+						[14, 0.1, "security", owner, "signed-in", "Signed in", "Вход выполнен", "Shelly · Laptop · 192.168.1.31", false],
+						[13, 0.15, "security", owner, "sign-in-wrong-code", "Wrong code on sign-in", "Неверный код при входе", "Shelly · Laptop · 192.168.1.31", true],
+						[12, 0.5, "action", owner, "project-deployed", "A new version of a project was deployed", "Выложена новая версия проекта", "photos · v4", false],
+						[11, 1, "system", core, "backup-uploaded", "A scheduled backup was saved to external storage", "Резервная копия по расписанию сохранена во внешнее хранилище", "R2 backups · 34,6 MB", false],
+						[10, 2, "system", core, "update-installed", "The server was updated", "Сервер обновлён", "0.1.0 → 0.1.1", false],
+						[9, 3, "action", owner, "file-shared", "A file link was shared", "Создана ссылка на файл", "Documents/contract.pdf", false],
+						[8, 4, "action", owner, "snapshot-taken", "A restore point was taken", "Создана точка восстановления", "tank@manual-2026-11-25", false],
+						[7, 5, "action", owner, "server-renamed", "The server was renamed", "Сервер переименован", "Shelly → Home server", false],
+						[6, 20, "action", owner, "device-added", "A device was added", "Добавлено устройство", "tv · Chromecast", false],
+						[5, 22, "error", core, "project-failed", "A project failed to start", "Проект не запустился", "bot", true],
+						[4, 24, "action", owner, "disk-attached", "A disk was attached", "Подключён диск", "WD Red Plus 4 TB", false],
+						[3, 26, "security", owner, "session-ended", "A session was ended", "Сессия завершена", "Shelly · Phone · 192.168.1.40", false],
+						[2, 96, "security", owner, "password-changed", "The password was changed", "Пароль изменён", null, false],
+						[1, 96.1, "system", core, "server-started", "The server started", "Сервер запущен", "Shelly 0.1.0", false]
+					].map(([id, hoursAgo, kind, source, event, en, ru, details, isFailed]) => ({ id, at: now - hoursAgo * hour, kind, event, text: { en, ru }, source, details, isFailed }));
 					const params = new URLSearchParams(path.split("?")[1] ?? "");
 					const kind = params.get("kind");
 					const needle = (params.get("query") ?? "").toLowerCase();

@@ -1,10 +1,13 @@
 import clsx from "clsx";
 import { CompletionSource } from "@codemirror/autocomplete";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import editorStyles from "./editor.module.scss";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
+import { usePanelWidth, useStoredFlag } from "@/hooks/panel-width.use";
+import { isString, isStringList, useStoredState } from "@/hooks/stored-state.use";
+import { CloseIcon, PanelRightIcon } from "@/assets/icons/custom";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
@@ -15,19 +18,83 @@ import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
-	ButtonWidget, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
+	ButtonIconWidget, ButtonWidget, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
-import { pickLocalized } from "@/utils/format.util";
-import { codeProblems, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
+import { localCache } from "@/utils/local-cache.util";
+import { formatBytes, pickLocalized } from "@/utils/format.util";
+import { codeProblems, FILE_LIMIT_BYTES, fileBytes, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
 
-export const EditorRoute: React.FC = () => {
+const FILES_WIDTH_KEY = "shelly.editor-files-width";
+const FILES_WIDTH = 220;
+const SIDE_OPEN_KEY = "shelly.editor-side-open";
+const SIDE_SLIDE_MS = 260;
+
+type DraftCache = { draft: Record<string, string | null>; encodings: Record<string, FileEncoding | null> }
+
+const cachedProjectOf = (project: Project): Project => ({ ...project, values: {}, logs: [] });
+
+export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = false }) => {
 	const { t, i18n } = useTranslation();
 	const { id } = useParams();
 	const [project, setProject] = useState<Project | null>(null);
 	const [isMissing, setIsMissing] = useState(false);
 	const [docs, setDocs] = useState<SdkDoc[]>([]);
-	const [path, setPath] = useState(() => new URLSearchParams(window.location.search).get("file") ?? "");
+	const [tabs, setTabs] = useStoredState<string[]>(`shelly.editor.${id}.tabs`, [], isStringList);
+	const [path, setPath] = useStoredState<string>(`shelly.editor.${id}.active`, "", isString);
+	const isFirstOpenRef = useRef(true);
+
+	const openFile = useCallback((opened: string) => {
+		setTabs(current => (current.includes(opened) ? current : [...current, opened]));
+		setPath(opened);
+	}, [setTabs, setPath]);
+	const filesPanel = usePanelWidth(FILES_WIDTH_KEY, FILES_WIDTH, 160, 520, 0.4);
+	const [isSideOpen, setIsSideOpen] = useStoredFlag(SIDE_OPEN_KEY, true);
+	const [isSideLaidOut, setIsSideLaidOut] = useState(isSideOpen);
+	const [isSideAway, setIsSideAway] = useState(!isSideOpen);
+	const [isSideClipped, setIsSideClipped] = useState(false);
+	const [isSideInstant, setIsSideInstant] = useState(false);
+	const sideTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const sideFrameRef = useRef(0);
+
+	useEffect(() => () => {
+		clearTimeout(sideTimerRef.current);
+		cancelAnimationFrame(sideFrameRef.current);
+	}, []);
+
+	const nextFrame = (run: () => void) => {
+		cancelAnimationFrame(sideFrameRef.current);
+		sideFrameRef.current = requestAnimationFrame(() => {
+			sideFrameRef.current = requestAnimationFrame(run);
+		});
+	}
+
+	const toggleSide = () => {
+		clearTimeout(sideTimerRef.current);
+		cancelAnimationFrame(sideFrameRef.current);
+		if (isSideOpen) {
+			setIsSideOpen(false);
+			setIsSideInstant(true);
+			setIsSideClipped(true);
+			setIsSideLaidOut(false);
+			nextFrame(() => {
+				setIsSideInstant(false);
+				setIsSideClipped(false);
+				setIsSideAway(true);
+			});
+			return;
+		}
+		setIsSideOpen(true);
+		setIsSideInstant(false);
+		setIsSideClipped(true);
+		setIsSideAway(false);
+		sideTimerRef.current = setTimeout(() => {
+			setIsSideInstant(true);
+			setIsSideLaidOut(true);
+			setIsSideClipped(false);
+			nextFrame(() => setIsSideInstant(false));
+		}, SIDE_SLIDE_MS);
+	}
 	const [reveal, setReveal] = useState<{ line: number; key: number } | null>(() => {
 		const line = Number(new URLSearchParams(window.location.search).get("line"));
 		return line > 0 ? { line, key: 1 } : null;
@@ -40,12 +107,44 @@ export const EditorRoute: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [side, setSide] = useState<"docs" | "ai">("docs");
 	const [bottom, setBottom] = useState<"terminal" | "logs">("terminal");
+	const [isCacheChecked, setIsCacheChecked] = useState(false);
+	const isFreshRef = useRef(false);
+	const isDraftRestoredRef = useRef(false);
 	const load = useCallback(async () => {
 		const found = (await projectsApi.list()).projects.find(item => item.id === id) ?? null;
-		setProject(current => current ?? found);
+		if (found) void localCache.set(`project:${id}`, cachedProjectOf(found));
+		if (found && !isFreshRef.current) {
+			isFreshRef.current = true;
+			setProject(found);
+			setRevision(current => current + 1);
+		}
 		setIsMissing(!found);
 	}, [id]);
 	const { status } = useRealtimeNode("projects", load);
+	const isServerDown = isOffline || status === "error";
+
+	useEffect(() => {
+		void Promise.all([localCache.get<Project>(`project:${id}`), localCache.get<DraftCache>(`draft:${id}`)]).then(([cached, saved]) => {
+			if (saved) {
+				setDraft(current => ({ ...saved.draft, ...current }));
+				setDraftEncodings(current => ({ ...saved.encodings, ...current }));
+			}
+			isDraftRestoredRef.current = true;
+			if (cached && !isFreshRef.current) {
+				setProject(current => current ?? cached);
+			}
+			setIsCacheChecked(true);
+		});
+	}, [id]);
+
+	useEffect(() => {
+		if (!isDraftRestoredRef.current) return;
+		const timer = setTimeout(() => {
+			if (Object.keys(draft).length === 0) void localCache.remove(`draft:${id}`);
+			else void localCache.set(`draft:${id}`, { draft, encodings: draftEncodings });
+		}, 300);
+		return () => clearTimeout(timer);
+	}, [draft, draftEncodings, id]);
 	useRealtimeEvent("projects:updated", () => void load().catch(() => undefined));
 	const isRevealed = useRevealOnce("editor", id, !!project);
 
@@ -53,11 +152,19 @@ export const EditorRoute: React.FC = () => {
 		void sdkApi.docs().then(setDocs).catch(() => undefined);
 	}, []);
 
+	useEffect(() => {
+		if (!project || !isFirstOpenRef.current) return;
+		isFirstOpenRef.current = false;
+		const asked = new URLSearchParams(window.location.search).get("file");
+		if (asked) openFile(asked);
+		else if (tabs.length === 0 && project.files[0]) openFile(project.files[0].path);
+	}, [project, tabs.length, openFile]);
+
 	useEffect(() => subscribe<{ project: string; file: string; line: number }>("editor:reveal", place => {
 		if (place.project !== id) return;
-		setPath(place.file);
+		openFile(place.file);
 		setReveal(current => ({ line: place.line, key: (current?.key ?? 0) + 1 }));
-	}), [id]);
+	}), [id, openFile]);
 
 	const settingKeys = project?.schema.map(field => field.key).join(",") ?? "";
 	const pageSettingKeys = project?.schema.filter(field => field.kind !== "secret").map(field => field.key).join(",") ?? "";
@@ -69,9 +176,10 @@ export const EditorRoute: React.FC = () => {
 	const scopeOf = (path: string): { docs: SdkDoc[]; completions: CompletionSource } => scopes.get(sdkScopeOf(path).join("+")) as { docs: SdkDoc[]; completions: CompletionSource };
 
 	if (!project || !isRevealed) {
+		const isUnavailable = isMissing || (isServerDown && isCacheChecked && !project);
 		return (
 			<main className={editorStyles.editor}>
-				{isMissing || status === "error" ? <NoticeWidget tone="warning">{t(isMissing ? "editor.missing" : "projects.failed")}</NoticeWidget> : <Editor.Skeleton />}
+				{isUnavailable ? <NoticeWidget tone="warning">{t(isMissing ? "editor.missing" : "editor.offline-empty")}</NoticeWidget> : <Editor.Skeleton />}
 			</main>
 		);
 	}
@@ -93,8 +201,19 @@ export const EditorRoute: React.FC = () => {
 		if (content === null) return original ? [{ path: changed, content: null }] : [];
 		return original?.content !== content || (original?.encoding ?? null) !== encodingOf(changed) ? [withEncoding(changed, content)] : [];
 	});
-	const problems = codeProblems(project.id, textFiles);
-	const file = files.find(item => item.path === path) ?? files[0];
+	const problems = [
+		...codeProblems(project.id, textFiles).map(problem => t(`editor.problems.${problem}`, { id: project.id })),
+		...files.filter(item => fileBytes(item) > FILE_LIMIT_BYTES).map(item => t("editor.problems.too-large", { path: item.path, limit: formatBytes(FILE_LIMIT_BYTES, i18n.language) }))
+	];
+	const openTabs = tabs.filter(tab => files.some(item => item.path === tab));
+	const file = openTabs.includes(path) ? files.find(item => item.path === path) : files.find(item => item.path === openTabs[openTabs.length - 1]);
+
+	const closeTab = (closing: string) => {
+		const index = openTabs.indexOf(closing);
+		const rest = openTabs.filter(tab => tab !== closing);
+		setTabs(rest);
+		if (closing === file?.path) setPath(rest[Math.min(index, rest.length - 1)] ?? "");
+	}
 
 	const touch = (changed: Record<string, string | null>, encodings: Record<string, FileEncoding | null> = {}) => {
 		setError(null);
@@ -113,6 +232,7 @@ export const EditorRoute: React.FC = () => {
 			setDraftEncodings({});
 			setRevision(current => current + 1);
 			setIsDeployed(true);
+			void localCache.set(`project:${project.id}`, cachedProjectOf({ ...project, ...deployed, files }));
 		} catch (caught) {
 			setError(errorMessage(caught));
 		} finally {
@@ -127,10 +247,11 @@ export const EditorRoute: React.FC = () => {
 			borderRadius="12px"
 			text={t("editor.deploy")}
 			isLoading={isDeploying}
-			isDisabled={changes.length === 0 || problems.length > 0}
+			isDisabled={changes.length === 0 || problems.length > 0 || isServerDown}
 			onClick={() => void deploy()}
 		/>
 	);
+	const deployHint = isServerDown ? t("editor.offline-deploy") : changes.length > 0 && problems.length > 0 ? t("editor.blocked") : null;
 
 	return (
 		<main className={clsx(
@@ -186,52 +307,114 @@ export const EditorRoute: React.FC = () => {
 							setRevision(current => current + 1);
 						}}
 					/>
-					{changes.length > 0 && problems.length > 0 ? <TooltipWidget text={t("editor.blocked")}>{deployButton}</TooltipWidget> : deployButton}
+					{deployHint ? <TooltipWidget text={deployHint}>{deployButton}</TooltipWidget> : deployButton}
 				</span>
 			</header>
-			<div className={editorStyles.body}>
+			<div
+				ref={filesPanel.containerRef}
+				className={clsx(
+					editorStyles.body,
+					{
+						[editorStyles["body--resizing"]]: filesPanel.isDragging,
+						[editorStyles["body--side-hidden"]]: !isSideLaidOut,
+						[editorStyles["body--side-away"]]: isSideAway,
+						[editorStyles["body--side-clipped"]]: isSideClipped,
+						[editorStyles["body--side-instant"]]: isSideInstant
+					}
+				)}
+				style={{ "--files-width": `${filesPanel.width}px` } as React.CSSProperties}
+			>
+				<div
+					role="separator"
+					aria-orientation="vertical"
+					aria-label={t("editor.resize-files")}
+					aria-valuenow={filesPanel.width}
+					tabIndex={0}
+					className={clsx(
+						editorStyles.resizer,
+						{
+							[editorStyles["resizer--active"]]: filesPanel.isDragging
+						}
+					)}
+					{...filesPanel.handleProps}
+				/>
 				<Editor.Files
 					files={files}
 					active={file?.path ?? ""}
 					changed={changes.map(change => change.path)}
-					onOpen={setPath}
+					storageKey={`shelly.editor.${id}`}
+					onOpen={openFile}
 					onAdd={added => {
 						touch({ [added]: "" }, { [added]: null });
-						setPath(added);
+						openFile(added);
+					}}
+					onUpload={uploaded => {
+						touch(
+							Object.fromEntries(uploaded.map(item => [item.path, item.content])),
+							Object.fromEntries(uploaded.map(item => [item.path, item.encoding ?? null]))
+						);
+						openFile(uploaded[0].path);
 					}}
 					onRename={renames => {
 						touch(
 							Object.fromEntries(renames.flatMap(([from, to]) => [[from, null], [to, files.find(item => item.path === from)?.content ?? ""]])),
 							Object.fromEntries(renames.map(([from, to]) => [to, encodingOf(from)]))
 						);
-						const moved = renames.find(([from]) => from === file?.path);
-						if (moved) setPath(moved[1]);
+						const renamed = new Map(renames);
+						setTabs(current => current.map(tab => renamed.get(tab) ?? tab));
+						if (file && renamed.has(file.path)) setPath(renamed.get(file.path) ?? file.path);
 					}}
-					onDelete={removed => touch(Object.fromEntries(removed.map(item => [item, null])))}
+					onDelete={removed => {
+						touch(Object.fromEntries(removed.map(item => [item, null])));
+						setTabs(current => current.filter(tab => !removed.includes(tab)));
+					}}
 				/>
 				<div className={editorStyles.center}>
 					<div className={editorStyles.center__editor}>
-						{file?.encoding && <Editor.Binary file={file} />}
-						{file && !file.encoding && (
-							<CodeEditorWidget
-								path={file.path}
-								content={file.content}
-								original={project.files.find(item => item.path === file.path)?.content ?? ""}
-								revision={revision}
-								label={t("editor.content", { path: file.path })}
-								reveal={file.path === path ? reveal : null}
-								completions={scopeOf(file.path).completions}
-								hover={text => {
-									const doc = sdkDocAt(scopeOf(file.path).docs, text);
-									return doc ? { title: doc.signature, text: pickLocalized(doc.summary, i18n.language) } : null;
-								}}
-								onChange={content => touch({ [file.path]: content })}
-							/>
-						)}
+						<Editor.Tabs
+							tabs={openTabs}
+							active={file?.path ?? ""}
+							changed={changes.map(change => change.path)}
+							onOpen={setPath}
+							onClose={closeTab}
+						/>
+						<div className={editorStyles.center__file}>
+							{!file && (
+								<StyledTextWidget
+									size="s14"
+									weight="w400"
+									className={editorStyles.center__empty}
+								>
+									{t("editor.no-tabs")}
+								</StyledTextWidget>
+							)}
+							{file?.encoding && <Editor.Binary file={file} />}
+							{file && !file.encoding && (
+								<CodeEditorWidget
+									path={file.path}
+									content={file.content}
+									original={project.files.find(item => item.path === file.path)?.content ?? ""}
+									revision={revision}
+									label={t("editor.content", { path: file.path })}
+									reveal={file.path === path ? reveal : null}
+									completions={scopeOf(file.path).completions}
+									hover={text => {
+										const doc = sdkDocAt(scopeOf(file.path).docs, text);
+										return doc ? { title: doc.signature, text: pickLocalized(doc.summary, i18n.language) } : null;
+									}}
+									onChange={content => touch({ [file.path]: content })}
+								/>
+							)}
+						</div>
 					</div>
+					<RevealWidget isOpen={isServerDown}>
+						<div className={editorStyles.center__error}>
+							<NoticeWidget tone="warning">{t("editor.offline")}</NoticeWidget>
+						</div>
+					</RevealWidget>
 					<RevealWidget isOpen={problems.length > 0 || !!error}>
 						<div className={editorStyles.center__error}>
-							<NoticeWidget>{error ?? problems.map(problem => t(`editor.problems.${problem}`, { id: project.id })).join(" ")}</NoticeWidget>
+							<NoticeWidget>{error ?? problems.join(" ")}</NoticeWidget>
 						</div>
 					</RevealWidget>
 					<section className={editorStyles.logs}>
@@ -259,42 +442,67 @@ export const EditorRoute: React.FC = () => {
 					</section>
 				</div>
 				<aside className={editorStyles.side}>
-					<SegmentedControlWidget
-						label={t("editor.side.label")}
-						options={[{ value: "docs", label: t("editor.side.docs") }, { value: "ai", label: t("editor.side.ai") }]}
-						value={side}
-						onChange={setSide}
-					/>
-					<div className={clsx(
-						editorStyles.side__panel,
-						{
-							[editorStyles["side__panel--hidden"]]: side !== "docs"
-						}
-					)}>
-						<Editor.Docs docs={docs} />
+					<div className={editorStyles.side__head}>
+						<div
+							inert={!isSideOpen}
+							aria-hidden={!isSideOpen}
+							className={editorStyles.side__tabs}
+						>
+							<SegmentedControlWidget
+								label={t("editor.side.label")}
+								options={[{ value: "docs", label: t("editor.side.docs") }, { value: "ai", label: t("editor.side.ai") }]}
+								value={side}
+								onChange={setSide}
+							/>
+						</div>
+						<TooltipWidget text={t(isSideOpen ? "editor.side.hide" : "editor.side.show")}>
+							<ButtonIconWidget
+								variant="tertiary"
+								icon={PanelRightIcon}
+								label={t(isSideOpen ? "editor.side.hide" : "editor.side.show")}
+								size={20}
+								className={editorStyles.side__toggle}
+								onClick={toggleSide}
+							/>
+						</TooltipWidget>
 					</div>
-					<div className={clsx(
-						editorStyles.side__panel,
-						{
-							[editorStyles["side__panel--hidden"]]: side !== "ai"
-						}
-					)}>
-						<Editor.Ai
-							project={project.id}
-							files={textFiles}
-							onApply={applied => {
-								const snapshot = draft;
-								const encodings = draftEncodings;
-								touch(Object.fromEntries(applied.map(change => [change.path, change.content])), Object.fromEntries(applied.map(change => [change.path, null])));
-								setPath(applied.find(change => change.content !== null)?.path ?? path);
-								setRevision(current => current + 1);
-								return () => {
-									setDraft(snapshot);
-									setDraftEncodings(encodings);
+					<div
+						inert={!isSideOpen}
+						aria-hidden={!isSideOpen}
+						className={editorStyles.side__content}
+					>
+						<div className={clsx(
+							editorStyles.side__panel,
+							{
+								[editorStyles["side__panel--hidden"]]: side !== "docs"
+							}
+						)}>
+							<Editor.Docs docs={docs} />
+						</div>
+						<div className={clsx(
+							editorStyles.side__panel,
+							{
+								[editorStyles["side__panel--hidden"]]: side !== "ai"
+							}
+						)}>
+							<Editor.Ai
+								project={project.id}
+								files={textFiles}
+								onApply={applied => {
+									const snapshot = draft;
+									const encodings = draftEncodings;
+									touch(Object.fromEntries(applied.map(change => [change.path, change.content])), Object.fromEntries(applied.map(change => [change.path, null])));
+									const shown = applied.find(change => change.content !== null)?.path;
+									if (shown) openFile(shown);
 									setRevision(current => current + 1);
-								}
-							}}
-						/>
+									return () => {
+										setDraft(snapshot);
+										setDraftEncodings(encodings);
+										setRevision(current => current + 1);
+									}
+								}}
+							/>
+						</div>
 					</div>
 				</aside>
 			</div>

@@ -47,6 +47,24 @@ const files = (id: string, permissions: string, settings: string, main: string, 
 	{ path: "package.json", content: `{\n\t"name": "${id}",\n\t"private": true,\n\t"type": "module",\n\t"dependencies": {\n\t\t"@shelly/sdk": "^1.0.0"\n\t}\n}` }
 ];
 
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+const manyFiles = (): ProjectFile[] => [
+	...["inbox", "sorter", "thumbnails", "duplicates", "albums", "metadata-reader-for-heic-and-raw-files"].map(name => ({ path: `src/jobs/${name}.ts`, content: `export const ${name.replace(/-/g, "_")} = async () => {};` })),
+	...["exif", "geo", "dates", "paths", "hash"].map(name => ({ path: `src/lib/${name}.ts`, content: `export const ${name} = () => null;` })),
+	...["google-photos", "icloud"].map(name => ({ path: `src/lib/importers/${name}/index.ts`, content: "export {};" })),
+	{ path: "src/lib/importers/icloud/very-long-session-token-refresh-handler.ts", content: "export {};" },
+	...["upload", "list", "delete", "share", "search"].map(name => ({ path: `src/routes/${name}.ts`, content: "export {};" })),
+	...["App", "Gallery", "PhotoCard", "Toolbar", "UploadButton", "EmptyState"].map(name => ({ path: `ui/src/components/${name}.tsx`, content: `export const ${name} = () => null;` })),
+	{ path: "ui/src/main.tsx", content: "import \"./style.css\";" },
+	{ path: "ui/src/style.css", content: "body { margin: 0; }" },
+	...["logo", "empty", "placeholder"].map(name => ({ path: `ui/public/images/${name}.png`, content: PIXEL, encoding: "base64" as const })),
+	{ path: "ui/public/favicon.ico", content: PIXEL, encoding: "base64" as const },
+	{ path: "README.md", content: "# Photos" },
+	{ path: "tsconfig.json", content: "{}" },
+	{ path: ".env.example", content: "TOKEN=" }
+];
+
 const page = (title: string, rows: string[]): string => `<!doctype html>
 <html>
 <head>
@@ -144,7 +162,7 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 			values: { volume: "tank/photos", interval: "1h", deleteFromPhone: false },
 			schemaSource: "settings: {\n  volume: setting.volume(),\n  interval: setting.choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: setting.toggle()\n}",
 			permissionsSource: "",
-			files: files("photos", 'allow.volume("tank/photos"), allow.jobs(), allow.notifications()', "settings: {\n  volume: setting.volume(),\n  interval: setting.choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: setting.toggle()\n}", "import { http, jobs, notifications, settings, storage } from \"@shelly/sdk\";\n\nconst photos = storage.volume(settings.volume);\n\nhttp.post(\"/upload\", async request => photos.write(`inbox/${request.query.name}`, request.body));\n\njobs.every(\"pickup\", settings.interval, async () => {\n\tconst count = await photos.sort(\"inbox\");\n\tif (count > 0) await notifications.send(`${count} new photos`);\n});", page("Phone photos", ["Today · 6 photos", "Yesterday · 23 photos", "This week · 141 photos"])),
+			files: [...files("photos", 'allow.volume("tank/photos"), allow.jobs(), allow.notifications()', "settings: {\n  volume: setting.volume(),\n  interval: setting.choice(\n    [\"15m\", \"1h\", \"6h\"]\n  ),\n  deleteFromPhone: setting.toggle()\n}", "import { http, jobs, notifications, settings, storage } from \"@shelly/sdk\";\n\nconst photos = storage.volume(settings.volume);\n\nhttp.post(\"/upload\", async request => photos.write(`inbox/${request.query.name}`, request.body));\n\njobs.every(\"pickup\", settings.interval, async () => {\n\tconst count = await photos.sort(\"inbox\");\n\tif (count > 0) await notifications.send(`${count} new photos`);\n});", page("Phone photos", ["Today · 6 photos", "Yesterday · 23 photos", "This week · 141 photos"])), ...manyFiles()],
 			siteLogo: null,
 			customLogo: null,
 			endpoints: [

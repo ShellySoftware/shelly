@@ -10,6 +10,7 @@ export * from "@/assets/icons/custom/icons/folder-plus.icon";
 export * from "@/assets/icons/custom/icons/loupe.icon";
 export * from "@/assets/icons/custom/icons/monitor.icon";
 export * from "@/assets/icons/custom/icons/moon.icon";
+export * from "@/assets/icons/custom/icons/panel-right.icon";
 export * from "@/assets/icons/custom/icons/plus.icon";
 export * from "@/assets/icons/custom/icons/react.icon";
 export * from "@/assets/icons/custom/icons/restore.icon";

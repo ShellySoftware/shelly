@@ -1,13 +1,11 @@
 import clsx from "clsx";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { CategoryIcon, DangerIcon, ShieldDoneIcon, SwapIcon } from "@/assets/icons/iconly/bold";
 import journalStyles from "./journal.module.scss";
-import { JournalEntry, JournalKind } from "@/interfaces/journal.interface";
+import { JournalEntry } from "@/interfaces/journal.interface";
+import { JournalIcon } from "@/routes/journal/journal-icon.part";
 import { SkeletonRowsWidget, StyledTextWidget, TagWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
-
-const KIND_ICONS = { security: ShieldDoneIcon, action: SwapIcon, error: DangerIcon, system: CategoryIcon } satisfies Record<JournalKind, unknown>;
 
 const dayKey = (time: number): string => {
 	const date = new Date(time);
@@ -26,7 +24,6 @@ const List: React.FC<{ entries: JournalEntry[]; fresh: Set<number> }> = ({ entri
 		<div className={journalStyles.entries}>
 			{entries.map((entry, index) => {
 				const key = dayKey(entry.at);
-				const Icon = entry.isFailed ? DangerIcon : KIND_ICONS[entry.kind];
 				return (
 					<React.Fragment key={entry.id}>
 						{(index === 0 || dayKey(entries[index - 1].at) !== key) && (
@@ -47,15 +44,7 @@ const List: React.FC<{ entries: JournalEntry[]; fresh: Set<number> }> = ({ entri
 							)}
 						>
 							<span className={journalStyles.entry__time}>{time.format(entry.at)}</span>
-							<span
-								aria-hidden
-								className={clsx(
-									journalStyles.entry__icon,
-									journalStyles[`entry__icon--${entry.isFailed ? "failed" : entry.kind}`]
-								)}
-							>
-								<Icon size={16} />
-							</span>
+							<JournalIcon entry={entry} />
 							<span className={journalStyles.entry__body}>
 								<StyledTextWidget
 									size="s14"

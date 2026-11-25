@@ -132,6 +132,17 @@ export const App: React.FC = () => {
 			/>
 		);
 	}
+	if (gate instanceof ApiError && gate.code === "network" && window.location.pathname.startsWith("/editor/")) {
+		return (
+			<RealtimeProvider isSignedIn={false}>
+				<BrowserRouter>
+					<Routes>
+						<Route path="editor/:id" element={<EditorRoute isOffline />} />
+					</Routes>
+				</BrowserRouter>
+			</RealtimeProvider>
+		);
+	}
 	if (gate instanceof ApiError) {
 		return (
 			<AuthLayout

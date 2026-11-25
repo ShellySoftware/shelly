@@ -2,13 +2,14 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FolderIcon, PaperIcon, PaperPlusIcon } from "@/assets/icons/iconly/bold";
-import { ChevronDownIcon, FolderPlusIcon } from "@/assets/icons/custom";
+import { FolderIcon, PaperIcon, PaperPlusIcon, UploadIcon } from "@/assets/icons/iconly/bold";
+import { ChevronDownIcon, CloseIcon, FolderPlusIcon } from "@/assets/icons/custom";
+import { isStringList, useStoredState } from "@/hooks/stored-state.use";
 import editorStyles from "./editor.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { aiApi } from "@/api/ai.api";
 import { terminalApi } from "@/api/terminal.api";
-import { AiConnection, AiConnectionKind, AiMessage } from "@/interfaces/ai.interface";
+import { AiConnection, AiConnectionKind, AiProvider, AiMessage } from "@/interfaces/ai.interface";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
@@ -19,10 +20,15 @@ import {
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
-import { PROTECTED_FILES, fileRows, pathProblem, sdkDocGroups } from "@/utils/project-code.util";
+import { FILE_LIMIT_BYTES, PROTECTED_FILES, fileFromBytes, fileRows, pathProblem, safeFileName, sdkDocGroups } from "@/utils/project-code.util";
 
 type FileTarget = { kind: "root" | "folder" | "file"; path: string }
 type FileEntry = { mode: "create" | "rename"; kind: "file" | "folder"; folder: string; from: string; name: string }
+type DraggedFile = { kind: "file" | "folder"; path: string }
+
+const DROP_REACH_PX = 12;
+
+const folderOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "");
 
 const Files: React.FC<{
 	files: ProjectFile[];
@@ -30,12 +36,19 @@ const Files: React.FC<{
 	changed: string[];
 	onOpen: (path: string) => void;
 	onAdd: (path: string) => void;
+	onUpload: (files: ProjectFile[]) => void;
 	onRename: (renames: [string, string][]) => void;
 	onDelete: (paths: string[]) => void;
-}> = ({ files, active, changed, onOpen, onAdd, onRename, onDelete }) => {
-	const { t } = useTranslation();
+	storageKey: string;
+}> = ({ files, active, changed, onOpen, onAdd, onUpload, onRename, onDelete, storageKey }) => {
+	const { t, i18n } = useTranslation();
 	const menuRef = useRef<DropdownMenuHandle>(null);
-	const [closed, setClosed] = useState<string[]>([]);
+	const uploadRef = useRef<HTMLInputElement>(null);
+	const uploadFolderRef = useRef("");
+	const draggedRef = useRef<DraggedFile | null>(null);
+	const [dropFolder, setDropFolder] = useState<string | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
+	const [closed, setClosed] = useStoredState<string[]>(`${storageKey}.closed`, [], isStringList);
 	const [folders, setFolders] = useState<string[]>([]);
 	const [target, setTarget] = useState<FileTarget>({ kind: "root", path: "" });
 	const [entry, setEntry] = useState<FileEntry | null>(null);
@@ -47,7 +60,93 @@ const Files: React.FC<{
 	const problem = entry?.name.trim() && entered !== entry.from ? pathProblem(entered, paths) : null;
 	const activeFolder = active.includes("/") ? active.slice(0, active.lastIndexOf("/") + 1) : "";
 	const inside = (folder: string) => files.map(file => file.path).filter(path => path.startsWith(`${folder}/`));
-	const isLocked = target.kind === "file" ? PROTECTED_FILES.includes(target.path) : inside(target.path).some(path => PROTECTED_FILES.includes(path));
+	const isLockedPath = (kind: "file" | "folder", path: string) => (kind === "file" ? PROTECTED_FILES.includes(path) : inside(path).some(item => PROTECTED_FILES.includes(item)));
+	const isLocked = target.kind !== "root" && isLockedPath(target.kind, target.path);
+
+	useEffect(() => {
+		if (!notice) return;
+		const timer = setTimeout(() => setNotice(null), 6000);
+		return () => clearTimeout(timer);
+	}, [notice]);
+
+	const openFolder = (folder: string) => setClosed(current => current.filter(item => !folder.startsWith(`${item}/`)));
+
+	const renameFolder = (from: string, to: string) => {
+		setFolders(current => current.map(folder => (folder === from || folder.startsWith(`${from}/`) ? `${to}${folder.slice(from.length)}` : folder)));
+		if (inside(from).length === 0) setFolders(current => (current.includes(to) ? current : [...current, to]));
+		onRename(inside(from).map(path => [path, `${to}${path.slice(from.length)}`]));
+	}
+
+	const move = (dragged: DraggedFile, folder: string) => {
+		const name = dragged.path.slice(dragged.path.lastIndexOf("/") + 1);
+		const to = `${folder}${name}`;
+		if (to === dragged.path || (dragged.kind === "folder" && folder.startsWith(`${dragged.path}/`))) return;
+		if (pathProblem(to, paths)) {
+			setNotice(t("editor.move-exists", { name }));
+			return;
+		}
+		openFolder(folder);
+		if (dragged.kind === "file") onRename([[dragged.path, to]]);
+		else renameFolder(dragged.path, to);
+	}
+
+	const upload = async (list: File[], folder: string) => {
+		setNotice(null);
+		const large = list.filter(item => item.size > FILE_LIMIT_BYTES);
+		const read = await Promise.all(list.filter(item => item.size <= FILE_LIMIT_BYTES).map(async item => fileFromBytes(`${folder}${safeFileName(item.name)}`, new Uint8Array(await item.arrayBuffer()))));
+		if (read.length > 0) {
+			openFolder(folder);
+			onUpload(read);
+		}
+		if (large.length > 0) setNotice(t("editor.upload-too-large", { names: large.map(item => item.name).join(", "), limit: formatBytes(FILE_LIMIT_BYTES, i18n.language) }));
+	}
+
+	const pickFiles = (folder: string) => {
+		uploadFolderRef.current = folder;
+		uploadRef.current?.click();
+	}
+
+	const folderAt = (nav: HTMLElement, y: number): string => {
+		let nearest: { folder: string; distance: number } | null = null;
+		for (const row of nav.querySelectorAll<HTMLElement>("[data-drop]")) {
+			if (row.closest("[inert]")) continue;
+			const rect = row.getBoundingClientRect();
+			const distance = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+			if (!nearest || distance < nearest.distance) nearest = { folder: row.dataset.drop ?? "", distance };
+		}
+		return nearest && nearest.distance <= DROP_REACH_PX ? nearest.folder : "";
+	}
+
+	const dropProps = {
+		onDragOver: (event: React.DragEvent<HTMLElement>) => {
+			if (!draggedRef.current && !event.dataTransfer.types.includes("Files")) return;
+			event.preventDefault();
+			event.dataTransfer.dropEffect = draggedRef.current ? "move" : "copy";
+			setDropFolder(folderAt(event.currentTarget, event.clientY));
+		},
+		onDrop: (event: React.DragEvent<HTMLElement>) => {
+			event.preventDefault();
+			const folder = folderAt(event.currentTarget, event.clientY);
+			setDropFolder(null);
+			const dragged = draggedRef.current;
+			draggedRef.current = null;
+			if (dragged) move(dragged, folder);
+			else void upload([...event.dataTransfer.files], folder);
+		}
+	}
+
+	const dragProps = (dragged: DraggedFile) => ({
+		draggable: !isLockedPath(dragged.kind, dragged.path) && !entry,
+		onDragStart: (event: React.DragEvent) => {
+			draggedRef.current = dragged;
+			event.dataTransfer.effectAllowed = "move";
+			event.dataTransfer.setData("text/plain", dragged.path);
+		},
+		onDragEnd: () => {
+			draggedRef.current = null;
+			setDropFolder(null);
+		}
+	});
 
 	const create = (kind: "file" | "folder", folder: string) => {
 		setClosed(current => current.filter(item => !folder.startsWith(`${item}/`)));
@@ -67,9 +166,7 @@ const Files: React.FC<{
 			onRename([[entry.from, entered]]);
 			return;
 		}
-		setFolders(current => current.map(folder => (folder === entry.from || folder.startsWith(`${entry.from}/`) ? `${entered}${folder.slice(entry.from.length)}` : folder)));
-		if (inside(entry.from).length === 0) setFolders(current => (current.includes(entered) ? current : [...current, entered]));
-		onRename(inside(entry.from).map(path => [path, `${entered}${path.slice(entry.from.length)}`]));
+		renameFolder(entry.from, entered);
 	}
 
 	const remove = () => {
@@ -106,7 +203,7 @@ const Files: React.FC<{
 				style={{ marginLeft: `calc(${entry.folder.split("/").length - 1} * var(--spacing-large))` }}
 			>
 				<span className={editorStyles.file__chevron} />
-				{entry.kind === "file" ? <PaperIcon size={14} /> : <FolderIcon size={14} />}
+				{entry.kind === "file" ? <PaperIcon size={16} /> : <FolderIcon size={16} />}
 				<input
 					ref={element => element?.focus()}
 					data-owns-escape
@@ -138,9 +235,29 @@ const Files: React.FC<{
 	return (
 		<nav
 			aria-label={t("editor.files")}
-			className={editorStyles.files}
+			className={clsx(
+				editorStyles.files,
+				{
+					[editorStyles["files--drop"]]: dropFolder === ""
+				}
+			)}
 			onContextMenu={event => openMenu(event, { kind: "root", path: "" })}
+			onDragLeave={event => {
+				if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropFolder(null);
+			}}
+			{...dropProps}
 		>
+			<input
+				ref={uploadRef}
+				type="file"
+				multiple
+				hidden
+				onChange={event => {
+					const picked = [...(event.target.files ?? [])];
+					event.target.value = "";
+					void upload(picked, uploadFolderRef.current);
+				}}
+			/>
 			<div className={editorStyles.files__header}>
 				<StyledTextWidget
 					size="s12"
@@ -169,92 +286,123 @@ const Files: React.FC<{
 						<FolderPlusIcon size={14} />
 					</button>
 				</TooltipWidget>
+				<TooltipWidget text={t("editor.upload")}>
+					<button
+						type="button"
+						aria-label={t("editor.upload")}
+						className={editorStyles.files__action}
+						onClick={() => pickFiles(activeFolder)}
+					>
+						<UploadIcon size={14} />
+					</button>
+				</TooltipWidget>
 			</div>
+			<RevealWidget isOpen={!!notice}>
+				<NoticeWidget>{notice}</NoticeWidget>
+			</RevealWidget>
 			<RevealWidget isOpen={entry?.mode === "create" && entry.folder === ""}>
 				{entry?.mode === "create" && entry.folder === "" ? field : null}
 			</RevealWidget>
-			{rowEntries.map(({ item: row, key, isPresent, isNew }) => {
-				const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-large))` }
-				const isShown = isPresent && shownRows.has(key);
-				if (entry?.mode === "rename" && entry.from === row.path) return <React.Fragment key={key}>{field}</React.Fragment>;
-				if (row.kind === "folder") {
-					const isClosed = closed.includes(row.path);
-					const isCreatingHere = entry?.mode === "create" && entry.folder === `${row.path}/`;
-					return (
-						<React.Fragment key={key}>
-							<RevealWidget
-								isOpen={isShown}
-								isAppearing={isNew}
-							>
-								<div
-									className={editorStyles.file}
-									onContextMenu={event => openMenu(event, { kind: "folder", path: row.path })}
+			<TooltipWidget
+				text=""
+				anchorSelector="[data-file-tip]"
+				textOf={anchor => anchor.dataset.fileTip ?? ""}
+				className={editorStyles.files__rows}
+			>
+				{rowEntries.map(({ item: row, key, isPresent, isNew }) => {
+					const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-large))` }
+					const isShown = isPresent && shownRows.has(key);
+					if (entry?.mode === "rename" && entry.from === row.path) return <React.Fragment key={key}>{field}</React.Fragment>;
+					if (row.kind === "folder") {
+						const isClosed = closed.includes(row.path);
+						const isCreatingHere = entry?.mode === "create" && entry.folder === `${row.path}/`;
+						return (
+							<React.Fragment key={key}>
+								<RevealWidget
+									isOpen={isShown}
+									isAppearing={isNew}
 								>
-									<button
-										type="button"
-										aria-expanded={!isClosed}
-										className={editorStyles.file__name}
-										style={indent}
-										onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+									<div
+										className={clsx(
+											editorStyles.file,
+											{
+												[editorStyles["file--drop"]]: dropFolder === `${row.path}/`
+											}
+										)}
+										onContextMenu={event => openMenu(event, { kind: "folder", path: row.path })}
+										data-drop={`${row.path}/`}
 									>
-										<ChevronDownIcon
-											size={12}
-											className={clsx(
-												editorStyles.file__chevron,
-												{
-													[editorStyles["file__chevron--closed"]]: isClosed
-												}
-											)}
-										/>
-										<FolderIcon size={14} />
-										<span className={editorStyles.file__label}>{row.name}</span>
-									</button>
-								</div>
-							</RevealWidget>
-							<RevealWidget isOpen={isCreatingHere}>
-								{isCreatingHere ? field : null}
-							</RevealWidget>
-						</React.Fragment>
-					);
-				}
-				return (
-					<RevealWidget
-						key={key}
-						isOpen={isShown}
-						isAppearing={isNew}
-					>
-						<div
-							className={clsx(
-								editorStyles.file,
-								{
-									[editorStyles["file--active"]]: row.path === active,
-									[editorStyles["file--changed"]]: changed.includes(row.path)
-								}
-							)}
-							onContextMenu={event => openMenu(event, { kind: "file", path: row.path })}
+										<button
+											type="button"
+											aria-expanded={!isClosed}
+										data-file-tip={row.path}
+											{...dragProps({ kind: "folder", path: row.path })}
+											className={editorStyles.file__name}
+											style={indent}
+											onClick={() => setClosed(current => (isClosed ? current.filter(item => item !== row.path) : [...current, row.path]))}
+										>
+											<ChevronDownIcon
+												size={12}
+												className={clsx(
+													editorStyles.file__chevron,
+													{
+														[editorStyles["file__chevron--closed"]]: isClosed
+													}
+												)}
+											/>
+											<FolderIcon size={16} />
+											<span className={editorStyles.file__label}>{row.name}</span>
+										</button>
+									</div>
+								</RevealWidget>
+								<RevealWidget isOpen={isCreatingHere}>
+									{isCreatingHere ? field : null}
+								</RevealWidget>
+							</React.Fragment>
+						);
+					}
+					return (
+						<RevealWidget
+							key={key}
+							isOpen={isShown}
+							isAppearing={isNew}
 						>
-							<button
-								type="button"
-								aria-current={row.path === active}
-								title={row.path}
-								className={editorStyles.file__name}
-								style={indent}
-								onClick={() => onOpen(row.path)}
+							<div
+								className={clsx(
+									editorStyles.file,
+									{
+										[editorStyles["file--active"]]: row.path === active,
+										[editorStyles["file--changed"]]: changed.includes(row.path)
+									}
+								)}
+								onContextMenu={event => openMenu(event, { kind: "file", path: row.path })}
+								data-drop={folderOf(row.path)}
 							>
-								<span className={editorStyles.file__chevron} />
-								<PaperIcon size={14} />
-								<span className={editorStyles.file__label}>{row.name}</span>
-							</button>
-						</div>
-					</RevealWidget>
-				);
-			})}
+								<button
+									type="button"
+									aria-current={row.path === active}
+									{...dragProps({ kind: "file", path: row.path })}
+									data-file-tip={row.path}
+									className={editorStyles.file__name}
+									style={indent}
+									onClick={() => onOpen(row.path)}
+								>
+									<span className={editorStyles.file__chevron} />
+									<PaperIcon size={16} />
+									<span className={editorStyles.file__label}>{row.name}</span>
+								</button>
+							</div>
+						</RevealWidget>
+					);
+				})}
+			</TooltipWidget>
 			<DropdownMenuWidget
 				ref={menuRef}
 				label={t("editor.menu.label")}
 				items={[
 					{ label: t("editor.new-file"), onClick: () => create("file", menuFolder) },
 					{ label: t("editor.new-folder"), onClick: () => create("folder", menuFolder) },
+					{ label: t("editor.upload"), onClick: () => pickFiles(menuFolder) },
 					...(target.kind === "root" ? [] : [
 						{ divider: true as const },
 						{
@@ -277,6 +425,77 @@ const Files: React.FC<{
 }
 
 Files.displayName = "Editor.Files";
+
+const Tabs: React.FC<{ tabs: string[]; active: string; changed: string[]; onOpen: (path: string) => void; onClose: (path: string) => void }> = ({ tabs, active, changed, onOpen, onClose }) => {
+	const { t } = useTranslation();
+	const listRef = useRef<HTMLDivElement>(null);
+	const tabEntries = useLeavingList(tabs, tab => tab);
+
+	useEffect(() => {
+		listRef.current?.querySelector<HTMLElement>("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}, [active]);
+
+	return (
+		<TooltipWidget
+			text=""
+			anchorSelector="[data-file-tip]"
+			textOf={anchor => anchor.dataset.fileTip ?? ""}
+			className={editorStyles.tabs__tips}
+		>
+			<div
+				ref={listRef}
+				role="tablist"
+				aria-label={t("editor.tabs")}
+				className={editorStyles.tabs}
+			>
+				{tabEntries.map(({ item: tab, key, isPresent, isNew }) => (
+					<RevealWidget
+						key={key}
+						isOpen={isPresent}
+						isAppearing={isNew}
+						isHorizontal
+					>
+						<div
+							data-file-tip={tab}
+							className={clsx(
+								editorStyles.tab,
+								{
+									[editorStyles["tab--active"]]: tab === active,
+									[editorStyles["tab--changed"]]: changed.includes(tab)
+								}
+							)}
+							onAuxClick={event => {
+								if (event.button !== 1) return;
+								event.preventDefault();
+								onClose(tab);
+							}}
+						>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={tab === active}
+								className={editorStyles.tab__name}
+								onClick={() => onOpen(tab)}
+							>
+								{tab.slice(tab.lastIndexOf("/") + 1)}
+							</button>
+							<button
+								type="button"
+								aria-label={t("editor.close-tab", { name: tab })}
+								className={editorStyles.tab__close}
+								onClick={() => onClose(tab)}
+							>
+								<CloseIcon size={12} />
+							</button>
+						</div>
+					</RevealWidget>
+				))}
+			</div>
+		</TooltipWidget>
+	);
+}
+
+Tabs.displayName = "Editor.Tabs";
 
 const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project, files }) => {
 	const { t } = useTranslation();
@@ -403,13 +622,19 @@ const Logs: React.FC<{ logs: ProjectLog[] }> = ({ logs }) => {
 
 Logs.displayName = "Editor.Logs";
 
+const VIDEO_TYPES: Record<string, string> = {
+	mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4", ogv: "video/ogg"
+}
+
 const IMAGE_TYPES: Record<string, string> = {
 	png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon", bmp: "image/bmp"
 }
 
 const Binary: React.FC<{ file: ProjectFile }> = ({ file }) => {
 	const { t, i18n } = useTranslation();
-	const type = IMAGE_TYPES[file.path.split(".").pop()?.toLowerCase() ?? ""];
+	const extension = file.path.split(".").pop()?.toLowerCase() ?? "";
+	const type = IMAGE_TYPES[extension];
+	const video = VIDEO_TYPES[extension];
 	const size = Math.floor(file.content.replace(/=+$/, "").length * 3 / 4);
 
 	return (
@@ -418,6 +643,16 @@ const Binary: React.FC<{ file: ProjectFile }> = ({ file }) => {
 				<img
 					alt=""
 					src={`data:${type};base64,${file.content}`}
+					className={editorStyles.binary__image}
+				/>
+			)}
+			{video && (
+				<video
+					src={`data:${video};base64,${file.content}`}
+					controls
+					muted
+					playsInline
+					preload="metadata"
 					className={editorStyles.binary__image}
 				/>
 			)}
@@ -564,6 +799,7 @@ Docs.displayName = "Editor.Docs";
 const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: ProjectFileChange[]) => () => void }> = ({ project, files, onApply }) => {
 	const { t, i18n } = useTranslation();
 	const [connection, setConnection] = useState<AiConnection | null | undefined>(undefined);
+	const [provider, setProvider] = useState<AiProvider>("claude");
 	const [kind, setKind] = useState<AiConnectionKind>("subscription");
 	const [key, setKey] = useState("");
 	const [isConnecting, setIsConnecting] = useState(false);
@@ -587,7 +823,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 		setIsConnecting(true);
 		setError(null);
 		try {
-			setConnection(await aiApi.connect(kind, key));
+			setConnection(await aiApi.connect(provider, kind, key));
 			setKey("");
 		} catch (caught) {
 			setError(errorMessage(caught));
@@ -661,6 +897,15 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 					{t("editor.ai.scope")}
 				</StyledTextWidget>
 				<SegmentedControlWidget
+					label={t("editor.ai.connect.provider")}
+					options={[{ value: "claude", label: t("editor.ai.providers.claude") }, { value: "codex", label: t("editor.ai.providers.codex") }]}
+					value={provider}
+					onChange={value => {
+						setError(null);
+						setProvider(value);
+					}}
+				/>
+				<SegmentedControlWidget
 					label={t("editor.ai.connect.kind")}
 					options={[{ value: "subscription", label: t("editor.ai.connect.subscription") }, { value: "api-key", label: t("editor.ai.connect.api-key") }]}
 					value={kind}
@@ -673,7 +918,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 					<SecretFieldWidget
 						isFloating={false}
 						name="key"
-						placeholder={t("editor.ai.connect.key")}
+						placeholder={t(`editor.ai.connect.key.${provider}`)}
 						value={key}
 						onChange={event => {
 							setError(null);
@@ -687,7 +932,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 						weight="w400"
 						className={editorStyles.doc__text}
 					>
-						{t("editor.ai.connect.subscription-hint")}
+						{t(`editor.ai.connect.subscription-hint.${provider}`)}
 					</StyledTextWidget>
 				</RevealWidget>
 				<RevealWidget isOpen={!!error}>
@@ -713,7 +958,7 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 					weight="w400"
 					className={editorStyles.doc__text}
 				>
-					{t(`editor.ai.connected.${connection.kind}`, { label: connection.label })}
+					{t(`editor.ai.connected.${connection.kind}`, { provider: t(`editor.ai.providers.${connection.provider}`), label: connection.label })}
 				</StyledTextWidget>
 				<ButtonWidget
 					variant="secondary"
@@ -886,4 +1131,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Editor.Skeleton";
 
-export const Editor = { Files, Terminal, Logs, Docs, Ai, Binary, Skeleton }
+export const Editor = { Files, Tabs, Terminal, Logs, Docs, Ai, Binary, Skeleton }

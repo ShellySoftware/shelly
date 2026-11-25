@@ -4,6 +4,7 @@ import { appApi } from "@/api/app.api";
 export type Theme = "system" | "light" | "dark";
 
 const THEME_KEY = "shelly.theme";
+const THEME_EVENT = "shelly:theme";
 const THEMES: Theme[] = ["system", "light", "dark"];
 
 const stored = (): Theme => {
@@ -41,11 +42,25 @@ export const applyStoredTheme = (): void => {
 
 export const followSystemTheme = (): void => {
 	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => switchSmoothly(syncWindowBackground));
+	window.addEventListener("storage", event => {
+		if (event.key !== THEME_KEY) return;
+		switchSmoothly(applyStoredTheme);
+		window.dispatchEvent(new Event(THEME_EVENT));
+	});
 }
 
 export const useTheme = () => {
 	const [theme, setTheme] = useState<Theme>(stored);
 	const appliedRef = useRef(theme);
+
+	useEffect(() => {
+		const follow = () => {
+			appliedRef.current = stored();
+			setTheme(appliedRef.current);
+		}
+		window.addEventListener(THEME_EVENT, follow);
+		return () => window.removeEventListener(THEME_EVENT, follow);
+	}, []);
 
 	useEffect(() => {
 		if (appliedRef.current === theme) return;
