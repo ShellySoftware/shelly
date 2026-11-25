@@ -1,4 +1,5 @@
 export * from "@/widget/actions/actions.widget";
+export * from "@/widget/animated/auto-size.widget";
 export * from "@/widget/animated/crossfade.widget";
 export * from "@/widget/animated/fade-slide-y.widget";
 export * from "@/widget/animated/scale-route.widget";

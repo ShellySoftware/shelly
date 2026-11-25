@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import React, { PropsWithChildren, useEffect, useRef, useState } from "react";
 import revealStyles from "./reveal.module.scss";
+import { AutoSize } from "@/widget/animated/auto-size.widget";
 
 export const RevealWidget = React.memo(({ isOpen, isHorizontal = false, isAppearing = false, children }: PropsWithChildren<{ isOpen: boolean; isHorizontal?: boolean; isAppearing?: boolean }>) => {
 	const shownRef = useRef(children);
@@ -26,7 +27,12 @@ export const RevealWidget = React.memo(({ isOpen, isHorizontal = false, isAppear
 				}
 			)}
 		>
-			<div className={revealStyles.reveal__inner}>{shownRef.current}</div>
+			<AutoSize
+				axis={isHorizontal ? "width" : "height"}
+				isOpen={isShown}
+			>
+				<div className={revealStyles.reveal__content}>{shownRef.current}</div>
+			</AutoSize>
 		</div>
 	);
 });

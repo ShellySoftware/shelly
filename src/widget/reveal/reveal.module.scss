@@ -1,47 +1,29 @@
 .reveal {
-	display: grid;
-	grid-template-rows: 0fr;
+	display: flow-root;
+	min-width: 0;
 	margin-top: calc(-1 * var(--reveal-gap, 0px));
 	visibility: hidden;
 	opacity: 0;
-	transition:
-		grid-template-rows var(--ease-out-02s),
-		margin-top var(--ease-out-02s),
-		opacity var(--ease-out-02s),
-		visibility var(--ease-out-02s);
+	transition: opacity var(--ease-out-02s), visibility var(--ease-out-02s);
 
 	&--open {
-		grid-template-rows: 1fr;
-		margin-top: 0;
 		visibility: visible;
 		opacity: 1;
 	}
 
 	&--horizontal {
-		grid-template-rows: auto;
-		grid-template-columns: 0fr;
+		flex-shrink: 0;
+		min-width: auto;
 		margin-top: 0;
 		margin-left: calc(-1 * var(--reveal-gap, 0px));
-		transition:
-			grid-template-columns var(--ease-out-02s),
-			margin-left var(--ease-out-02s),
-			opacity var(--ease-out-02s),
-			visibility var(--ease-out-02s);
-
-		.reveal__inner {
-			min-width: 0;
-		}
 	}
+}
 
-	&--horizontal#{&}--open {
-		grid-template-columns: 1fr;
-		margin-left: 0;
-	}
+.reveal__content {
+	padding-top: var(--reveal-gap, 0px);
+}
 
-	&__inner {
-		min-height: 0;
-		padding: var(--reveal-bleed, 0px);
-		margin: calc(-1 * var(--reveal-bleed, 0px));
-		overflow: hidden;
-	}
+.reveal--horizontal .reveal__content {
+	padding-top: 0;
+	padding-left: var(--reveal-gap, 0px);
 }
