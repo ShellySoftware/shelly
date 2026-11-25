@@ -4,10 +4,16 @@ use std::env;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
-const CORE_PARTS: [&str; 9] = ["src", "packages", "scripts", "package.json", "package-lock.json", "docker-compose.yml", "nest-cli.json", "tsconfig.json", "tsconfig.build.json"];
+const CORE_PARTS: [&str; 10] = ["dist", "src", "packages", "scripts", "package.json", "package-lock.json", "docker-compose.yml", "nest-cli.json", "tsconfig.json", "tsconfig.build.json"];
 
 fn core_source() -> PathBuf {
-    env::var("SHELLY_CORE_SOURCE").map(PathBuf::from).unwrap_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shelly-backend"))
+    if let Ok(path) = env::var("SHELLY_CORE_SOURCE") {
+        return PathBuf::from(path);
+    }
+    let backend = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shelly-backend");
+    let release = backend.join("release/core");
+    println!("cargo:rerun-if-changed={}", release.display());
+    if release.join("dist/main.js").is_file() { release } else { backend }
 }
 
 fn pack_core() {

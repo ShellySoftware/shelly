@@ -31,6 +31,7 @@ open = "5"
 sys-locale = "0.3"
 mdns-sd = { version = "0.22", default-features = false }
 russh = { version = "0.65", default-features = false, features = ["ring", "flate2", "rsa"] }
+tauri-plugin-updater = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"

@@ -1,0 +1,45 @@
+.screen {
+	--reveal-gap: var(--spacing-large);
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-large);
+}
+
+.notes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-extra-small);
+	padding-left: var(--spacing-large);
+	margin: 0;
+}
+
+.text {
+	color: var(--base-color-text-secondary);
+}
+
+.progress {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.actions {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+}
+
+.bar {
+	padding-top: var(--spacing-large);
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.error {
+	font-weight: 500;
+}

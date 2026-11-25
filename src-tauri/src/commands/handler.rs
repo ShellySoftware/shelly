@@ -39,7 +39,9 @@ macro_rules! handler {
             crate::commands::pages::project_open_in_browser,
             crate::commands::pages::site_open,
             crate::commands::pages::help_open,
-            crate::commands::realtime::realtime_is_connected
+            crate::commands::realtime::realtime_is_connected,
+            crate::commands::updates::app_updates_check,
+            crate::commands::updates::app_update_install
         ]
     };
 }

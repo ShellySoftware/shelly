@@ -5,6 +5,7 @@
 	align-items: center;
 	padding: var(--spacing-medium) var(--spacing-large);
 	border-radius: var(--border-radius-12px);
+	transition: color var(--ease-out-02s), background-color var(--ease-out-02s), border-color var(--ease-out-02s);
 
 	&--danger {
 		color: var(--base-color-danger);
@@ -14,5 +15,18 @@
 	&--warning {
 		color: var(--base-color-warning);
 		background-color: var(--base-color-warning-soft);
+	}
+
+	&__action {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		margin-left: auto;
+	}
+
+	&--neutral {
+		color: var(--base-color-text-primary);
+		background-color: var(--base-color-bg-secondary);
+		border: 1px solid var(--base-color-border-faint);
 	}
 }

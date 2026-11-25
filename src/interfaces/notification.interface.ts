@@ -1,6 +1,6 @@
 import { Localized } from "@/interfaces/localized.interface";
 
-export type NotificationKind = "snapshot" | "disk" | "project" | "sign-in";
+export type NotificationKind = "snapshot" | "disk" | "project" | "sign-in" | "update";
 
 export interface ShellyNotification {
 	id: string;

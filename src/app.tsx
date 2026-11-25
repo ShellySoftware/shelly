@@ -11,6 +11,9 @@ import { serverApi } from "@/api/server.api";
 import { sessionApi } from "@/api/session.api";
 import { AppLayout } from "@/layout/app.layout";
 import { AuthLayout } from "@/layout/auth.layout";
+import { UpdateScreen } from "@/layout/updates/updates.layout";
+import { updatesApi } from "@/api/updates.api";
+import { AppUpdate } from "@/interfaces/updates.interface";
 import { StorageRoute } from "@/routes/storage/storage.route";
 import { TasksRoute } from "@/routes/tasks/tasks.route";
 import { OverviewRoute } from "@/routes/overview/overview.route";
@@ -39,6 +42,13 @@ export const App: React.FC = () => {
 	const [error, setError] = useState<ApiError | null>(null);
 	const [isChoosingServer, setIsChoosingServer] = useState(false);
 	const [installedKey, setInstalledKey] = useState<string | null>(null);
+	const [criticalUpdate, setCriticalUpdate] = useState<AppUpdate | null>(null);
+
+	useEffect(() => {
+		void updatesApi.app(null).then(updates => {
+			if (updates.available?.isCritical) setCriticalUpdate(updates.available);
+		}).catch(() => undefined);
+	}, []);
 	const attemptRef = useRef(0);
 
 	const load = useCallback(async (canLocate = true): Promise<void> => {
@@ -94,6 +104,14 @@ export const App: React.FC = () => {
 
 	const gate: Gate = isChoosingServer ? "server" : error ?? (server === undefined ? "loading" : server === null ? "server" : isSetUp === null ? "loading" : !isSetUp ? "setup" : isSignedIn ? "app" : "sign-in");
 
+	if (criticalUpdate) {
+		return (
+			<UpdateScreen
+				update={criticalUpdate}
+				onSkip={() => setCriticalUpdate(null)}
+			/>
+		);
+	}
 	if (gate === "loading") return null;
 	if (gate === "server") {
 		return (

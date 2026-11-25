@@ -12,6 +12,9 @@ import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { settingsApi } from "@/api/settings.api";
+import { updatesApi } from "@/api/updates.api";
+import { AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
+import { CoreUpdatePopup, useAppInstall, useAppVersion } from "@/layout/updates/updates.layout";
 import { Access as AccessData } from "@/interfaces/access.interface";
 import { AiConnection, AiConnectionKind } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
@@ -286,8 +289,21 @@ const Server: React.FC<{
 	const { t, i18n } = useTranslation();
 	const [name, setName] = useState(server.name);
 	const [isRenaming, setIsRenaming] = useState(false);
-	const [update, setUpdate] = useState<string | null>(null);
+	const [core, setCore] = useState<CoreUpdates | null>(null);
+	const [app, setApp] = useState<AppUpdates | null>(null);
 	const [isChecking, setIsChecking] = useState(false);
+	const [isConfirmingUpdate, setIsConfirmingUpdate] = useState(false);
+	const [checkError, setCheckError] = useState<string | null>(null);
+	const appVersion = useAppVersion();
+	const appInstall = useAppInstall();
+	const loadCore = () => void updatesApi.core().then(setCore).catch(() => undefined);
+	const isUpdatingCore = core?.state === "downloading" || core?.state === "installing";
+
+	useEffect(() => {
+		loadCore();
+	}, []);
+
+	useRealtimeEvent("updates:updated", loadCore);
 	const [token, setToken] = useState("");
 	const [isConnecting, setIsConnecting] = useState(false);
 	const [tunnelError, setTunnelError] = useState<string | null>(null);
@@ -304,12 +320,27 @@ const Server: React.FC<{
 
 	const check = async () => {
 		setIsChecking(true);
+		setCheckError(null);
 		try {
-			setUpdate(await settingsApi.checkUpdate());
+			const [checkedCore, checkedApp] = await Promise.all([updatesApi.checkCore(), updatesApi.app(server.version)]);
+			setCore(checkedCore);
+			setApp(checkedApp);
+			if (checkedCore.error) setCheckError(errorMessage({ code: checkedCore.error, status: 0 }));
+		} catch (caught) {
+			setCheckError(errorMessage(caught));
 		} finally {
 			setIsChecking(false);
 		}
 	}
+
+	const coreKey = isUpdatingCore ? "updating" : checkError ? "error" : core?.available ? "available" : core?.checkedAt ? "latest" : "uptime";
+	const coreText = (() => {
+		if (isUpdatingCore) return t("settings.server.updating", { version: core?.available?.version ?? "" });
+		if (checkError) return checkError;
+		if (core?.available) return t(core.available.isCritical ? "settings.server.available-critical" : "settings.server.available", { version: core.available.version });
+		if (core?.checkedAt) return t("settings.server.latest");
+		return t("settings.server.uptime", { time: formatDays(Date.now() - server.startedAt, i18n.language) });
+	})();
 
 	const connect = async () => {
 		setIsConnecting(true);
@@ -356,20 +387,51 @@ const Server: React.FC<{
 					/>
 					<Row
 						title={t("settings.server.version", { version: server.version })}
-						text={(
-							<SwapWidget swapKey={update === null ? "uptime" : update === server.version ? "latest" : "available"}>
-								{update === null ? t("settings.server.uptime", { time: formatDays(Date.now() - server.startedAt, i18n.language) }) : update === server.version ? t("settings.server.latest") : t("settings.server.available", { version: update })}
-							</SwapWidget>
-						)}
+						text={<SwapWidget swapKey={coreKey}>{coreText}</SwapWidget>}
 					>
+						<RevealWidget
+							isOpen={!!core?.available && core.canInstall && !isUpdatingCore}
+							isHorizontal
+						>
+							<ButtonWidget
+								variant="primary"
+								size="small"
+								borderRadius="12px"
+								text={t("updates.core.update")}
+								onClick={() => setIsConfirmingUpdate(true)}
+							/>
+						</RevealWidget>
 						<ButtonWidget
 							variant="secondary"
 							size="small"
 							borderRadius="12px"
 							text={t("settings.server.check")}
 							isLoading={isChecking}
+							isDisabled={isUpdatingCore}
 							onClick={() => void check().catch(() => undefined)}
 						/>
+					</Row>
+					<Row
+						title={t("settings.server.app", { version: appVersion ?? "" })}
+						text={(
+							<SwapWidget swapKey={appInstall.error ? "error" : app?.available ? "available" : app ? "latest" : "auto"}>
+								{appInstall.error ?? (app?.available ? t("settings.server.available", { version: app.available.version }) : app ? t("settings.server.latest") : t("settings.server.app-auto"))}
+							</SwapWidget>
+						)}
+					>
+						<RevealWidget
+							isOpen={!!app?.available}
+							isHorizontal
+						>
+							<ButtonWidget
+								variant="primary"
+								size="small"
+								borderRadius="12px"
+								text={t("updates.app.update")}
+								isLoading={appInstall.isInstalling}
+								onClick={() => app?.available && void appInstall.install(app.available.version)}
+							/>
+						</RevealWidget>
 					</Row>
 					<Row
 						title={t("settings.server.restart")}
@@ -386,6 +448,12 @@ const Server: React.FC<{
 				</div>
 			</CardWidget>
 			<Access current={server.address} />
+			<CoreUpdatePopup
+				status={core}
+				isOpen={isConfirmingUpdate}
+				onClose={() => setIsConfirmingUpdate(false)}
+				onStarted={setCore}
+			/>
 			<CardWidget
 				title={t("settings.tunnel.title")}
 				action={(

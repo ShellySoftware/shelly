@@ -54,7 +54,7 @@
 			"snapshot": "Restore point"
 		},
 		"search": {
-			"open": "Search · Ctrl+K",
+			"open": "Search",
 			"title": "Search",
 			"placeholder": "Sections, projects, files",
 			"clear": "Clear",
@@ -1171,7 +1171,11 @@
 			"restart-text": "The core and all projects stop and start again.",
 			"restart-button": "Restart",
 			"restart-title": "Restart the server?",
-			"restart-confirm": "The server will be unavailable for about a minute. Tasks running now are interrupted and run next time on schedule."
+			"restart-confirm": "The server will be unavailable for about a minute. Tasks running now are interrupted and run next time on schedule.",
+			"updating": "Updating to {{version}}…",
+			"available-critical": "Important update: {{version}}",
+			"app": "Shelly app {{version}}",
+			"app-auto": "App updates are checked at start"
 		},
 		"backup": {
 			"title": "Backup",
@@ -1406,7 +1410,12 @@
 		"no-sudo": "There is no sudo on the computer. Sign in as root or install sudo.",
 		"install-failed": "The install failed.",
 		"no-core-bundle": "This build of the app has no Shelly core inside, it cannot install from here.",
-		"installing": "An install is already running."
+		"installing": "An install is already running.",
+		"update-unsupported": "This server cannot be updated from the app: it was not started by install.sh or not on Linux.",
+		"update-unavailable": "The update could not be fetched. Check the internet and try later.",
+		"update-busy": "An update is already running.",
+		"update-signature": "The update did not pass the signature check and was not installed.",
+		"update-failed": "The update failed."
 	},
 	"device": {
 		"browser": "Browser"
@@ -1475,5 +1484,37 @@
 			"database": "Database and Redis",
 			"service": "Starting the service"
 		}
+	},
+	"updates": {
+		"screen": {
+			"title": "Updating Shelly to {{version}}",
+			"subtitle": "This is an important update, it is installed before you sign in. The app restarts by itself.",
+			"progress": "Downloading the update",
+			"downloaded": "Downloaded {{done}} of {{total}}",
+			"preparing": "Preparing the update…",
+			"skip": "Open without updating"
+		},
+		"app": {
+			"update": "Update and restart"
+		},
+		"core": {
+			"title": "Update the server to {{version}}",
+			"subtitle": "Version {{current}} is installed now",
+			"restart": "Projects stop for about a minute and start again. If the new version does not start, the server goes back to the previous one by itself.",
+			"start": "Update the server",
+			"update": "Update the server"
+		},
+		"banners": {
+			"core-installing": "The server is updating to {{version}}. Projects start again soon.",
+			"app-critical": "An important app update: Shelly {{version}}.",
+			"app-required": "The server was updated to {{server}}, it needs the Shelly {{version}} app.",
+			"core-required": "This app version needs a newer server: update it to {{version}}.",
+			"core-critical": "An important server update: Shelly {{version}}. It closes a security problem or fixes an important bug.",
+			"app-available": "The Shelly {{version}} app is available."
+		},
+		"retry": "Try again",
+		"later": "Later",
+		"cancel": "Cancel",
+		"close": "Close"
 	}
 }

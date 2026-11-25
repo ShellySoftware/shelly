@@ -62,6 +62,28 @@ export default {
 				window.__previewNotSetUp = true;
 				return { address: "http://192.168.1.30:3100", setupKey: "K7QM-2XPA-9RTD" };
 			},
+			app_updates_check: () => ({
+				current: "0.0.1",
+				isConfigured: true,
+				available: window.__previewAppUpdate === "none" || sessionStorage.getItem("previewUpdated") ? null : {
+					version: "0.0.2",
+					notes: [{ en: "Faster file previews and a fixed upload stall.", ru: "Быстрее превью файлов и исправлено зависание загрузки." }],
+					isCritical: window.__previewAppUpdate === "critical",
+					requiresCore: null
+				},
+				appRequiresCore: null,
+				serverRequiresApp: null
+			}),
+			app_update_install: async () => {
+				for (let done = 0; done <= 10; done++) {
+					window.__webviewPreview.emit("app-update:progress", { downloaded: done * 4_200_000, total: 42_000_000 });
+					await new Promise(resolve => setTimeout(resolve, 300));
+				}
+				if (window.__previewUpdateFails) throw { status: 0, code: "update-unavailable", details: {} };
+				sessionStorage.setItem("previewUpdated", "1");
+				window.location.reload();
+				return null;
+			},
 			session_is_signed_in: () => !!window.__previewSignedIn,
 			session_sign_out: () => {
 				window.__previewSignedIn = false;
@@ -71,6 +93,17 @@ export default {
 			api_request: ({ method, path, body }) => {
 				if (window.__previewServerDown) throw { status: 0, code: "network", details: {} };
 				if (method === "GET" && path === "/owner/state") return { isSetUp: !window.__previewNotSetUp };
+				if (path === "/updates" || path === "/updates/check" || path === "/updates/install") {
+					return {
+						current: "0.1.0",
+						available: window.__previewCoreUpdate === "none" ? null : { version: "0.1.1", notes: [{ en: "Closes a hole in public site links.", ru: "Закрыта дыра в ссылках публичных сайтов." }], isCritical: window.__previewCoreUpdate !== "regular", requiresApp: null },
+						state: path === "/updates/install" ? "downloading" : "idle",
+						error: null,
+						checkedAt: Date.now() - 20 * 60 * 1000,
+						canInstall: true,
+						last: null
+					};
+				}
 				if (method === "GET" && path === "/settings") {
 					const now = Date.now();
 					const hour = 60 * 60 * 1000;
@@ -138,7 +171,10 @@ export default {
 	scenarios: {
 		installFails: { globals: { __previewNoServer: true, __previewInstallFails: true, __previewInstallStop: 7 } },
 		installing: { globals: { __previewNoServer: true, __previewInstallStop: 4 } },
-		noServer: { globals: { __previewNoServer: true } }
+		noServer: { globals: { __previewNoServer: true } },
+		criticalApp: { globals: { __previewAppUpdate: "critical" } },
+		criticalAppFails: { globals: { __previewAppUpdate: "critical", __previewUpdateFails: true } },
+		noUpdates: { globals: { __previewAppUpdate: "none", __previewCoreUpdate: "none" } }
 	},
 	size: "1200x760",
 	out: ".tmp/webview-preview"

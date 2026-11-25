@@ -11,7 +11,6 @@ export const settingsApi = {
 	endSession: (id: string): Promise<void> => request<void>("DELETE", `/sessions/${id}`),
 	endOtherSessions: (): Promise<void> => request<void>("POST", "/sessions/end-others"),
 	renameServer: (name: string): Promise<string> => request<{ name: string }>("POST", "/settings/server/name", { name }).then(result => result.name),
-	checkUpdate: (): Promise<string> => mocked(() => "0.1.0", 1200),
 	restartServer: (): Promise<number> => mocked(() => Date.now(), 2000),
 	connectTunnel: (token: string): Promise<{ account: string }> => previewOr(() => request<{ account: string }>("POST", "/settings/tunnel", { token }), () => tunnelConnectMock(token), 1200),
 	openHelp: (page: "cloudflare-tokens" | "tailscale"): Promise<void> => command<void>("help_open", { page }, async () => {

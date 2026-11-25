@@ -10,7 +10,8 @@ const KNOWN = new Set([
 	"not-a-backup", "wrong-backup-password", "backup-damaged", "backup-newer", "backup-busy", "backup-interrupted", "server-not-empty", "backup-not-scheduled",
 	"remote-no-bucket", "remote-wrong-region", "remote-unreachable",
 	"device-offline", "device-refused", "device-not-found",
-	"ssh-unreachable", "ssh-denied", "ssh-lost", "sudo-denied", "no-sudo", "install-failed", "no-core-bundle", "installing"
+	"ssh-unreachable", "ssh-denied", "ssh-lost", "sudo-denied", "no-sudo", "install-failed", "no-core-bundle", "installing",
+	"update-unsupported", "update-unavailable", "update-busy", "update-signature", "update-failed"
 ]);
 
 export const errorMessage = (caught: unknown): string => {

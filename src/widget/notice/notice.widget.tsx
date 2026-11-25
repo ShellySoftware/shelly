@@ -3,7 +3,7 @@ import React from "react";
 import noticeStyles from "./notice.module.scss";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 
-export const NoticeWidget: React.FC<{ tone?: "danger" | "warning"; action?: React.ReactNode; children: React.ReactNode }> = ({
+export const NoticeWidget: React.FC<{ tone?: "danger" | "warning" | "neutral"; action?: React.ReactNode; children: React.ReactNode }> = ({
 	tone = "danger", action, children
 }) => (
 	<div
@@ -19,6 +19,6 @@ export const NoticeWidget: React.FC<{ tone?: "danger" | "warning"; action?: Reac
 		>
 			{children}
 		</StyledTextWidget>
-		{action}
+		{action && <span className={noticeStyles["notice-widget__action"]}>{action}</span>}
 	</div>
 );

@@ -14,6 +14,7 @@ import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { notificationsApi } from "@/api/notifications.api";
 import { overviewApi } from "@/api/overview.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
+import { SEARCH_SHORTCUT } from "@/constants/shortcut.constant";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { NotificationKind, ShellyNotification } from "@/interfaces/notification.interface";
 import { Overview } from "@/interfaces/overview.interface";
@@ -23,7 +24,7 @@ import { formatRelative, pickLocalized } from "@/utils/format.util";
 import { serverHost } from "@/utils/server-host.util";
 import { serverName } from "@/utils/server-name.util";
 
-const NOTIFICATION_ICONS: Record<NotificationKind, IconComponent> = { snapshot: RestoreIcon, disk: DangerIcon, project: BoxIcon, "sign-in": LoginIcon }
+const NOTIFICATION_ICONS: Record<NotificationKind, IconComponent> = { snapshot: RestoreIcon, disk: DangerIcon, project: BoxIcon, "sign-in": LoginIcon, update: UploadIcon }
 
 const Server: React.FC<{ server: string; onChangeServer: () => void; onSwitchServer: (key: string) => void }> = ({ server, onChangeServer, onSwitchServer }) => {
 	const { t } = useTranslation();
@@ -171,7 +172,10 @@ const Search: React.FC = () => {
 
 	return (
 		<>
-			<TooltipWidget text={t("header.search.open")}>
+			<TooltipWidget
+				text={t("header.search.open")}
+				shortcut={SEARCH_SHORTCUT}
+			>
 				<ButtonIconWidget
 					variant="square"
 					icon={SearchIcon}

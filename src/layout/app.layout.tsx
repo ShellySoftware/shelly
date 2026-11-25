@@ -13,6 +13,7 @@ import { settingsApi } from "@/api/settings.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
 import { Header } from "@/layout/header/header.parts";
 import { LogoLayout } from "@/layout/logo.layout";
+import { UpdatesBar } from "@/layout/updates/updates.layout";
 import { ScaleRouteWidget } from "@/widget";
 import { connectionLost } from "@/utils/connection-lost.util";
 import { serverName } from "@/utils/server-name.util";
@@ -28,6 +29,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; o
 	const activeIndex = NAVIGATION.findIndex(item => item.to !== null && (item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to)));
 	const { containerRef, itemsRef, indicator, transition } = useSlidingIndicator<HTMLElement, HTMLAnchorElement>(activeIndex, NAVIGATION.length);
 	const header = useStuck<HTMLElement>(STUCK_AFTER_PX);
+	const [serverVersion, setServerVersion] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (isConnected) {
@@ -42,7 +44,10 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; o
 	useMemo(() => serverName.open(server), [server]);
 
 	useEffect(() => {
-		void settingsApi.get().then(settings => serverName.set(settings.server.name)).catch(() => undefined);
+		void settingsApi.get().then(settings => {
+			serverName.set(settings.server.name);
+			setServerVersion(settings.server.version);
+		}).catch(() => undefined);
 	}, [server]);
 
 	const signOut = () => {
@@ -125,6 +130,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; o
 					<Header.SignOut onSignOut={signOut} />
 				</div>
 			</header>
+			<UpdatesBar serverVersion={serverVersion} />
 			<ScaleRouteWidget key={location.pathname.split("/")[1]}>
 				<Outlet />
 			</ScaleRouteWidget>
