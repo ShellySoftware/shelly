@@ -38,6 +38,7 @@ export const App: React.FC = () => {
 	const [isSetUp, setIsSetUp] = useState<boolean | null>(null);
 	const [error, setError] = useState<ApiError | null>(null);
 	const [isChoosingServer, setIsChoosingServer] = useState(false);
+	const [installedKey, setInstalledKey] = useState<string | null>(null);
 	const attemptRef = useRef(0);
 
 	const load = useCallback(async (canLocate = true): Promise<void> => {
@@ -99,6 +100,10 @@ export const App: React.FC = () => {
 			<ServerRoute
 				onConnected={connected}
 				onSwitch={switchServer}
+				onInstalled={installed => {
+					setInstalledKey(installed.setupKey);
+					connected(installed.address);
+				}}
 				onForgotCurrent={() => {
 					session.set(false);
 					setIsSetUp(null);
@@ -148,6 +153,7 @@ export const App: React.FC = () => {
 							element={(
 								<SetupRoute
 									server={server ?? ""}
+									initialKey={installedKey}
 									onChangeServer={() => setIsChoosingServer(true)}
 									onRestored={() => setIsSetUp(true)}
 								/>

@@ -1,0 +1,355 @@
+import clsx from "clsx";
+import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import routesStyles from "./routes.module.scss";
+import { CheckIcon, CloseIcon } from "@/assets/icons/custom";
+import { ApiError, toApiError } from "@/api/http.api";
+import { installApi, Installed } from "@/api/install.api";
+import { AuthLayout } from "@/layout/auth.layout";
+import { ButtonWidget, InputFloatingWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, StyledTextWidget, ToggleSwitchWidget } from "@/widget";
+import { errorMessage } from "@/utils/api-error.util";
+
+const STEPS = ["upload", "start", "system", "zfs", "docker", "node", "settings", "core", "database", "service"];
+
+type Phase = "form" | "confirm" | "running" | "failed";
+
+export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => void; onBack: () => void }> = ({ onInstalled, onBack }) => {
+	const { t } = useTranslation();
+	const [host, setHost] = useState("");
+	const [user, setUser] = useState("");
+	const [password, setPassword] = useState("");
+	const [withZfs, setWithZfs] = useState(true);
+	const [phase, setPhase] = useState<Phase>("form");
+	const [fingerprint, setFingerprint] = useState<string | null>(null);
+	const [isChanged, setIsChanged] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [failure, setFailure] = useState<ApiError | null>(null);
+	const [passed, setPassed] = useState<string[]>([]);
+	const [line, setLine] = useState("");
+	const hostRef = useRef<HTMLInputElement>(null);
+	const isReady = !!host.trim() && !!user.trim() && !!password;
+
+	useEffect(() => {
+		hostRef.current?.focus();
+	}, []);
+
+	useEffect(() => (phase === "running" ? installApi.onProgress(progress => {
+		if (progress.step) {
+			const step = progress.step;
+			setPassed(current => (current.includes(step) ? current : [...current, step]));
+			setLine("");
+		}
+		if (progress.line) setLine(progress.line);
+	}) : undefined), [phase]);
+
+	const start = async (confirmed: string | null) => {
+		setError(null);
+		setFailure(null);
+		setPassed([]);
+		setLine("");
+		setPhase("running");
+		try {
+			onInstalled(await installApi.run({ host: host.trim(), user: user.trim(), password, fingerprint: confirmed, withZfs }));
+		} catch (caught) {
+			const problem = toApiError(caught);
+			const seen = typeof problem.details.fingerprint === "string" ? problem.details.fingerprint : null;
+			if ((problem.code === "confirm-host" || problem.code === "host-changed") && seen) {
+				setFingerprint(seen);
+				setIsChanged(problem.code === "host-changed");
+				setPhase("confirm");
+				return;
+			}
+			if (problem.code === "install-failed") {
+				setFailure(problem);
+				setPhase("failed");
+				return;
+			}
+			setError(errorMessage(problem));
+			setPhase("form");
+		}
+	}
+
+	const log = failure && Array.isArray(failure.details.log) ? failure.details.log.filter((item): item is string => typeof item === "string" && !item.startsWith("@@")) : [];
+	const last = passed[passed.length - 1] ?? "connect";
+	const current = phase === "running" ? last : null;
+	const broken = phase === "failed" ? last : null;
+
+	return (
+		<AuthLayout
+			screen="install"
+			title={t("install.title")}
+			subtitle={t("install.subtitle")}
+		>
+			<div className={routesStyles.form}>
+				<RevealWidget isOpen={phase === "form"}>
+					<form
+						className={routesStyles.form}
+						onSubmit={event => {
+							event.preventDefault();
+							if (isReady) void start(fingerprint);
+						}}
+					>
+						<div className={routesStyles.field}>
+							<InputFloatingWidget
+								ref={hostRef}
+								type="text"
+								name="install-host"
+								placeholder={t("install.host")}
+								maxLength={253}
+								value={host}
+								onChange={event => {
+									setError(null);
+									setFingerprint(null);
+									setHost(event.target.value);
+								}}
+							/>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={routesStyles.hint}
+							>
+								{t("install.host-hint")}
+							</StyledTextWidget>
+						</div>
+						<InputFloatingWidget
+							type="text"
+							name="install-user"
+							placeholder={t("install.user")}
+							autoComplete="off"
+							maxLength={64}
+							value={user}
+							onChange={event => {
+								setError(null);
+								setUser(event.target.value);
+							}}
+						/>
+						<div className={routesStyles.field}>
+							<SecretFieldWidget
+								name="install-password"
+								placeholder={t("install.password")}
+								autoComplete="off"
+								value={password}
+								onChange={event => {
+									setError(null);
+									setPassword(event.target.value);
+								}}
+							/>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={routesStyles.hint}
+							>
+								{t("install.password-hint")}
+							</StyledTextWidget>
+						</div>
+						<div className={routesStyles.server}>
+							<span className={routesStyles.found__body}>
+								<StyledTextWidget
+									size="s14"
+									weight="w500"
+								>
+									{t("install.zfs")}
+								</StyledTextWidget>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={routesStyles.muted}
+								>
+									{t("install.zfs-hint")}
+								</StyledTextWidget>
+							</span>
+							<ToggleSwitchWidget
+								isChecked={withZfs}
+								onChange={setWithZfs}
+							/>
+						</div>
+						<RevealWidget isOpen={!!error}>
+							<NoticeWidget>{error}</NoticeWidget>
+						</RevealWidget>
+						<div className={clsx(
+							routesStyles.submit,
+							routesStyles["submit--stack"]
+						)}>
+							<ButtonWidget
+								variant="primary"
+								borderRadius="12px"
+								type="submit"
+								text={t("install.submit")}
+								isDisabled={!isReady}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("install.back")}
+								onClick={onBack}
+							/>
+						</div>
+					</form>
+				</RevealWidget>
+				<RevealWidget isOpen={phase === "confirm" && !!fingerprint}>
+					<div className={routesStyles.form}>
+						<NoticeWidget tone="warning">{t(isChanged ? "install.changed" : "install.confirm", { host: host.trim() })}</NoticeWidget>
+						<div
+							data-selectable
+							className={routesStyles.fingerprint}
+						>
+							{fingerprint}
+						</div>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={routesStyles.muted}
+						>
+							{t("install.confirm-hint")}
+						</StyledTextWidget>
+						<div className={clsx(
+							routesStyles.submit,
+							routesStyles["submit--stack"]
+						)}>
+							<ButtonWidget
+								variant={isChanged ? "danger" : "primary"}
+								borderRadius="12px"
+								text={t("install.trust")}
+								onClick={() => void start(fingerprint)}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("install.cancel")}
+								onClick={() => {
+									setFingerprint(null);
+									setPhase("form");
+								}}
+							/>
+						</div>
+					</div>
+				</RevealWidget>
+				<RevealWidget isOpen={phase === "running" || phase === "failed"}>
+					<div className={routesStyles.form}>
+						<div
+							role="list"
+							className={routesStyles.progress}
+						>
+							{["connect", ...STEPS].map(step => {
+								const isCurrent = step === current;
+								const isBroken = step === broken;
+								return (
+									<RevealWidget
+										key={step}
+										isOpen={step === "connect" || passed.includes(step)}
+									>
+										<div
+											role="listitem"
+											className={clsx(
+												routesStyles.progress__step,
+												{
+													[routesStyles["progress__step--current"]]: isCurrent,
+													[routesStyles["progress__step--failed"]]: isBroken
+												}
+											)}
+										>
+											<span className={routesStyles.progress__mark}>
+												<span
+													className={clsx(
+														routesStyles.progress__icon,
+														{
+															[routesStyles["progress__icon--shown"]]: isCurrent
+														}
+													)}
+												>
+													<LoaderSpinnerWidget
+														size={16}
+														borderWidth={2}
+													/>
+												</span>
+												<span
+													className={clsx(
+														routesStyles.progress__icon,
+														{
+															[routesStyles["progress__icon--shown"]]: !isCurrent && !isBroken
+														}
+													)}
+												>
+													<CheckIcon size={16} />
+												</span>
+												<span
+													className={clsx(
+														routesStyles.progress__icon,
+														{
+															[routesStyles["progress__icon--shown"]]: isBroken
+														}
+													)}
+												>
+													<CloseIcon size={16} />
+												</span>
+											</span>
+											<span className={routesStyles.progress__body}>
+												<StyledTextWidget
+													size="s14"
+													weight="w500"
+												>
+													{t(`install.steps.${step}`)}
+												</StyledTextWidget>
+												<RevealWidget isOpen={isCurrent && !!line}>
+													<StyledTextWidget
+														size="s12"
+														weight="w400"
+														className={clsx(
+															routesStyles.muted,
+															routesStyles.progress__line
+														)}
+													>
+														{line}
+													</StyledTextWidget>
+												</RevealWidget>
+											</span>
+										</div>
+									</RevealWidget>
+								);
+							})}
+						</div>
+						<RevealWidget isOpen={phase === "running"}>
+							<StyledTextWidget
+								size="s12"
+								weight="w400"
+								className={routesStyles.muted}
+							>
+								{t("install.running-hint")}
+							</StyledTextWidget>
+						</RevealWidget>
+						<RevealWidget isOpen={phase === "failed" && !!failure}>
+							<div className={routesStyles.form}>
+								<NoticeWidget>{typeof failure?.details.message === "string" ? t("install.failed-with", { message: failure.details.message }) : t("install.failed")}</NoticeWidget>
+								<RevealWidget isOpen={log.length > 0}>
+									<pre
+										data-selectable
+										className={routesStyles.log}
+									>
+										{log.slice(-25).join("\n")}
+									</pre>
+								</RevealWidget>
+								<div className={clsx(
+									routesStyles.submit,
+									routesStyles["submit--stack"]
+								)}>
+									<ButtonWidget
+										variant="primary"
+										borderRadius="12px"
+										text={t("install.retry")}
+										onClick={() => void start(fingerprint)}
+									/>
+									<ButtonWidget
+										variant="secondary"
+										borderRadius="12px"
+										text={t("install.edit")}
+										onClick={() => setPhase("form")}
+									/>
+								</div>
+							</div>
+						</RevealWidget>
+					</div>
+				</RevealWidget>
+			</div>
+		</AuthLayout>
+	);
+}

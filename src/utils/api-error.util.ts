@@ -9,7 +9,8 @@ const KNOWN = new Set([
 	"storage-plain", "storage-busy", "storage-failed", "pool-in-use", "pool-mirrored", "zfs-missing",
 	"not-a-backup", "wrong-backup-password", "backup-damaged", "backup-newer", "backup-busy", "backup-interrupted", "server-not-empty", "backup-not-scheduled",
 	"remote-no-bucket", "remote-wrong-region", "remote-unreachable",
-	"device-offline", "device-refused", "device-not-found"
+	"device-offline", "device-refused", "device-not-found",
+	"ssh-unreachable", "ssh-denied", "ssh-lost", "sudo-denied", "no-sudo", "install-failed", "no-core-bundle", "installing"
 ]);
 
 export const errorMessage = (caught: unknown): string => {

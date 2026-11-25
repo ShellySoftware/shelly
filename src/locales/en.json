@@ -1398,7 +1398,15 @@
 		"backup-not-scheduled": "Scheduled backups are not set up.",
 		"device-offline": "The device is not online. Turn it on and check it is on the same network as the server.",
 		"device-refused": "The device refused: {{reason}}",
-		"device-not-found": "The device was not found. Press Search again."
+		"device-not-found": "The device was not found. Press Search again.",
+		"ssh-unreachable": "Could not connect over SSH. Check the address and that SSH is on (sudo apt install openssh-server).",
+		"ssh-denied": "Wrong user or password, or password sign-in is off on this computer.",
+		"ssh-lost": "The connection to the computer dropped during the install. Run it again, it continues where it stopped.",
+		"sudo-denied": "This user has no administrator rights (sudo) or the password did not fit.",
+		"no-sudo": "There is no sudo on the computer. Sign in as root or install sudo.",
+		"install-failed": "The install failed.",
+		"no-core-bundle": "This build of the app has no Shelly core inside, it cannot install from here.",
+		"installing": "An install is already running."
 	},
 	"device": {
 		"browser": "Browser"
@@ -1427,7 +1435,45 @@
 		"saved": "Your servers",
 		"signed-in": "Signed in",
 		"needs-sign-in": "Sign-in needed",
-		"remove": "Remove",
-		"none-new": "No new Shelly servers are visible on this network."
+		"remove": "Remove {{server}}",
+		"none-new": "No new Shelly servers are visible on this network.",
+		"install": "Install Shelly on a computer in the network",
+		"install-text": "Ubuntu or Debian with SSH: the app sets everything up"
+	},
+	"install": {
+		"title": "Install Shelly",
+		"subtitle": "On a computer in your home network with Ubuntu or Debian. The app connects to it over SSH and sets everything up.",
+		"host": "Computer address",
+		"host-hint": "For example 192.168.1.30 or mini-pc.local. The SSH port if it is not 22: 192.168.1.30:2222",
+		"user": "User",
+		"password": "Password",
+		"password-hint": "This user's password on that computer. It is needed once for the install and the app does not keep it.",
+		"zfs": "Install ZFS",
+		"zfs-hint": "For mirrored disks and restore points. Takes longer on Debian.",
+		"submit": "Install",
+		"back": "Back",
+		"confirm": "This is the first connection to {{host}}. Check the key fingerprint: if it matches the one the computer shows, go on.",
+		"changed": "The key fingerprint of {{host}} is not the one seen before. It may be another computer or an attack. Go on only if you reinstalled the system.",
+		"confirm-hint": "See the fingerprint on that computer: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub",
+		"trust": "This is my computer",
+		"cancel": "Cancel",
+		"running-hint": "It usually takes 5–15 minutes: Docker, Node.js and the database are downloaded. Keep the app open.",
+		"failed": "The install failed. The last lines of the output are below.",
+		"failed-with": "The install failed: {{message}}",
+		"retry": "Try again",
+		"edit": "Change details",
+		"steps": {
+			"connect": "Connecting over SSH",
+			"upload": "Copying Shelly to the computer",
+			"start": "Checking the system and rights",
+			"system": "System packages",
+			"zfs": "ZFS",
+			"docker": "Docker",
+			"node": "Node.js",
+			"settings": "Server settings",
+			"core": "Building the core",
+			"database": "Database and Redis",
+			"service": "Starting the service"
+		}
 	}
 }

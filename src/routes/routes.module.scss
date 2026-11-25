@@ -2,6 +2,7 @@
 
 .form {
 	--reveal-gap: var(--spacing-large);
+	--reveal-bleed: 4px;
 
 	display: flex;
 	flex-direction: column;
@@ -68,11 +69,25 @@
 
 .qr__image {
 	flex-shrink: 0;
+	animation: qr-in 0.3s ease-out;
 	width: 148px;
 	height: 148px;
 	padding: 6px;
 	background-color: #FFFFFF;
 	border-radius: var(--border-radius-12px);
+}
+
+@keyframes qr-in {
+	from {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.qr__image {
+		animation: none;
+	}
 }
 
 .qr__text {
@@ -120,6 +135,8 @@
 }
 
 .found {
+	--reveal-gap: var(--spacing-small);
+
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-small);
@@ -134,6 +151,8 @@
 }
 
 .found__list {
+	--reveal-gap: var(--spacing-extra-small);
+
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-extra-small);
@@ -167,14 +186,51 @@
 	}
 }
 
-.found__row {
+.found__card {
 	display: flex;
-	gap: var(--spacing-small);
 	align-items: center;
+	padding-right: var(--spacing-small);
+	border: 1px solid var(--base-color-border-faint);
+	border-radius: 12px;
+	transition: background-color var(--ease-out-02s);
 
-	& > :first-child {
-		flex: 1;
-		min-width: 0;
+	&:has(.found__main:hover:not(:disabled)) {
+		background-color: var(--base-color-bg-tertiary);
+	}
+}
+
+.found__main {
+	@include focus-ring;
+
+	display: flex;
+	flex: 1;
+	gap: var(--spacing-medium);
+	align-items: center;
+	justify-content: space-between;
+	min-width: 0;
+	padding: var(--spacing-medium);
+	font: inherit;
+	color: var(--base-color-text-primary);
+	text-align: left;
+	cursor: pointer;
+	background-color: transparent;
+	border: 0;
+	border-radius: 11px;
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+}
+
+.found__card > .found__remove {
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+
+	&:hover:not([aria-disabled="true"]) {
+		color: var(--base-color-danger);
+		background-color: rgba(var(--base-color-danger-rgb), 0.1);
 	}
 }
 
@@ -183,4 +239,87 @@
 	flex-direction: column;
 	gap: 2px;
 	min-width: 0;
+}
+
+.fingerprint {
+	padding: var(--spacing-medium);
+	font-family: var(--font-family-code);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: 12px;
+}
+
+.progress {
+	--reveal-gap: var(--spacing-small);
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.progress__step {
+	display: flex;
+	gap: var(--spacing-medium);
+	align-items: flex-start;
+	color: var(--base-color-text-secondary);
+
+	&--current {
+		color: var(--base-color-text-primary);
+	}
+
+	&--failed {
+		color: var(--base-color-danger);
+	}
+}
+
+.progress__mark {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+}
+
+.progress__body {
+	--reveal-gap: 2px;
+
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.progress__icon {
+	display: grid;
+	grid-area: 1 / 1;
+	place-items: center;
+	opacity: 0;
+	transform: scale(0.6);
+	transition: opacity var(--ease-out-02s), transform var(--ease-out-02s);
+
+	&--shown {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.progress__line {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.log {
+	max-height: 220px;
+	padding: var(--spacing-medium);
+	margin: 0;
+	overflow: auto;
+	font-family: var(--font-family-code);
+	font-size: 12px;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: 12px;
 }

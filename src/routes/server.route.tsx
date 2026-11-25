@@ -2,11 +2,15 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
+import { DeleteIcon } from "@/assets/icons/iconly/bold";
 import { serverApi } from "@/api/server.api";
+import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useSavedServers } from "@/hooks/saved-servers.use";
+import { Installed } from "@/api/install.api";
 import { FoundServer, SavedServer } from "@/interfaces/access.interface";
+import { InstallRoute } from "@/routes/install.route";
 import { AuthLayout } from "@/layout/auth.layout";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonIconWidget, ButtonWidget, InputFloatingWidget, NoticeWidget, RevealWidget, StyledTextWidget, SwapWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { serverHost } from "@/utils/server-host.util";
 
@@ -14,12 +18,14 @@ export const ServerRoute: React.FC<{
 	onConnected: (address: string) => void;
 	onSwitch: (key: string) => void;
 	onForgotCurrent: () => void;
+	onInstalled: (installed: Installed) => void;
 	server?: string | null;
 	onBack?: () => void;
-}> = ({ onConnected, onSwitch, onForgotCurrent, server, onBack }) => {
+}> = ({ onConnected, onSwitch, onForgotCurrent, onInstalled, server, onBack }) => {
 	const { t } = useTranslation();
 	const [saved, reloadSaved] = useSavedServers();
 	const [removing, setRemoving] = useState<string | null>(null);
+	const [isInstalling, setIsInstalling] = useState(false);
 	const [address, setAddress] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
@@ -69,8 +75,29 @@ export const ServerRoute: React.FC<{
 		}
 	}
 
+	const savedEntries = useLeavingList(saved, item => item.key);
 	const savedIds = new Set(saved.map(item => item.id).filter(Boolean));
 	const visible = found?.filter(item => !savedIds.has(item.id)) ?? null;
+
+	const installed = async (result: Installed) => {
+		try {
+			await serverApi.connect(result.address);
+			onInstalled(result);
+		} catch (caught) {
+			setIsInstalling(false);
+			setAddress(result.address.replace(/^https?:\/\//, ""));
+			setError(errorMessage(caught));
+		}
+	}
+
+	if (isInstalling) {
+		return (
+			<InstallRoute
+				onInstalled={result => void installed(result)}
+				onBack={() => setIsInstalling(false)}
+			/>
+		);
+	}
 
 	const submit = async (event: React.FormEvent) => {
 		event.preventDefault();
@@ -88,7 +115,7 @@ export const ServerRoute: React.FC<{
 				className={routesStyles.form}
 				onSubmit={submit}
 			>
-				{saved.length > 0 && (
+				<RevealWidget isOpen={saved.length > 0}>
 					<div className={routesStyles.found}>
 						<div className={routesStyles.found__head}>
 							<StyledTextWidget
@@ -99,54 +126,60 @@ export const ServerRoute: React.FC<{
 							</StyledTextWidget>
 						</div>
 						<div className={routesStyles.found__list}>
-							{saved.map(item => (
-								<div
-									key={item.key}
-									className={routesStyles.found__row}
+							{savedEntries.map(({ item, key, isPresent }) => (
+								<RevealWidget
+									key={key}
+									isOpen={isPresent}
+									isAppearing
 								>
-									<button
-										type="button"
-										className={routesStyles.found__item}
-										disabled={isLoading || removing !== null}
-										onClick={() => (item.isCurrent && onBack ? onBack() : onSwitch(item.key))}
+									<div
+										className={routesStyles.found__card}
 									>
-										<span className={routesStyles.found__body}>
-											<StyledTextWidget
-												size="s14"
-												weight="w500"
-											>
-												{item.name ?? serverHost(item.address)}
-											</StyledTextWidget>
+										<button
+											type="button"
+											className={routesStyles.found__main}
+											disabled={isLoading || removing !== null}
+											onClick={() => (item.isCurrent && onBack ? onBack() : onSwitch(item.key))}
+										>
+											<span className={routesStyles.found__body}>
+												<StyledTextWidget
+													size="s14"
+													weight="w500"
+												>
+													{item.name ?? serverHost(item.address)}
+												</StyledTextWidget>
+												<StyledTextWidget
+													size="s12"
+													weight="w400"
+													className={routesStyles.muted}
+												>
+													{serverHost(item.address)}
+												</StyledTextWidget>
+											</span>
 											<StyledTextWidget
 												size="s12"
-												weight="w400"
+												weight="w500"
 												className={routesStyles.muted}
 											>
-												{serverHost(item.address)}
+												<SwapWidget swapKey={item.isCurrent ? "now" : item.isSignedIn ? "signed-in" : "needs-sign-in"}>{t(item.isCurrent ? "server.now" : item.isSignedIn ? "server.signed-in" : "server.needs-sign-in")}</SwapWidget>
 											</StyledTextWidget>
-										</span>
-										<StyledTextWidget
-											size="s12"
-											weight="w500"
-											className={routesStyles.muted}
-										>
-											{t(item.isCurrent ? "server.now" : item.isSignedIn ? "server.signed-in" : "server.needs-sign-in")}
-										</StyledTextWidget>
-									</button>
-									<ButtonWidget
-										variant="secondary"
-										size="small"
-										borderRadius="12px"
-										text={t("server.remove")}
-										isLoading={removing === item.key}
-										isDisabled={isLoading || (removing !== null && removing !== item.key)}
-										onClick={() => void remove(item)}
-									/>
-								</div>
+										</button>
+										<ButtonIconWidget
+											variant="default"
+											icon={DeleteIcon}
+											size={18}
+											label={t("server.remove", { server: item.name ?? serverHost(item.address) })}
+											className={routesStyles.found__remove}
+											isLoading={removing === item.key}
+											isDisabled={isLoading || (removing !== null && removing !== item.key)}
+											onClick={() => void remove(item)}
+										/>
+									</div>
+								</RevealWidget>
 							))}
 						</div>
 					</div>
-				)}
+				</RevealWidget>
 				<div className={routesStyles.found}>
 					<div className={routesStyles.found__head}>
 						<StyledTextWidget
@@ -164,9 +197,33 @@ export const ServerRoute: React.FC<{
 							onClick={() => void search()}
 						/>
 					</div>
-					{visible && visible.length > 0 ? (
+					<RevealWidget isOpen={visible !== null && visible.length === 0 && !isSearching}>
+						<button
+							type="button"
+							className={routesStyles.found__item}
+							disabled={isLoading}
+							onClick={() => setIsInstalling(true)}
+						>
+							<span className={routesStyles.found__body}>
+								<StyledTextWidget
+									size="s14"
+									weight="w500"
+								>
+									{t("server.install")}
+								</StyledTextWidget>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={routesStyles.muted}
+								>
+									{t("server.install-text")}
+								</StyledTextWidget>
+							</span>
+						</button>
+					</RevealWidget>
+					<RevealWidget isOpen={!!visible && visible.length > 0}>
 						<div className={routesStyles.found__list}>
-							{visible.map(item => (
+							{(visible ?? []).map(item => (
 								<button
 									key={item.id}
 									type="button"
@@ -194,20 +251,21 @@ export const ServerRoute: React.FC<{
 										weight="w500"
 										className={routesStyles.muted}
 									>
-										{joining === item.address ? t("server.joining") : t("server.submit")}
+										<SwapWidget swapKey={joining === item.address ? "joining" : "idle"}>{joining === item.address ? t("server.joining") : t("server.submit")}</SwapWidget>
 									</StyledTextWidget>
 								</button>
 							))}
 						</div>
-					) : (
+					</RevealWidget>
+					<RevealWidget isOpen={!visible || visible.length === 0}>
 						<StyledTextWidget
 							size="s12"
 							weight="w400"
 							className={routesStyles.muted}
 						>
-							{t(isSearching || found === null ? "server.searching" : saved.length > 0 ? "server.none-new" : "server.none")}
+							<SwapWidget swapKey={isSearching || found === null ? "searching" : "none"}>{t(isSearching || found === null ? "server.searching" : saved.length > 0 ? "server.none-new" : "server.none")}</SwapWidget>
 						</StyledTextWidget>
-					)}
+					</RevealWidget>
 				</div>
 				<div className={routesStyles.field}>
 					<InputFloatingWidget

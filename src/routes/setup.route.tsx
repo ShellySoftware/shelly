@@ -36,14 +36,14 @@ const Steps: React.FC<{ step: Step }> = ({ step }) => (
 	</div>
 );
 
-export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void; onRestored: () => void }> = ({ server, onChangeServer, onRestored }) => {
+export const SetupRoute: React.FC<{ server: string; initialKey?: string | null; onChangeServer: () => void; onRestored: () => void }> = ({ server, initialKey, onChangeServer, onRestored }) => {
 	const { t, i18n } = useTranslation();
 	const [isRestoring, setIsRestoring] = useState(false);
 	const [archivePassword, setArchivePassword] = useState("");
 	const [sentBytes, setSentBytes] = useState(0);
 	const [restored, setRestored] = useState<number | null>(null);
 	const [step, setStep] = useState<Step>("password");
-	const [setupKey, setSetupKey] = useState("");
+	const [setupKey, setSetupKey] = useState(initialKey ?? "");
 	const [password, setPassword] = useState("");
 	const [repeat, setRepeat] = useState("");
 	const [setup, setSetup] = useState<{ setupToken: string; otpauthUrl: string } | null>(null);
@@ -181,7 +181,7 @@ export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void; 
 					<RevealWidget isOpen={!!error}>
 						<NoticeWidget>{error}</NoticeWidget>
 					</RevealWidget>
-					{isLoading && sentBytes > 0 && (
+					<RevealWidget isOpen={isLoading && sentBytes > 0}>
 						<StyledTextWidget
 							size="s12"
 							weight="w400"
@@ -189,7 +189,7 @@ export const SetupRoute: React.FC<{ server: string; onChangeServer: () => void; 
 						>
 							{t("setup.restore.progress", { size: formatBytes(sentBytes, i18n.language) })}
 						</StyledTextWidget>
-					)}
+					</RevealWidget>
 					<div className={routesStyles.submit}>
 						<ButtonWidget
 							variant="secondary"

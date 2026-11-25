@@ -5,6 +5,7 @@ pub mod dialog;
 pub mod editor;
 pub mod files;
 pub mod handler;
+pub mod install;
 pub mod owner;
 pub mod pages;
 pub mod realtime;

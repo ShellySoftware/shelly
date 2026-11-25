@@ -30,6 +30,38 @@ export default {
 				window.__previewNoServer = true;
 				return null;
 			},
+			server_list: () => (window.__previewNoServer ? [] : [
+				{ key: "a1b2c3d4e5f60718", id: "5f3c9a12e07b4d68a1c2b3d4e5f60718", name: "Home server", address: "http://192.168.1.10:3100", isCurrent: true, isSignedIn: true },
+				{ key: "0918273645aabbcc", id: "7c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f", name: "Дача", address: "http://shelly-7c1d2e.local:3100", isCurrent: false, isSignedIn: false }
+			]),
+			server_find: async () => {
+				await new Promise(resolve => setTimeout(resolve, 600));
+				return [];
+			},
+			server_switch: () => "http://192.168.1.10:3100",
+			server_remove: () => null,
+			server_locate: () => null,
+			install_server: async ({ fingerprint }) => {
+				const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+				if (!fingerprint) {
+					await sleep(500);
+					throw { status: 0, code: "confirm-host", details: { fingerprint: "SHA256:j36hcqbjeSBCD2pY3t9tD6g+MwmGJFg/x7EQw1pFERI" } };
+				}
+				const steps = [["upload"], ["start"], ["system", "Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]"], ["docker", "Executing docker install script, commit: 6d9743e"], ["node", "Installing the NodeSource Node.js 22.x repo..."], ["settings"], ["core", "added 642 packages in 38s"]];
+				const until = window.__previewInstallStop ?? steps.length;
+				for (const [step, line] of steps.slice(0, until)) {
+					window.__webviewPreview.emit("install:progress", { step });
+					await sleep(window.__previewInstallDelay ?? 250);
+					if (line) window.__webviewPreview.emit("install:progress", { line });
+					await sleep(window.__previewInstallDelay ?? 250);
+				}
+				if (window.__previewInstallFails) {
+					throw { status: 0, code: "install-failed", details: { message: "the core did not start, the log is above", log: ["@@step core", "added 642 packages in 38s", "> shelly-backend@0.1.0 build", "> nest build", "Nov 25 03:40:12 mini-pc node[4121]: Error: connect ECONNREFUSED 127.0.0.1:3306", "Nov 25 03:40:12 mini-pc systemd[1]: shelly.service: Main process exited, code=exited, status=1/FAILURE"] } };
+				}
+				window.__previewNoServer = false;
+				window.__previewNotSetUp = true;
+				return { address: "http://192.168.1.30:3100", setupKey: "K7QM-2XPA-9RTD" };
+			},
 			session_is_signed_in: () => !!window.__previewSignedIn,
 			session_sign_out: () => {
 				window.__previewSignedIn = false;
@@ -102,6 +134,11 @@ export default {
 				return null;
 			}
 		}
+	},
+	scenarios: {
+		installFails: { globals: { __previewNoServer: true, __previewInstallFails: true, __previewInstallStop: 7 } },
+		installing: { globals: { __previewNoServer: true, __previewInstallStop: 4 } },
+		noServer: { globals: { __previewNoServer: true } }
 	},
 	size: "1200x760",
 	out: ".tmp/webview-preview"

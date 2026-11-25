@@ -1,0 +1,18 @@
+use tauri::{AppHandle, Emitter};
+
+use crate::backend::api::ApiError;
+use crate::backend::installer::{self, Installed, Target};
+
+#[tauri::command]
+pub async fn install_server(app: AppHandle, host: String, user: String, password: String, fingerprint: Option<String>, with_zfs: bool) -> Result<Installed, ApiError> {
+    let (host, port) = installer::split_host(&host).ok_or_else(|| ApiError::new(0, "invalid-address"))?;
+    let user = user.trim().to_string();
+    if user.is_empty() || user.len() > 64 || password.is_empty() || password.len() > 256 {
+        return Err(ApiError::new(0, "invalid-input"));
+    }
+    let fingerprint = fingerprint.filter(|value| value.starts_with("SHA256:") && value.len() <= 100);
+    let progress = |payload| {
+        let _ = app.emit("install:progress", payload);
+    };
+    installer::install(&progress, Target { host, port, user, password, fingerprint, with_zfs }).await
+}

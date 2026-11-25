@@ -25,6 +25,7 @@ macro_rules! handler {
             crate::commands::server::server_switch,
             crate::commands::server::server_remove,
             crate::commands::server::server_find,
+            crate::commands::install::install_server,
             crate::commands::server::server_locate,
 
             crate::commands::session::session_is_signed_in,
