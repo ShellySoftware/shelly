@@ -107,6 +107,24 @@
 	justify-content: space-between;
 }
 
+.problem {
+	line-height: 1.45;
+	color: var(--base-color-danger);
+}
+
+.code {
+	margin: var(--spacing-medium) 0;
+	padding: var(--spacing-medium);
+	overflow-x: auto;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.55;
+	white-space: pre;
+	tab-size: 2;
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: var(--border-radius-12px);
+}
+
 .popup__form {
 	--reveal-gap: var(--spacing-large);
 

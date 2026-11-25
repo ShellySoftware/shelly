@@ -63,6 +63,15 @@ const method = (name: string, args: string, result: string, summary: Localized, 
 	example
 });
 
+const device = (name: string, args: string, result: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
+	name: `device.${name}`,
+	signature: `device.${name}(${args}): ${result}`,
+	summary,
+	parameters,
+	permission: null,
+	example
+});
+
 const api = (method: "get" | "post" | "put" | "delete", args: string, summary: Localized, example: string): Doc => ({
 	module: "@shelly/sdk/ui",
 	name: `api.${method}`,
@@ -106,8 +115,8 @@ const DOCS: Doc[] = [
 		{ en: "Asks for access to a ZFS volume.", ru: "Просит доступ к тому ZFS." }, "allow.volume(\"tank/music\")"),
 	allow("remote", "remote", { name: "name", text: { en: "The storage name from the Storage section.", ru: "Название хранилища из раздела «Хранилища»." } },
 		{ en: "Asks for access to a connected external storage.", ru: "Просит доступ к подключённому внешнему хранилищу." }, "allow.remote(\"archive\")"),
-	allow("bluetooth", "bluetooth", { name: "name", text: { en: "The device name from the Devices section.", ru: "Название устройства из раздела «Устройства»." } },
-		{ en: "Asks for access to a paired Bluetooth device.", ru: "Просит доступ к сопряжённому Bluetooth-устройству." }, "allow.bluetooth(\"speaker\")"),
+	allow("device", "device", { name: "name", text: { en: "The device name from the Devices section.", ru: "Название устройства из раздела «Устройства»." } },
+		{ en: "Asks for access to a TV, Chromecast or speaker added in the Devices section.", ru: "Просит доступ к телевизору, Chromecast или колонке из раздела «Устройства»." }, "allow.device(\"tv\")"),
 	allow("public", "public", null, { en: "Lets the project have paths that work without signing in.", ru: "Разрешает проекту пути, которые работают без входа." }, "allow.public()"),
 	allow("domain", "domain", null, { en: "Lets the project be connected to its own domain.", ru: "Разрешает подключить к проекту собственный домен." }, "allow.domain()"),
 	allow("jobs", "jobs", null, { en: "Lets the project run background tasks.", ru: "Разрешает проекту фоновые задачи." }, "allow.jobs()"),
@@ -240,13 +249,26 @@ const DOCS: Doc[] = [
 		example: "await database.migrate(\"migrations\");"
 	},
 	{
-		name: "devices.bluetooth",
-		signature: "devices.bluetooth(name: string): BluetoothDevice",
-		summary: { en: "Gives a paired Bluetooth device by its name in Shelly.", ru: "Даёт сопряжённое Bluetooth-устройство по его названию в Shelly." },
-		parameters: [{ name: "name", text: { en: "The device name from the Devices section.", ru: "Название устройства из раздела «Устройства»." } }],
-		permission: "bluetooth",
-		example: "const speaker = devices.bluetooth(\"speaker\");\nawait speaker.connect();"
+		name: "devices.get",
+		signature: "devices.get(name: string): Device",
+		summary: { en: "Gives a TV, Chromecast or speaker by its name in the Devices section.", ru: "Даёт телевизор, Chromecast или колонку по названию из раздела «Устройства»." },
+		parameters: [{ name: "name", text: { en: "The device name from the Devices section, like tv.", ru: "Название устройства из раздела «Устройства», например tv." } }],
+		permission: "device",
+		example: "const tv = devices.get(\"tv\");"
 	},
+	device("play", "source: string | { volume, path, title? } | { url, title? }", "Promise<void>", {
+		en: "Shows a movie, a song or a photo on the device. A file from a volume goes to the device by a one-time link that works only for it; the project needs allow.volume for that volume.",
+		ru: "Показывает на устройстве фильм, песню или фото. Файл с тома уходит устройству по одноразовой ссылке, которая работает только для него; проекту нужно allow.volume на этот том."
+	}, [{ name: "source", text: { en: "A volume and a path, or a link. title is what the TV shows.", ru: "Том и путь или ссылка. title — то, что покажет телевизор." } }], "await tv.play({ volume: movies, path: \"Dune.mp4\", title: \"Dune\" });"),
+	device("pause", "", "Promise<void>", { en: "Pauses what is playing.", ru: "Ставит на паузу." }, [], "await tv.pause();"),
+	device("resume", "", "Promise<void>", { en: "Goes on after a pause.", ru: "Продолжает после паузы." }, [], "await tv.resume();"),
+	device("stop", "", "Promise<void>", { en: "Stops playing.", ru: "Останавливает воспроизведение." }, [], "await tv.stop();"),
+	device("seek", "seconds: number", "Promise<void>", { en: "Jumps to a moment.", ru: "Перематывает на момент." }, [{ name: "seconds", text: { en: "Seconds from the start.", ru: "Секунды от начала." } }], "await tv.seek(90 * 60);"),
+	device("volume", "level: number", "Promise<void>", { en: "Sets the volume.", ru: "Ставит громкость." }, [{ name: "level", text: { en: "From 0 to 1.", ru: "От 0 до 1." } }], "await tv.volume(0.3);"),
+	device("status", "", "Promise<DevicePlayback>", {
+		en: "Tells what is playing: state (playing, paused, buffering, stopped, idle), title, position and duration in seconds, volume. Throws if the device is not online.",
+		ru: "Говорит, что играет: состояние (playing, paused, buffering, stopped, idle), название, позиция и длина в секундах, громкость. Бросает ошибку, если устройство не на связи."
+	}, [], "const { state, position } = await tv.status();"),
 	{
 		name: "server.on",
 		signature: "server.on(name: \"disk\", handler: (event: DiskEvent) => unknown): void",

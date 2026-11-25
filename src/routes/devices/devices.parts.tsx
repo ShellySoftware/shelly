@@ -1,213 +1,179 @@
 import clsx from "clsx";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { VolumeUpIcon } from "@/assets/icons/iconly/bold";
-import { BluetoothIcon } from "@/assets/icons/custom";
+import { CategoryIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
+import { MonitorIcon } from "@/assets/icons/custom";
 import devicesStyles from "./devices.module.scss";
-import { BluetoothAdapter, BluetoothDevice, DeviceKind, DeviceState, FoundDevice } from "@/interfaces/devices.interface";
-import { ButtonWidget, CardWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { Device, DeviceKind, FoundDevice, Playback } from "@/interfaces/devices.interface";
+import { ButtonWidget, CardWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, TagWidget } from "@/widget";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 
-const STATE_TONES: Record<DeviceState, "success" | "warning" | "neutral"> = { connected: "success", nearby: "warning", away: "neutral" }
-
-const signalLevel = (signal: number): "strong" | "medium" | "weak" => (signal >= -60 ? "strong" : signal >= -75 ? "medium" : "weak");
+const formatTime = (total: number): string => {
+	const seconds = Math.max(0, Math.floor(total));
+	const hours = Math.floor(seconds / 3600);
+	const minutes = String(Math.floor(seconds / 60) % 60).padStart(hours > 0 ? 2 : 1, "0");
+	return `${hours > 0 ? `${hours}:` : ""}${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 const Icon: React.FC<{ kind: DeviceKind }> = ({ kind }) => (
 	<span
 		aria-hidden
 		className={devicesStyles.device__icon}
 	>
-		{kind === "audio" ? <VolumeUpIcon size={20} /> : <BluetoothIcon size={20} />}
+		{kind === "tv" ? <MonitorIcon size={20} /> : kind === "speaker" ? <VolumeUpIcon size={20} /> : <CategoryIcon size={20} />}
 	</span>
 );
 
 Icon.displayName = "Devices.Icon";
 
-const Paired: React.FC<{
-	devices: BluetoothDevice[];
-	isPowered: boolean;
-	busy: string | null;
-	onConnect: (device: BluetoothDevice, isConnected: boolean) => void;
-	onForget: (device: BluetoothDevice) => void;
-}> = ({ devices, isPowered, busy, onConnect, onForget }) => {
+export interface DeviceCheck {
+	playback: Playback | null;
+	error: string | null;
+}
+
+const PlaybackLine: React.FC<{ check: DeviceCheck }> = ({ check }) => {
+	const { t } = useTranslation();
+	const playback = check.playback;
+	if (check.error) {
+		return (
+			<StyledTextWidget
+				size="s12"
+				weight="w500"
+				className={devicesStyles.problem}
+			>
+				{check.error}
+			</StyledTextWidget>
+		);
+	}
+	if (!playback) return null;
+	const isActive = playback.state === "playing" || playback.state === "paused" || playback.state === "buffering";
+	const parts = [
+		isActive && playback.title ? t(`devices.playback.${playback.state}`, { title: playback.title }) : t("devices.playback.idle"),
+		isActive && playback.position !== null ? (playback.duration ? `${formatTime(playback.position)} / ${formatTime(playback.duration)}` : formatTime(playback.position)) : null,
+		playback.volume !== null ? t("devices.playback.volume", { percent: Math.round(playback.volume * 100) }) : null
+	];
+	return (
+		<StyledTextWidget
+			size="s12"
+			weight="w500"
+		>
+			{parts.filter(Boolean).join(" · ")}
+		</StyledTextWidget>
+	);
+}
+
+PlaybackLine.displayName = "Devices.PlaybackLine";
+
+const List: React.FC<{
+	devices: Device[];
+	checks: Record<string, DeviceCheck>;
+	checking: string | null;
+	onCheck: (device: Device) => void;
+	onForget: (device: Device) => void;
+}> = ({ devices, checks, checking, onCheck, onForget }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 
 	return (
-		<CardWidget title={t("devices.paired.title")}>
+		<CardWidget title={t("devices.list.title")}>
 			{devices.length === 0 && (
 				<StyledTextWidget
 					size="s14"
 					weight="w400"
 					className={devicesStyles.text}
 				>
-					{t("devices.paired.empty")}
+					{t("devices.list.empty")}
 				</StyledTextWidget>
 			)}
 			<div className={devicesStyles.devices}>
-				{devices.map(device => {
-					const state = isPowered ? device.state : "away";
-					const isConnected = state === "connected";
-					const connect = (
-						<ButtonWidget
-							variant="secondary"
-							size="small"
-							borderRadius="12px"
-							text={t(isConnected ? "devices.paired.disconnect" : "devices.paired.connect")}
-							isLoading={busy === device.address}
-							isDisabled={state === "away" || (busy !== null && busy !== device.address)}
-							onClick={() => onConnect(device, !isConnected)}
-						/>
-					);
-					return (
-						<div
-							key={device.address}
-							className={devicesStyles.device}
-						>
-							<Icon kind={device.kind} />
-							<span className={devicesStyles.device__body}>
-								<span className={devicesStyles.device__title}>
-									<span className={devicesStyles.device__name}>{device.name}</span>
-									<TagWidget
-										tone={STATE_TONES[state]}
-										hasDot
-									>
-										{t(`devices.states.${state}`)}
-									</TagWidget>
-								</span>
-								<StyledTextWidget
-									size="s12"
-									weight="w400"
-									className={devicesStyles.text}
+				{devices.map(device => (
+					<div
+						key={device.name}
+						className={devicesStyles.device}
+					>
+						<Icon kind={device.kind} />
+						<span className={devicesStyles.device__body}>
+							<span className={devicesStyles.device__title}>
+								<span className={devicesStyles.device__name}>{device.name}</span>
+								<TagWidget
+									tone={device.isOnline ? "success" : "neutral"}
+									hasDot
 								>
-									{[
-										device.model,
-										t(`devices.kinds.${device.kind}`),
-										device.batteryPercent === null ? null : t("devices.battery", { percent: device.batteryPercent }),
-										isPowered && device.signal !== null && state !== "away" ? t(`devices.signal.${signalLevel(device.signal)}`) : null,
-										state === "away" ? t("devices.seen", { time: formatRelative(device.lastSeenAt, language) }) : null
-									].filter(Boolean).join(" · ")}
-								</StyledTextWidget>
-								<StyledTextWidget
-									size="s12"
-									weight="w400"
-									className={devicesStyles.text}
-								>
-									{device.projects.length > 0
-										? t("devices.used-by", { projects: device.projects.map(project => pickLocalized(project, language)).join(", ") })
-										: t("devices.unused")}
-								</StyledTextWidget>
+									{t(device.isOnline ? "devices.states.online" : "devices.states.offline")}
+								</TagWidget>
 							</span>
-							<span className={devicesStyles.device__actions}>
-								{state === "away" ? <TooltipWidget text={t(isPowered ? "devices.paired.away-hint" : "devices.adapter.off-hint")}>{connect}</TooltipWidget> : connect}
-								<ButtonWidget
-									variant="secondary"
-									size="small"
-									borderRadius="12px"
-									text={t("devices.paired.forget")}
-									isDisabled={busy !== null}
-									onClick={() => onForget(device)}
-								/>
-							</span>
-						</div>
-					);
-				})}
-			</div>
-			<StyledTextWidget
-				size="s12"
-				weight="w400"
-				className={devicesStyles.note}
-			>
-				{t("devices.paired.note")}
-			</StyledTextWidget>
-		</CardWidget>
-	);
-}
-
-Paired.displayName = "Devices.Paired";
-
-const Adapter: React.FC<{ adapter: BluetoothAdapter | null; isBusy: boolean; onPower: (isPowered: boolean) => void }> = ({ adapter, isBusy, onPower }) => {
-	const { t } = useTranslation();
-
-	return (
-		<CardWidget
-			title={t("devices.adapter.title")}
-			action={adapter && (
-				<ToggleSwitchWidget
-					label={t("devices.adapter.power")}
-					isChecked={adapter.isPowered}
-					isDisabled={isBusy}
-					onChange={onPower}
-				/>
-			)}
-		>
-			{adapter ? (
-				<div className={devicesStyles.rows}>
-					{[
-						[t("devices.adapter.state"), t(adapter.isPowered ? "devices.adapter.on" : "devices.adapter.off")],
-						[t("devices.adapter.model"), adapter.model],
-						[t("devices.adapter.name"), adapter.name],
-						[t("devices.adapter.address"), adapter.address]
-					].map(([label, value]) => (
-						<div
-							key={label}
-							className={devicesStyles.row}
-						>
 							<StyledTextWidget
-								size="s14"
+								size="s12"
 								weight="w400"
 								className={devicesStyles.text}
 							>
-								{label}
+								{[
+									device.title,
+									device.model && device.model !== device.title ? device.model : null,
+									t(`devices.protocols.${device.protocol}`),
+									device.host,
+									!device.isOnline && device.lastSeenAt ? t("devices.seen", { time: formatRelative(device.lastSeenAt, language) }) : null
+								].filter(Boolean).join(" · ")}
 							</StyledTextWidget>
 							<StyledTextWidget
-								size="s14"
-								weight="w500"
+								size="s12"
+								weight="w400"
+								className={devicesStyles.text}
 							>
-								{value}
+								{device.projects.length > 0
+									? t("devices.used-by", { projects: device.projects.map(project => pickLocalized(project, language)).join(", ") })
+									: t("devices.unused")}
 							</StyledTextWidget>
-						</div>
-					))}
-				</div>
-			) : (
-				<StyledTextWidget
-					size="s14"
-					weight="w400"
-					className={devicesStyles.text}
-				>
-					{t("devices.adapter.missing")}
-				</StyledTextWidget>
-			)}
+							{checks[device.name] && <PlaybackLine check={checks[device.name]} />}
+						</span>
+						<span className={devicesStyles.device__actions}>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("devices.list.check")}
+								isLoading={checking === device.name}
+								isDisabled={checking !== null && checking !== device.name}
+								onClick={() => onCheck(device)}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("devices.list.forget")}
+								onClick={() => onForget(device)}
+							/>
+						</span>
+					</div>
+				))}
+			</div>
 		</CardWidget>
 	);
 }
 
-Adapter.displayName = "Devices.Adapter";
+List.displayName = "Devices.List";
 
 const Found: React.FC<{
 	found: FoundDevice[] | null;
 	isScanning: boolean;
-	isPowered: boolean;
 	onScan: () => void;
-	onPair: (device: FoundDevice) => void;
-}> = ({ found, isScanning, isPowered, onScan, onPair }) => {
+	onAdd: (device: FoundDevice) => void;
+}> = ({ found, isScanning, onScan, onAdd }) => {
 	const { t } = useTranslation();
-	const scan = (
-		<ButtonWidget
-			variant="primary"
-			size="small"
-			borderRadius="12px"
-			text={t("devices.found.scan")}
-			isLoading={isScanning}
-			isDisabled={!isPowered}
-			onClick={onScan}
-		/>
-	);
 
 	return (
 		<CardWidget
 			title={t("devices.found.title")}
-			action={isPowered ? scan : <TooltipWidget text={t("devices.adapter.off-hint")}>{scan}</TooltipWidget>}
+			action={(
+				<ButtonWidget
+					variant="primary"
+					size="small"
+					borderRadius="12px"
+					text={t("devices.found.scan")}
+					isLoading={isScanning}
+					onClick={onScan}
+				/>
+			)}
 		>
 			{(found === null || found.length === 0) && (
 				<StyledTextWidget
@@ -222,7 +188,7 @@ const Found: React.FC<{
 				<div className={devicesStyles.devices}>
 					{found.map(device => (
 						<div
-							key={device.address}
+							key={device.key}
 							className={clsx(
 								devicesStyles.device,
 								devicesStyles["device--compact"]
@@ -234,23 +200,33 @@ const Found: React.FC<{
 									size="s14"
 									weight="w500"
 								>
-									{device.model || t("devices.found.unknown")}
+									{device.title}
 								</StyledTextWidget>
 								<StyledTextWidget
 									size="s12"
 									weight="w400"
 									className={devicesStyles.text}
 								>
-									{[device.address, t(`devices.signal.${signalLevel(device.signal)}`)].join(" · ")}
+									{[device.model, t(`devices.protocols.${device.protocol}`), device.host].filter(Boolean).join(" · ")}
 								</StyledTextWidget>
 							</span>
-							<ButtonWidget
-								variant="secondary"
-								size="small"
-								borderRadius="12px"
-								text={t("devices.found.pair")}
-								onClick={() => onPair(device)}
-							/>
+							{device.addedAs ? (
+								<StyledTextWidget
+									size="s12"
+									weight="w500"
+									className={devicesStyles.text}
+								>
+									{t("devices.found.added", { name: device.addedAs })}
+								</StyledTextWidget>
+							) : (
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("devices.found.add")}
+									onClick={() => onAdd(device)}
+								/>
+							)}
 						</div>
 					))}
 				</div>
@@ -260,6 +236,32 @@ const Found: React.FC<{
 }
 
 Found.displayName = "Devices.Found";
+
+const Usage: React.FC = () => {
+	const { t } = useTranslation();
+
+	return (
+		<CardWidget title={t("devices.usage.title")}>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={devicesStyles.text}
+			>
+				{t("devices.usage.text")}
+			</StyledTextWidget>
+			<pre className={devicesStyles.code}>{"allow.device(\"tv\")\n\nconst tv = devices.get(\"tv\");\nawait tv.play({\n\tvolume: movies,\n\tpath: \"Dune.mp4\"\n});\nawait tv.pause();"}</pre>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={devicesStyles.text}
+			>
+				{t("devices.usage.support")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Usage.displayName = "Devices.Usage";
 
 const Skeleton: React.FC = () => (
 	<div className={devicesStyles.devices__grid}>
@@ -275,18 +277,6 @@ const Skeleton: React.FC = () => (
 		<div className={devicesStyles.devices__side}>
 			<CardWidget>
 				<SkeletonHeadingWidget
-					width={90}
-					action={44}
-				/>
-				<SkeletonRowsWidget
-					rows={4}
-					lines={1}
-					side={110}
-					gap={12}
-				/>
-			</CardWidget>
-			<CardWidget>
-				<SkeletonHeadingWidget
 					width={70}
 					action={84}
 				/>
@@ -295,10 +285,17 @@ const Skeleton: React.FC = () => (
 					lines={2}
 				/>
 			</CardWidget>
+			<CardWidget>
+				<SkeletonHeadingWidget width={160} />
+				<SkeletonRowsWidget
+					rows={3}
+					lines={1}
+				/>
+			</CardWidget>
 		</div>
 	</div>
 );
 
 Skeleton.displayName = "Devices.Skeleton";
 
-export const Devices = { Icon, Paired, Adapter, Found, Skeleton }
+export const Devices = { Icon, List, Found, Usage, Skeleton }

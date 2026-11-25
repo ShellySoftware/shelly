@@ -1,35 +1,38 @@
 import { Localized } from "@/interfaces/localized.interface";
 
-export type DeviceKind = "audio" | "sensor" | "light" | "other";
-export type DeviceState = "connected" | "nearby" | "away";
+export type DeviceProtocol = "dlna" | "cast";
+export type DeviceKind = "tv" | "speaker" | "other";
+export type PlaybackState = "playing" | "paused" | "buffering" | "stopped" | "idle";
 
-export interface BluetoothAdapter {
+export interface Device {
 	name: string;
-	model: string;
-	address: string;
-	isPowered: boolean;
-}
-
-export interface BluetoothDevice {
-	address: string;
-	name: string;
-	model: string;
+	protocol: DeviceProtocol;
 	kind: DeviceKind;
-	state: DeviceState;
-	batteryPercent: number | null;
-	signal: number | null;
-	lastSeenAt: number;
+	title: string;
+	model: string;
+	manufacturer: string;
+	host: string;
+	isOnline: boolean;
+	lastSeenAt: number | null;
+	addedAt: number;
 	projects: Localized[];
 }
 
 export interface FoundDevice {
-	address: string;
-	model: string;
+	key: string;
+	protocol: DeviceProtocol;
 	kind: DeviceKind;
-	signal: number;
+	title: string;
+	model: string;
+	manufacturer: string;
+	host: string;
+	addedAs: string | null;
 }
 
-export interface Devices {
-	adapter: BluetoothAdapter | null;
-	devices: BluetoothDevice[];
+export interface Playback {
+	state: PlaybackState;
+	title: string | null;
+	position: number | null;
+	duration: number | null;
+	volume: number | null;
 }

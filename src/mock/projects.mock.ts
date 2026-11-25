@@ -77,7 +77,7 @@ export const deployMock = (version: string, changes: ProjectFileChange[], now = 
 }
 
 const ALLOW_CALLS: Record<PermissionKind, string> = {
-	volume: "volume", remote: "remote", bluetooth: "bluetooth", public: "public", domain: "domain", jobs: "jobs", notify: "notifications", network: "network"
+	volume: "volume", remote: "remote", device: "device", public: "public", domain: "domain", jobs: "jobs", notify: "notifications", network: "network"
 };
 
 const permissionsSourceOf = (permissions: ProjectPermission[]): string => (
@@ -206,7 +206,7 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 			values: { volume: "tank/music", rescanHours: 24 },
 			schemaSource: "settings: {\n  volume: setting.volume(),\n  rescanHours: setting.number({\n    min: 1, max: 168,\n    default: 24\n  })\n}",
 			permissionsSource: "",
-			files: files("music", 'allow.volume("tank/music"), allow.bluetooth("speaker"), allow.jobs()', "settings: {\n  volume: setting.volume(),\n  rescanHours: setting.number({\n    min: 1, max: 168,\n    default: 24\n  })\n}", "import { devices, http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst library = storage.volume(settings.volume);\n\nhttp.get(\"/tracks\", async () => library.list(\"/\"));\n\nhttp.get(\"/stream/:id\", async request => library.read(request.params.id));\n\njobs.every(\"rescan\", `${settings.rescanHours}h`, async () => library.scan());\n\nexport const speaker = devices.bluetooth(\"speaker\");", page("Music", ["Now playing · nothing", "Albums · 148", "Tracks · 1 842", "Speaker · not connected"])),
+			files: files("music", 'allow.volume("tank/music"), allow.device("speaker"), allow.jobs()', "settings: {\n  volume: setting.volume(),\n  rescanHours: setting.number({\n    min: 1, max: 168,\n    default: 24\n  })\n}", "import { devices, http, jobs, settings, storage } from \"@shelly/sdk\";\n\nconst library = storage.volume(settings.volume);\n\nhttp.get(\"/tracks\", async () => library.list(\"/\"));\n\nhttp.get(\"/stream/:id\", async request => library.read(request.params.id));\n\njobs.every(\"rescan\", `${settings.rescanHours}h`, async () => library.scan());\n\nexport const speaker = devices.get(\"speaker\");", page("Music", ["Now playing · nothing", "Albums · 148", "Tracks · 1 842", "Speaker · not connected"])),
 			siteLogo: null,
 			customLogo: null,
 			endpoints: [
@@ -219,7 +219,7 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[4320, "info", "stopped by the owner"],
 				[4350, "info", "rescan finished: 1 842 tracks"]
 			]),
-			permissions: [permission("volume", "tank/music"), permission("bluetooth", "speaker"), permission("jobs"), permission("domain", null, false)],
+			permissions: [permission("volume", "tank/music"), permission("device", "speaker"), permission("jobs"), permission("domain", null, false)],
 			site: { isPublic: false, areFilesOpen: false, addresses: [] }
 		}
 	]

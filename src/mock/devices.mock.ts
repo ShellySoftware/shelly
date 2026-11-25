@@ -1,57 +1,51 @@
-import { BluetoothDevice, Devices, FoundDevice } from "@/interfaces/devices.interface";
+import { Device, FoundDevice, Playback } from "@/interfaces/devices.interface";
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
 const FOUND: FoundDevice[] = [
-	{ address: "D4:3A:2C:19:7E:51", model: "Mi Smart Band 8", kind: "other", signal: -58 },
-	{ address: "A4:C1:38:5B:90:0C", model: "LED Strip", kind: "light", signal: -71 },
-	{ address: "5C:F3:70:8A:11:D2", model: "", kind: "other", signal: -88 }
+	{ key: "cast:7f3a", protocol: "cast", kind: "tv", title: "Гостиная", model: "Chromecast with Google TV", manufacturer: "Google Cast", host: "192.168.0.31", addedAs: "tv" },
+	{ key: "dlna:uuid:lg-55", protocol: "dlna", kind: "tv", title: "[LG] webOS TV OLED55", model: "OLED55C3", manufacturer: "LG Electronics", host: "192.168.0.44", addedAs: null },
+	{ key: "cast:91bc", protocol: "cast", kind: "speaker", title: "Кухня", model: "Google Nest Mini", manufacturer: "Google Cast", host: "192.168.0.52", addedAs: null }
 ];
 
-export const devicesMock = (now = Date.now()): Devices => ({
-	adapter: { name: "hci0", model: "Intel AX200 Bluetooth", address: "8C:1D:96:4F:20:A7", isPowered: true },
-	devices: [
-		{
-			address: "F8:5C:7D:42:9B:10",
-			name: "speaker",
-			model: "JBL Flip 6",
-			kind: "audio",
-			state: "connected",
-			batteryPercent: 80,
-			signal: -47,
-			lastSeenAt: now,
-			projects: [{ en: "Music", ru: "Музыка" }]
-		},
-		{
-			address: "A4:C1:38:0E:6D:F3",
-			name: "thermometer",
-			model: "LYWSD03MMC",
-			kind: "sensor",
-			state: "nearby",
-			batteryPercent: 64,
-			signal: -69,
-			lastSeenAt: now - 2 * MINUTE,
-			projects: []
-		},
-		{
-			address: "C0:28:8D:71:33:5E",
-			name: "lamp",
-			model: "Yeelight Bedside",
-			kind: "light",
-			state: "away",
-			batteryPercent: null,
-			signal: null,
-			lastSeenAt: now - 3 * DAY,
-			projects: []
-		}
-	]
-});
+export const devicesMock = (now = Date.now()): Device[] => [
+	{
+		name: "tv",
+		protocol: "cast",
+		kind: "tv",
+		title: "Гостиная",
+		model: "Chromecast with Google TV",
+		manufacturer: "Google Cast",
+		host: "192.168.0.31",
+		isOnline: true,
+		lastSeenAt: now,
+		addedAt: now - 12 * DAY,
+		projects: [{ en: "Cinema", ru: "Кинотеатр" }]
+	},
+	{
+		name: "bedroom",
+		protocol: "dlna",
+		kind: "tv",
+		title: "Samsung Q60 Series",
+		model: "QE50Q60B",
+		manufacturer: "Samsung Electronics",
+		host: "192.168.0.47",
+		isOnline: false,
+		lastSeenAt: now - 3 * DAY,
+		addedAt: now - 30 * DAY,
+		projects: []
+	}
+];
 
 export const devicesScanMock = (): FoundDevice[] => FOUND;
 
-export const devicePairMock = (address: string, name: string, now = Date.now()): BluetoothDevice => {
-	const found = FOUND.find(device => device.address === address);
-	if (!found || found.signal < -85) throw { status: 409, code: "device-unreachable", details: {} };
-	return { address, name, model: found.model, kind: found.kind, state: "connected", batteryPercent: null, signal: found.signal, lastSeenAt: now, projects: [] }
+export const deviceAddMock = (key: string, name: string, now = Date.now()): Device => {
+	const found = FOUND.find(device => device.key === key);
+	if (!found) throw { status: 404, code: "device-not-found", details: {} };
+	return { ...found, name, isOnline: true, lastSeenAt: now, addedAt: now, projects: [] };
 }
+
+export const deviceCheckMock = (name: string): Playback => (name === "tv"
+	? { state: "playing", title: "Дюна: Часть вторая", position: 3725, duration: 9960, volume: 0.35 }
+	: { state: "idle", title: null, position: null, duration: null, volume: 0.2 });

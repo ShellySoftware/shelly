@@ -2,97 +2,91 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import devicesStyles from "./devices.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { devicesApi } from "@/api/devices.api";
-import { BluetoothDevice, Devices as DevicesData, FoundDevice } from "@/interfaces/devices.interface";
-import { Devices } from "@/routes/devices/devices.parts";
+import { Device, FoundDevice } from "@/interfaces/devices.interface";
+import { DeviceCheck, Devices } from "@/routes/devices/devices.parts";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { pickLocalized } from "@/utils/format.util";
 
 export const DevicesRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
-	const [data, setData] = useCachedState<DevicesData>("devices");
+	const [devices, setDevices] = useCachedState<Device[]>("devices");
 	const [found, setFound] = useState<FoundDevice[] | null>(null);
 	const [isScanning, setIsScanning] = useState(false);
-	const [isSwitching, setIsSwitching] = useState(false);
-	const [busy, setBusy] = useState<string | null>(null);
-	const [pairing, setPairing] = useState<FoundDevice | null>(null);
+	const [scanError, setScanError] = useState<string | null>(null);
+	const [checks, setChecks] = useState<Record<string, DeviceCheck>>({});
+	const [checking, setChecking] = useState<string | null>(null);
+	const [adding, setAdding] = useState<FoundDevice | null>(null);
 	const [name, setName] = useState("");
-	const [pairError, setPairError] = useState<string | null>(null);
-	const [isPairing, setIsPairing] = useState(false);
-	const [forgetting, setForgetting] = useState<BluetoothDevice | null>(null);
+	const [addError, setAddError] = useState<string | null>(null);
+	const [isAdding, setIsAdding] = useState(false);
+	const [forgetting, setForgetting] = useState<Device | null>(null);
 	const [isForgetting, setIsForgetting] = useState(false);
 	const nameRef = useRef<HTMLInputElement>(null);
 	const load = useCallback(async () => {
-		setData(await devicesApi.get());
+		setDevices(await devicesApi.list());
 	}, []);
 	const { status } = useRealtimeNode("devices", load);
-	const isRevealed = useRevealOnce("section", "devices", !!data);
-	const isPowered = !!data?.adapter?.isPowered;
+	const isRevealed = useRevealOnce("section", "devices", !!devices);
 	const entered = name.trim().toLowerCase();
-	const nameProblem = !entered ? null : !/^[a-z][a-z0-9-]*$/.test(entered) ? "invalid" : data?.devices.some(device => device.name === entered) ? "taken" : null;
+	const nameProblem = !entered ? null : !/^[a-z][a-z0-9-]{0,31}$/.test(entered) ? "invalid" : devices?.some(device => device.name === entered) ? "taken" : null;
+
+	useRealtimeEvent("devices:updated", () => void load().catch(() => undefined));
 
 	useEffect(() => {
-		if (pairing) nameRef.current?.focus();
-	}, [pairing]);
-
-	const setPower = async (isOn: boolean) => {
-		setIsSwitching(true);
-		try {
-			const powered = await devicesApi.setPower(isOn);
-			setData(current => current && current.adapter && { ...current, adapter: { ...current.adapter, isPowered: powered } });
-			if (!powered) setFound(null);
-		} finally {
-			setIsSwitching(false);
-		}
-	}
+		if (adding) nameRef.current?.focus();
+	}, [adding]);
 
 	const scan = async () => {
 		setIsScanning(true);
+		setScanError(null);
 		try {
-			const devices = await devicesApi.scan();
-			setFound(devices.filter(device => !data?.devices.some(paired => paired.address === device.address)));
+			setFound(await devicesApi.scan());
+		} catch (caught) {
+			setScanError(errorMessage(caught));
 		} finally {
 			setIsScanning(false);
 		}
 	}
 
-	const pair = async () => {
-		if (!pairing || !entered || nameProblem || isPairing) return;
-		setIsPairing(true);
-		setPairError(null);
+	const check = async (device: Device) => {
+		setChecking(device.name);
 		try {
-			const device = await devicesApi.pair(pairing.address, entered);
-			setData(current => current && { ...current, devices: [...current.devices, device] });
-			setFound(current => current && current.filter(item => item.address !== device.address));
-			setPairing(null);
+			const playback = await devicesApi.check(device.name);
+			setChecks(current => ({ ...current, [device.name]: { playback, error: null } }));
 		} catch (caught) {
-			setPairError(errorMessage(caught));
+			setChecks(current => ({ ...current, [device.name]: { playback: null, error: errorMessage(caught) } }));
 		} finally {
-			setIsPairing(false);
+			setChecking(null);
 		}
 	}
 
-	const connect = async (device: BluetoothDevice, isConnected: boolean) => {
-		setBusy(device.address);
+	const add = async () => {
+		if (!adding || !entered || nameProblem || isAdding) return;
+		setIsAdding(true);
+		setAddError(null);
 		try {
-			const connected = await devicesApi.setConnected(device.address, isConnected);
-			setData(current => current && {
-				...current,
-				devices: current.devices.map(item => (item.address === device.address ? { ...item, state: connected ? "connected" : "nearby", lastSeenAt: Date.now() } : item))
-			});
+			const device = await devicesApi.add(adding.key, entered);
+			setDevices(current => current && [...current.filter(item => item.name !== device.name), device]);
+			setFound(current => current && current.map(item => (item.key === adding.key ? { ...item, addedAs: device.name } : item)));
+			setAdding(null);
+		} catch (caught) {
+			setAddError(errorMessage(caught));
 		} finally {
-			setBusy(null);
+			setIsAdding(false);
 		}
 	}
 
-	const forget = async (device: BluetoothDevice) => {
+	const forget = async (device: Device) => {
 		setIsForgetting(true);
 		try {
-			await devicesApi.forget(device.address);
-			setData(current => current && { ...current, devices: current.devices.filter(item => item.address !== device.address) });
+			await devicesApi.remove(device.name);
+			setDevices(current => current && current.filter(item => item.name !== device.name));
+			setFound(current => current && current.map(item => (item.addedAs === device.name ? { ...item, addedAs: null } : item)));
 			setForgetting(null);
 		} finally {
 			setIsForgetting(false);
@@ -105,7 +99,7 @@ export const DevicesRoute: React.FC = () => {
 				<h1>{t("devices.title")}</h1>
 				<p>{t("devices.subtitle")}</p>
 			</div>
-			{status === "error" && !data && (
+			{status === "error" && !devices && (
 				<NoticeWidget
 					tone="warning"
 					action={(
@@ -122,43 +116,41 @@ export const DevicesRoute: React.FC = () => {
 				</NoticeWidget>
 			)}
 			<SkeletonRevealWidget
-				ready={isRevealed && !!data}
+				ready={isRevealed && !!devices}
 				skeleton={status === "error" ? null : <Devices.Skeleton />}
 			>
-				{data && (
+				{devices && (
 					<div className={devicesStyles.devices__grid}>
-						<Devices.Paired
-							devices={data.devices}
-							isPowered={isPowered}
-							busy={busy}
-							onConnect={(device, isConnected) => void connect(device, isConnected).catch(() => undefined)}
+						<Devices.List
+							devices={devices}
+							checks={checks}
+							checking={checking}
+							onCheck={device => void check(device)}
 							onForget={setForgetting}
 						/>
 						<div className={devicesStyles.devices__side}>
-							<Devices.Adapter
-								adapter={data.adapter}
-								isBusy={isSwitching}
-								onPower={isOn => void setPower(isOn).catch(() => undefined)}
-							/>
 							<Devices.Found
 								found={found}
 								isScanning={isScanning}
-								isPowered={isPowered}
-								onScan={() => void scan().catch(() => undefined)}
-								onPair={device => {
-									setPairError(null);
-									setName("");
-									setPairing(device);
+								onScan={() => void scan()}
+								onAdd={device => {
+									setAddError(null);
+									setName(device.kind === "tv" && !devices.some(item => item.name === "tv") ? "tv" : "");
+									setAdding(device);
 								}}
 							/>
+							<RevealWidget isOpen={!!scanError}>
+								<NoticeWidget>{scanError}</NoticeWidget>
+							</RevealWidget>
+							<Devices.Usage />
 						</div>
 					</div>
 				)}
 			</SkeletonRevealWidget>
 			<PopupWidget
-				isOpen={!!pairing}
-				title={t("devices.pair.title")}
-				subtitle={pairing ? pairing.model || pairing.address : undefined}
+				isOpen={!!adding}
+				title={t("devices.add.title")}
+				subtitle={adding ? [adding.title, adding.model].filter(Boolean).join(" · ") : undefined}
 				closeLabel={t("devices.close")}
 				footer={(
 					<>
@@ -166,28 +158,28 @@ export const DevicesRoute: React.FC = () => {
 							variant="secondary"
 							borderRadius="12px"
 							text={t("devices.cancel")}
-							onClick={() => setPairing(null)}
+							onClick={() => setAdding(null)}
 						/>
 						<ButtonWidget
 							variant="primary"
 							borderRadius="12px"
 							type="submit"
-							form="device-pair-form"
-							text={t("devices.pair.submit")}
-							isLoading={isPairing}
+							form="device-add-form"
+							text={t("devices.add.submit")}
+							isLoading={isAdding}
 							isDisabled={!entered || !!nameProblem}
 						/>
 					</>
 				)}
-				onClose={() => setPairing(null)}
+				onClose={() => setAdding(null)}
 			>
-				{pairing && (
+				{adding && (
 					<form
-						id="device-pair-form"
+						id="device-add-form"
 						className={devicesStyles.popup__form}
 						onSubmit={event => {
 							event.preventDefault();
-							void pair();
+							void add();
 						}}
 					>
 						<div className={devicesStyles.popup__field}>
@@ -195,12 +187,12 @@ export const DevicesRoute: React.FC = () => {
 								ref={nameRef}
 								type="text"
 								name="name"
-								placeholder={t("devices.pair.name")}
+								placeholder={t("devices.add.name")}
 								value={name}
 								isError={!!nameProblem}
-								errorMessage={nameProblem ? t(`devices.pair.errors.${nameProblem}`) : undefined}
+								errorMessage={nameProblem ? t(`devices.add.errors.${nameProblem}`) : undefined}
 								onChange={event => {
-									setPairError(null);
+									setAddError(null);
 									setName(event.target.value);
 								}}
 							/>
@@ -209,11 +201,11 @@ export const DevicesRoute: React.FC = () => {
 								weight="w400"
 								className={devicesStyles.text}
 							>
-								{t("devices.pair.hint", { name: entered && !nameProblem ? entered : "speaker" })}
+								{t("devices.add.hint", { name: entered && !nameProblem ? entered : "tv" })}
 							</StyledTextWidget>
 						</div>
-						<RevealWidget isOpen={!!pairError}>
-							<NoticeWidget>{pairError}</NoticeWidget>
+						<RevealWidget isOpen={!!addError}>
+							<NoticeWidget>{addError}</NoticeWidget>
 						</RevealWidget>
 					</form>
 				)}
@@ -250,7 +242,7 @@ export const DevicesRoute: React.FC = () => {
 							weight="w400"
 							className={devicesStyles.text}
 						>
-							{t("devices.forget.text", { model: forgetting.model })}
+							{t("devices.forget.text", { title: forgetting.title })}
 						</StyledTextWidget>
 						{forgetting.projects.length > 0 && (
 							<NoticeWidget tone="warning">

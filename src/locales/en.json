@@ -656,7 +656,7 @@
 			"kinds": {
 				"volume": "Volume {{target}}",
 				"remote": "External storage {{target}}",
-				"bluetooth": "Bluetooth device “{{target}}”",
+				"device": "Device “{{target}}”",
 				"public": "Public access",
 				"domain": "Own domain",
 				"jobs": "Scheduled jobs",
@@ -666,7 +666,7 @@
 			"hints": {
 				"volume": "Read and write files in this volume.",
 				"remote": "Keep and read files in this R2 storage.",
-				"bluetooth": "Connect to the device and exchange data with it.",
+				"device": "Show movies, music and photos on the device and control playback.",
 				"public": "Open its paths to everyone, without signing in to Shelly.",
 				"domain": "Answer on its own domain through Cloudflare Tunnel.",
 				"jobs": "Run its code on a schedule, even when the app is closed.",
@@ -948,7 +948,7 @@
 			"permissions": {
 				"volume": "volume",
 				"remote": "external storage",
-				"bluetooth": "Bluetooth device",
+				"device": "device",
 				"public": "public access",
 				"domain": "own domain",
 				"jobs": "scheduled jobs",
@@ -987,74 +987,62 @@
 	},
 	"devices": {
 		"title": "Devices",
-		"subtitle": "Bluetooth devices near the server: pairing, state and which projects use them.",
-		"failed": "Could not load the devices.",
+		"subtitle": "TVs, Chromecast and speakers on the home network. Projects show movies, music and photos on them.",
+		"failed": "Could not load devices.",
 		"close": "Close",
 		"cancel": "Cancel",
 		"states": {
-			"connected": "connected",
-			"nearby": "nearby",
-			"away": "out of sight"
+			"online": "online",
+			"offline": "not seen"
 		},
-		"kinds": {
-			"audio": "audio",
-			"sensor": "sensor",
-			"light": "light",
-			"other": "other"
-		},
-		"battery": "battery {{percent}}%",
-		"signal": {
-			"strong": "strong signal",
-			"medium": "medium signal",
-			"weak": "weak signal"
+		"protocols": {
+			"cast": "Chromecast",
+			"dlna": "DLNA"
 		},
 		"seen": "last seen {{time}}",
 		"used-by": "Used by: {{projects}}",
-		"unused": "Not used by projects",
-		"paired": {
-			"title": "Paired devices",
-			"empty": "No paired devices. Find a device on the right and pair it.",
-			"connect": "Connect",
-			"disconnect": "Disconnect",
-			"forget": "Forget",
-			"away-hint": "The device is out of sight — bring it closer to the server or turn it on",
-			"note": "A project gets a device by its name and only when the Permissions tab allows it. Bluetooth works within about 10 meters of the server."
+		"unused": "No project uses it",
+		"playback": {
+			"playing": "playing “{{title}}”",
+			"paused": "paused “{{title}}”",
+			"buffering": "loading “{{title}}”",
+			"idle": "nothing is playing",
+			"volume": "volume {{percent}} %"
 		},
-		"adapter": {
-			"title": "Adapter",
-			"power": "Bluetooth is on",
-			"state": "State",
-			"on": "on",
-			"off": "off",
-			"model": "Model",
-			"name": "System name",
-			"address": "Address",
-			"missing": "The server has no Bluetooth adapter. Plug in a USB adapter — Shelly will find it.",
-			"off-hint": "Turn Bluetooth on first"
+		"list": {
+			"title": "Added devices",
+			"empty": "No devices yet. Press Search on the right — Shelly finds TVs and Chromecast on the home network.",
+			"check": "Check",
+			"forget": "Forget"
 		},
 		"found": {
-			"title": "Nearby",
+			"title": "On the network",
 			"scan": "Search",
-			"scanning": "Looking for devices near the server…",
-			"hint": "Put the device into pairing mode and press Search.",
-			"empty": "No new devices nearby.",
-			"unknown": "No name",
-			"pair": "Pair"
+			"scanning": "Looking for devices on the home network…",
+			"hint": "Turn on the TV or Chromecast and press Search. It has to be on the same network as the server.",
+			"empty": "No TVs or Chromecast found. Check that they are on and connected to the same network as the server.",
+			"add": "Add",
+			"added": "added as {{name}}"
 		},
-		"pair": {
-			"title": "Pair the device",
+		"usage": {
+			"title": "How projects use them",
+			"text": "A project asks for a device by its name, and you allow it on the project’s Permissions tab. The server gives a file from a volume to the TV by a one-time link that works only for that device.",
+			"support": "Now: Chromecast and Google TV, TVs and boxes with DLNA (Samsung, LG, Sony, Philips and others). Bluetooth and Zigbee come later."
+		},
+		"add": {
+			"title": "Add a device",
 			"name": "Name in Shelly",
-			"hint": "Projects reach the device by this name: devices.bluetooth(\"{{name}}\").",
-			"submit": "Pair",
+			"hint": "Projects reach the device by this name: devices.get(\"{{name}}\").",
+			"submit": "Add",
 			"errors": {
-				"invalid": "Latin letters, digits and hyphen, starting with a letter.",
-				"taken": "This name is already taken."
+				"invalid": "Latin letters, digits and dashes, starting with a letter.",
+				"taken": "This name is taken."
 			}
 		},
 		"forget": {
 			"title": "Forget the device?",
-			"text": "Shelly will unpair {{model}}. To bring the device back you will have to pair it again.",
-			"used": "Projects use this device: {{projects}}. They will lose it after this.",
+			"text": "Shelly will stop controlling “{{title}}”. To bring it back, find and add it again.",
+			"used": "Projects use this device: {{projects}}. They will lose access to it.",
 			"confirm": "Forget"
 		}
 	},
@@ -1362,7 +1350,6 @@
 		"domain-taken": "This domain is already connected to another project.",
 		"build-failed": "The new version did not build — the previous one is running. Check {{file}}.",
 		"ai-key-rejected": "The key was rejected. Check that it is copied in full.",
-		"device-unreachable": "The device did not answer. Bring it closer to the server and turn on pairing mode.",
 		"file-exists": "A file or a folder with this name is already here.",
 		"not-found": "This folder no longer exists.",
 		"tunnel-rejected": "Cloudflare did not accept the token. It needs the permission Account → Cloudflare Tunnel → Edit.",
@@ -1390,7 +1377,10 @@
 		"backup-busy": "The server is already saving or restoring a backup. Wait until it finishes.",
 		"backup-interrupted": "The connection to the server dropped, so the file wasn't saved. Try again.",
 		"server-not-empty": "A backup can only be restored onto a new server without projects.",
-		"backup-not-scheduled": "Scheduled backups are not set up."
+		"backup-not-scheduled": "Scheduled backups are not set up.",
+		"device-offline": "The device is not online. Turn it on and check it is on the same network as the server.",
+		"device-refused": "The device refused: {{reason}}",
+		"device-not-found": "The device was not found. Press Search again."
 	},
 	"device": {
 		"browser": "Browser"
