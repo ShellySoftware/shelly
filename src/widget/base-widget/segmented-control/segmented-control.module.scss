@@ -64,4 +64,10 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+
+	&__badge {
+		margin-left: 5px;
+		font-variant-numeric: tabular-nums;
+		color: var(--base-color-accent);
+	}
 }

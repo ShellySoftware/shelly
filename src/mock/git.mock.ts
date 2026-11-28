@@ -1,7 +1,8 @@
-import { GitChange, GitCommit, GitCommitFiles, GitStatus, GitSync } from "@/interfaces/git.interface";
+import { GitChange, GitCommit, GitCommitFiles, GitDiff, GitOverview, GitStatus, GitSync } from "@/interfaces/git.interface";
 import { isGithubConnectedMock } from "@/mock/github.mock";
+import { projectMock } from "@/mock/projects.mock";
 
-type MockRepo = { commits: GitCommit[]; files: Record<string, GitChange[]>; changes: GitChange[]; repository: string | null; ahead: number; behind: number }
+type MockRepo = { commits: GitCommit[]; files: Record<string, GitChange[]>; changes: GitChange[]; repository: string | null; ahead: number; behind: number; branches: string[]; current: string }
 
 const HOUR = 3_600_000;
 const repos = new Map<string, MockRepo>();
@@ -39,7 +40,9 @@ const sampleRepo = (project: string): MockRepo => {
 		changes: [{ path: "src/main.ts", kind: "modified" }, { path: "src/routes/upload.ts", kind: "added" }],
 		repository: null,
 		ahead: 0,
-		behind: 0
+		behind: 0,
+		branches: ["main", "icloud"],
+		current: "main"
 	}
 }
 
@@ -53,7 +56,7 @@ const repoOf = (project: string): MockRepo => {
 
 export const gitStatusMock = (project: string): GitStatus => {
 	const repo = repoOf(project);
-	return { branch: "main", changes: repo.changes, repository: repo.repository, ahead: repo.ahead, behind: repo.behind, isConnected: isGithubConnectedMock() }
+	return { branch: repo.current, changes: repo.changes, repository: repo.repository, ahead: repo.ahead, behind: repo.behind, isConnected: isGithubConnectedMock() }
 }
 
 export const gitSetRepositoryMock = (project: string, repository: string): GitStatus => {
@@ -93,12 +96,55 @@ export const gitCommitMock = (project: string, message: string): GitCommit => {
 		parents: head ? [head.hash] : [],
 		author: "Shelly",
 		time: Date.now(),
-		refs: ["main"],
+		refs: [repo.current],
 		subject: message.split("\n")[0]
 	}
 	repo.files[commit.hash] = repo.changes;
-	repo.commits = [commit, ...repo.commits.map(item => ({ ...item, refs: item.refs.filter(ref => ref !== "main") }))];
+	repo.commits = [commit, ...repo.commits.map(item => ({ ...item, refs: item.refs.filter(ref => ref !== repo.current) }))];
 	repo.changes = [];
 	if (repo.repository) repo.ahead++;
 	return commit;
+}
+
+export const gitOverviewMock = (project: string): GitOverview => {
+	const repo = repoOf(project);
+	return { status: gitStatusMock(project), commits: repo.commits, branches: repo.branches.map(name => ({ name, isCurrent: name === repo.current })) }
+}
+
+export const gitBranchMock = (project: string, action: "create" | "switch" | "delete", name: string): GitOverview => {
+	const repo = repoOf(project);
+	if (action === "create") {
+		if (repo.branches.includes(name)) throw { status: 409, code: "git-branch-exists", details: {} };
+		repo.branches = [...repo.branches, name];
+		repo.current = name;
+		const head = repo.commits[0];
+		if (head) head.refs = [...head.refs, name];
+	}
+	if (action === "switch") {
+		if (!repo.branches.includes(name)) throw { status: 404, code: "git-branch-missing", details: {} };
+		if (repo.changes.length > 0 && name !== repo.current) throw { status: 409, code: "git-dirty", details: {} };
+		repo.current = name;
+	}
+	if (action === "delete") {
+		if (name === repo.current) throw { status: 409, code: "git-branch-current", details: {} };
+		if (name === "icloud") throw { status: 409, code: "git-branch-unmerged", details: {} };
+		repo.branches = repo.branches.filter(branch => branch !== name);
+		repo.commits = repo.commits.map(commit => ({ ...commit, refs: commit.refs.filter(ref => ref !== name) }));
+	}
+	return gitOverviewMock(project);
+}
+
+const olderVersion = (text: string): string => {
+	const lines = text.split("\n").filter((_, index) => index % 6 !== 4);
+	return [...lines.slice(0, 2), "const legacy = storage.volume(\"old\");", "", ...lines.slice(2)].join("\n");
+}
+
+export const gitDiffMock = (project: string, path: string, ref: string): GitDiff => {
+	const current = projectMock(project).files.find(file => file.path === path);
+	if (current?.encoding) return { path, ref, before: null, after: null, isBinary: true }
+	const after = current?.content ?? `export const ${path.split("/").pop()?.replace(/\W/g, "_") ?? "file"} = true;\n`;
+	const kind = (ref === "work" ? repoOf(project).changes : repoOf(project).files[ref] ?? []).find(change => change.path === path)?.kind;
+	if (kind === "added") return { path, ref, before: null, after, isBinary: false }
+	if (kind === "deleted") return { path, ref, before: after, after: null, isBinary: false }
+	return { path, ref, before: olderVersion(after), after, isBinary: false }
 }

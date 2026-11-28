@@ -157,6 +157,15 @@ const THEME = EditorView.theme({
 	".cm-selectionMatch": { backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.08)" }
 });
 
+const DIFF_THEME = EditorView.theme({
+	"&.cm-editor .cm-deletedChunk": { display: "block", padding: "0", backgroundColor: "rgba(var(--base-color-danger-rgb), 0.08)" },
+	"& .cm-deletedChunk .cm-deletedLine, & .cm-deletedChunk del": { textDecoration: "none" },
+	"& .cm-deletedChunk .cm-deletedLine": { padding: "0 2px 0 6px" },
+	"& .cm-deletedChunk .cm-deletedText": { backgroundColor: "rgba(var(--base-color-danger-rgb), 0.22)" },
+	"& .cm-deletedLineGutter": { background: "var(--base-color-danger) !important" },
+	"& .cm-cursor": { display: "none" }
+});
+
 const HIGHLIGHT = syntaxHighlighting(HighlightStyle.define([
 	{ tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword, tags.modifier, tags.self], color: "var(--code-color-keyword)" },
 	{ tag: [tags.string, tags.special(tags.string), tags.attributeValue, tags.character, tags.inserted], color: "var(--code-color-string)" },
@@ -250,9 +259,10 @@ export const CodeEditorWidget: React.FC<{
 	completions?: CompletionSource;
 	hover?: (text: string) => CodeEditorHover | null;
 	types?: CodeEditorTypes;
+	isReadOnly?: boolean;
 	onFormat?: (content: string) => Promise<string | null>;
-	onChange: (content: string) => void;
-}> = ({ path, content, original, revision, label, reveal = null, completions, hover, types, onFormat, onChange }) => {
+	onChange?: (content: string) => void;
+}> = ({ path, content, original, revision, label, reveal = null, completions, hover, types, isReadOnly = false, onFormat, onChange }) => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const viewRef = useRef<EditorView | null>(null);
 	const statesRef = useRef(new Map<string, EditorState>());
@@ -319,6 +329,7 @@ export const CodeEditorWidget: React.FC<{
 				indentUnit.of("\t"),
 				LANGUAGE.of(known),
 				original === undefined ? [] : unifiedMergeView({ original, mergeControls: false, gutter: true }),
+				isReadOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false), DIFF_THEME] : [],
 				javascriptLanguage.data.of({
 					autocomplete: (async context => {
 						const fromSdk = await completionsRef.current?.(context);
@@ -354,7 +365,7 @@ export const CodeEditorWidget: React.FC<{
 				HIGHLIGHT,
 				EditorView.contentAttributes.of({ "aria-label": label }),
 				EditorView.updateListener.of(update => {
-					if (update.docChanged) onChangeRef.current(update.state.doc.toString());
+					if (update.docChanged) onChangeRef.current?.(update.state.doc.toString());
 				})
 			]
 		}));

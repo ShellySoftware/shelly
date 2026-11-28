@@ -32,3 +32,22 @@ export interface GitCommitFiles {
 	hash: string;
 	changes: GitChange[];
 }
+
+export interface GitBranch {
+	name: string;
+	isCurrent: boolean;
+}
+
+export interface GitOverview {
+	status: GitStatus;
+	commits: GitCommit[];
+	branches: GitBranch[];
+}
+
+export interface GitDiff {
+	path: string;
+	ref: string;
+	before: string | null;
+	after: string | null;
+	isBinary: boolean;
+}

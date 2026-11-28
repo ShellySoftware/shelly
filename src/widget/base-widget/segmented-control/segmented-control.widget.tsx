@@ -9,6 +9,7 @@ import { TooltipWidget } from "@/widget/base-widget/tooltip/tooltip.widget";
 export interface SegmentedOption<TValue extends string> {
 	value: TValue;
 	label: string;
+	badge?: number;
 	disabledHint?: string;
 }
 
@@ -86,6 +87,7 @@ function SegmentedControlBase<TValue extends string>({ options, value, label, si
 							className={segmentedControlStyles["segmented-control-widget__label"]}
 						>
 							{option.label}
+							{!!option.badge && <span className={segmentedControlStyles["segmented-control-widget__badge"]}>{option.badge > 99 ? "99+" : option.badge}</span>}
 						</StyledTextWidget>
 					</button>
 				);

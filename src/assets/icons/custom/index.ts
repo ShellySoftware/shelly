@@ -1,4 +1,5 @@
 export * from "@/assets/icons/custom/icons/box.icon";
+export * from "@/assets/icons/custom/icons/branch.icon";
 export * from "@/assets/icons/custom/icons/check.icon";
 export * from "@/assets/icons/custom/icons/chevron-down.icon";
 export * from "@/assets/icons/custom/icons/close.icon";

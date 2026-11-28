@@ -1,11 +1,16 @@
 import clsx from "clsx";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import editorStyles from "./editor.module.scss";
 import { gitApi } from "@/api/git.api";
+import { BranchIcon, PlusIcon } from "@/assets/icons/custom";
+import { gitOverviewStore, GitOverviewState } from "@/hooks/git-overview.use";
 import { EditorRemote } from "@/routes/editor/editor-remote.part";
-import { GitChange, GitCommit, GitCommitFiles, GitStatus } from "@/interfaces/git.interface";
-import { ButtonWidget, CrossfadeWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, StyledTextWidget, TagWidget, TextAreaWidget } from "@/widget";
+import { GitBranch, GitChange, GitCommitFiles } from "@/interfaces/git.interface";
+import { DropdownMenuEntry } from "@/interfaces/base-widgets.interface";
+import {
+	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, StyledTextWidget, TextAreaWidget
+} from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatRelative } from "@/utils/format.util";
 import { GitGraphRow, gitGraph } from "@/utils/git-graph.util";
@@ -14,29 +19,37 @@ const LANE_PX = 14;
 const ROW_PX = 44;
 const DOT_RADIUS = 4;
 const LANE_COLORS = ["var(--base-color-accent)", "#2F80ED", "#16A34A", "#D97706", "#9333EA", "#0891B2"];
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 const laneX = (lane: number): number => LANE_PX / 2 + lane * LANE_PX;
 const colorOf = (lane: number): string => LANE_COLORS[lane % LANE_COLORS.length];
 
-const Changes: React.FC<{ changes: GitChange[] }> = ({ changes }) => {
+const Changes: React.FC<{ changes: GitChange[]; onOpen: (path: string) => void }> = ({ changes, onOpen }) => {
 	const { t } = useTranslation();
 	return (
 		<ul className={editorStyles.git__changes}>
 			{changes.map(change => (
-				<li
-					key={change.path}
-					className={editorStyles.git__change}
-				>
-					<span
-						className={clsx(
-							editorStyles.git__kind,
-							editorStyles[`git__kind--${change.kind}`]
-						)}
-						title={t(`editor.git.kinds.${change.kind}`)}
+				<li key={change.path}>
+					<button
+						type="button"
+						className={editorStyles.git__change}
+						title={t("editor.git.show-diff")}
+						onClick={() => onOpen(change.path)}
 					>
-						{t(`editor.git.letters.${change.kind}`)}
-					</span>
-					<span className={editorStyles.git__path}>{change.path}</span>
+						<span
+							className={clsx(
+								editorStyles.git__kind,
+								editorStyles[`git__kind--${change.kind}`]
+							)}
+							title={t(`editor.git.kinds.${change.kind}`)}
+						>
+							{t(`editor.git.letters.${change.kind}`)}
+						</span>
+						<span className={editorStyles.git__path}>
+							{change.path.includes("/") && <span className={editorStyles.git__folder}>{change.path.slice(0, change.path.lastIndexOf("/") + 1)}</span>}
+							{change.path.slice(change.path.lastIndexOf("/") + 1)}
+						</span>
+					</button>
 				</li>
 			))}
 		</ul>
@@ -81,38 +94,91 @@ const GraphCell: React.FC<{ row: GitGraphRow; width: number }> = ({ row, width }
 	);
 }
 
-export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshKey: string; onPulled: () => void }> = ({ project, isOffline, refreshKey, onPulled }) => {
+const Branches: React.FC<{
+	branches: GitBranch[];
+	current: string;
+	busy: string | null;
+	switchHint: string | undefined;
+	onSwitch: (name: string) => void;
+	onCreate: () => void;
+	onDelete: (name: string) => void;
+}> = ({ branches, current, busy, switchHint, onSwitch, onCreate, onDelete }) => {
+	const { t } = useTranslation();
+	const others = branches.filter(branch => !branch.isCurrent);
+	const items: DropdownMenuEntry[] = [
+		...branches.map(branch => ({
+			label: branch.name,
+			isChecked: branch.isCurrent,
+			disabledHint: branch.isCurrent ? undefined : switchHint,
+			onClick: () => {
+				if (!branch.isCurrent) onSwitch(branch.name);
+			}
+		})),
+		{ divider: true as const },
+		{ label: t("editor.git.new-branch"), icon: PlusIcon, onClick: onCreate },
+		...(others.length > 0 ? [{ divider: true as const }, ...others.map(branch => ({ label: t("editor.git.delete-branch", { name: branch.name }), isDanger: true, onClick: () => onDelete(branch.name) }))] : [])
+	];
+
+	return (
+		<DropdownMenuWidget
+			variant="plain"
+			label={t("editor.git.branches")}
+			trigger={(
+				<span className={editorStyles.git__branch}>
+					{busy ? (
+						<LoaderSpinnerWidget
+							size={12}
+							borderWidth={2}
+						/>
+					) : (
+						<BranchIcon size={14} />
+					)}
+					<span className={editorStyles["git__branch-name"]}>{busy ?? current}</span>
+				</span>
+			)}
+			items={items}
+		/>
+	);
+}
+
+export const EditorGit: React.FC<{
+	project: string;
+	state: GitOverviewState;
+	isOffline: boolean;
+	draftCount: number;
+	onPulled: () => void;
+	onOpenDiff: (path: string, ref: string) => void;
+}> = ({ project, state, isOffline, draftCount, onPulled, onOpenDiff }) => {
 	const { t, i18n } = useTranslation();
-	const [status, setStatus] = useState<GitStatus | null>(null);
-	const [commits, setCommits] = useState<GitCommit[] | null>(null);
 	const [message, setMessage] = useState("");
 	const [isCommitting, setIsCommitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
 	const [details, setDetails] = useState<Record<string, GitCommitFiles>>({});
-
-	const load = useCallback(async () => {
-		try {
-			const [loadedStatus, loadedCommits] = await Promise.all([gitApi.status(project), gitApi.log(project)]);
-			setStatus(loadedStatus);
-			setCommits(loadedCommits);
-			setError(null);
-		} catch (caught) {
-			setError(errorMessage(caught));
-		}
-	}, [project]);
+	const [busyBranch, setBusyBranch] = useState<string | null>(null);
+	const [isNaming, setIsNaming] = useState(false);
+	const [branchName, setBranchName] = useState("");
+	const nameRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
-		if (!isOffline) void load();
-	}, [load, isOffline, refreshKey]);
+		if (isNaming) requestAnimationFrame(() => nameRef.current?.focus());
+	}, [isNaming]);
+
+	if (isOffline) return <NoticeWidget tone="warning">{t("editor.git.offline")}</NoticeWidget>;
+
+	const { overview } = state;
+	const status = overview?.status ?? null;
+	const changes = status?.changes ?? [];
+	const canCommit = !!message.trim() && changes.length > 0 && !isCommitting;
 
 	const commit = async () => {
+		if (!canCommit) return;
 		setIsCommitting(true);
 		setError(null);
 		try {
 			await gitApi.commit(project, message.trim());
 			setMessage("");
-			await load();
+			await gitOverviewStore.refresh(project);
 		} catch (caught) {
 			setError(errorMessage(caught));
 		} finally {
@@ -120,25 +186,54 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 		}
 	}
 
+	const branchAction = async (name: string, run: () => Promise<void>) => {
+		setBusyBranch(name);
+		setError(null);
+		try {
+			await run();
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setBusyBranch(null);
+		}
+	}
+
+	const switchBranch = (name: string) => void branchAction(name, async () => {
+		gitOverviewStore.put(project, await gitApi.switchBranch(project, name));
+		onPulled();
+	});
+
+	const createBranch = () => {
+		const name = branchName.trim();
+		if (!name) return;
+		void branchAction(name, async () => {
+			gitOverviewStore.put(project, await gitApi.createBranch(project, name));
+			setBranchName("");
+			setIsNaming(false);
+		});
+	}
+
+	const deleteBranch = (name: string) => void branchAction(name, async () => {
+		gitOverviewStore.put(project, await gitApi.deleteBranch(project, name));
+	});
+
 	const toggle = (hash: string) => {
 		setOpened(current => (current === hash ? null : hash));
 		if (!details[hash]) void gitApi.commitFiles(project, hash).then(files => setDetails(current => ({ ...current, [hash]: files }))).catch(() => undefined);
 	}
 
-	if (isOffline) return <NoticeWidget tone="warning">{t("editor.git.offline")}</NoticeWidget>;
-
-	const graph = gitGraph(commits ?? []);
-	const changes = status?.changes ?? [];
+	const switchHint = draftCount > 0 ? t("editor.git.switch-drafts") : changes.length > 0 ? t("editor.git.switch-dirty") : undefined;
+	const graph = gitGraph(overview?.commits ?? []);
 
 	return (
 		<CrossfadeWidget
-			swapKey={status && commits ? "ready" : "loading"}
+			swapKey={overview ? "ready" : "loading"}
 			className={editorStyles.git__frame}
 		>
-			{!(status && commits) ? (
+			{!overview || !status ? (
 				<div className={editorStyles.git__loading}>
-					{error ? (
-						<NoticeWidget>{error}</NoticeWidget>
+					{state.error ? (
+						<NoticeWidget>{state.error}</NoticeWidget>
 					) : (
 						<LoaderSpinnerWidget
 							size={20}
@@ -151,10 +246,10 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 					<EditorRemote
 						project={project}
 						status={status}
-						onStatus={setStatus}
+						onStatus={next => gitOverviewStore.putStatus(project, next)}
 						onPulled={() => {
 							onPulled();
-							void load();
+							void gitOverviewStore.refresh(project);
 						}}
 					/>
 					<div className={editorStyles.git__head}>
@@ -162,13 +257,63 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 							size="s14"
 							weight="w600"
 						>
-							{t("editor.git.changes")}
+							{changes.length > 0 ? t("editor.git.changes-count", { count: changes.length }) : t("editor.git.changes")}
 						</StyledTextWidget>
-						<TagWidget tone="neutral">{status.branch}</TagWidget>
+						<Branches
+							branches={overview.branches}
+							current={status.branch}
+							busy={busyBranch}
+							switchHint={switchHint}
+							onSwitch={switchBranch}
+							onCreate={() => setIsNaming(true)}
+							onDelete={deleteBranch}
+						/>
 					</div>
+					<RevealWidget isOpen={isNaming}>
+						<form
+							className={editorStyles.git__naming}
+							onSubmit={event => {
+								event.preventDefault();
+								createBranch();
+							}}
+						>
+							<input
+								ref={nameRef}
+								type="text"
+								name="branch"
+								autoComplete="off"
+								spellCheck={false}
+								maxLength={100}
+								aria-label={t("editor.git.branch-name")}
+								placeholder={t("editor.git.branch-name")}
+								className={editorStyles["git__branch-input"]}
+								value={branchName}
+								onChange={event => setBranchName(event.target.value.replace(/\s+/g, "-"))}
+								onKeyDown={event => {
+									if (event.key !== "Escape") return;
+									event.preventDefault();
+									event.stopPropagation();
+									setIsNaming(false);
+									setBranchName("");
+								}}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								type="submit"
+								text={t("editor.git.create-branch")}
+								isLoading={!!busyBranch && busyBranch === branchName.trim()}
+								isDisabled={!branchName.trim()}
+							/>
+						</form>
+					</RevealWidget>
 					<CrossfadeWidget swapKey={changes.length > 0 ? "changes" : "clean"}>
 						{changes.length > 0 ? (
-							<Changes changes={changes} />
+							<Changes
+								changes={changes}
+								onOpen={path => onOpenDiff(path, "work")}
+							/>
 						) : (
 							<StyledTextWidget
 								size="s12"
@@ -185,6 +330,11 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 							event.preventDefault();
 							void commit();
 						}}
+						onKeyDown={event => {
+							if (event.key !== "Enter" || !(IS_MAC ? event.metaKey : event.ctrlKey)) return;
+							event.preventDefault();
+							void commit();
+						}}
 					>
 						<TextAreaWidget
 							name="message"
@@ -197,13 +347,9 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 								setMessage(event.target.value);
 							}}
 						/>
-						<StyledTextWidget
-							size="s12"
-							weight="w400"
-							className={editorStyles.doc__text}
-						>
-							{t("editor.git.hint")}
-						</StyledTextWidget>
+						<RevealWidget isOpen={draftCount > 0}>
+							<NoticeWidget tone="warning">{t("editor.git.drafts", { count: draftCount })}</NoticeWidget>
+						</RevealWidget>
 						<RevealWidget isOpen={!!error}>
 							<NoticeWidget>{error}</NoticeWidget>
 						</RevealWidget>
@@ -216,6 +362,13 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 							isLoading={isCommitting}
 							isDisabled={!message.trim() || changes.length === 0}
 						/>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={editorStyles.git__shortcut}
+						>
+							{t("editor.git.commit-shortcut", { keys: IS_MAC ? "⌘ Enter" : "Ctrl Enter" })}
+						</StyledTextWidget>
 					</form>
 					<StyledTextWidget
 						size="s14"
@@ -285,7 +438,10 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 												))}
 											</svg>
 											{details[row.commit.hash] ? (
-												<Changes changes={details[row.commit.hash].changes} />
+												<Changes
+													changes={details[row.commit.hash].changes}
+													onOpen={path => onOpenDiff(path, row.commit.hash)}
+												/>
 											) : (
 												<LoaderSpinnerWidget
 													size={16}

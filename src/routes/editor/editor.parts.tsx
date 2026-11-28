@@ -16,6 +16,7 @@ import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { TerminalLine, TerminalOutput } from "@/interfaces/terminal.interface";
+import { diffOfTab } from "@/routes/editor/editor-diff.part";
 import {
 	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, TextAreaWidget, ToggleSwitchWidget, TooltipWidget
@@ -491,52 +492,58 @@ const Tabs: React.FC<{ tabs: string[]; active: string; changed: string[]; onOpen
 					event.currentTarget.scrollLeft += event.deltaY;
 				}}
 			>
-				{tabEntries.map(({ item: tab, key, isPresent, isNew }) => (
-					<RevealWidget
-						key={key}
-						isOpen={isPresent}
-						isAppearing={isNew}
-						isHorizontal
-					>
-						<div
-							data-file-tip={tab}
-							className={clsx(
-								editorStyles.tab,
-								{
-									[editorStyles["tab--active"]]: tab === active,
-									[editorStyles["tab--changed"]]: changed.includes(tab)
-								}
-							)}
-							onAuxClick={event => {
-								if (event.button !== 1) return;
-								event.preventDefault();
-								onClose(tab);
-							}}
+				{tabEntries.map(({ item: tab, key, isPresent, isNew }) => {
+					const diff = diffOfTab(tab);
+					const filePath = diff?.path ?? tab;
+					return (
+						<RevealWidget
+							key={key}
+							isOpen={isPresent}
+							isAppearing={isNew}
+							isHorizontal
 						>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={tab === active}
-								className={editorStyles.tab__name}
-								onClick={() => onOpen(tab)}
+							<div
+								data-file-tip={diff ? t(diff.ref === "work" ? "editor.diff.tip-work" : "editor.diff.tip-commit", { path: diff.path, hash: diff.ref.slice(0, 7) }) : tab}
+								className={clsx(
+									editorStyles.tab,
+									{
+										[editorStyles["tab--active"]]: tab === active,
+										[editorStyles["tab--changed"]]: changed.includes(tab),
+										[editorStyles["tab--diff"]]: !!diff
+									}
+								)}
+								onAuxClick={event => {
+									if (event.button !== 1) return;
+									event.preventDefault();
+									onClose(tab);
+								}}
 							>
-								<FileIcon
-									path={tab}
-									kind="file"
-								/>
-								{tab.slice(tab.lastIndexOf("/") + 1)}
-							</button>
-							<button
-								type="button"
-								aria-label={t("editor.close-tab", { name: tab })}
-								className={editorStyles.tab__close}
-								onClick={() => onClose(tab)}
-							>
-								<CloseIcon size={12} />
-							</button>
-						</div>
-					</RevealWidget>
-				))}
+								<button
+									type="button"
+									role="tab"
+									aria-selected={tab === active}
+									className={editorStyles.tab__name}
+									onClick={() => onOpen(tab)}
+								>
+									<FileIcon
+										path={filePath}
+										kind="file"
+									/>
+									{filePath.slice(filePath.lastIndexOf("/") + 1)}
+									{diff && <span className={editorStyles.tab__ref}>{diff.ref === "work" ? t("editor.diff.work-short") : diff.ref.slice(0, 7)}</span>}
+								</button>
+								<button
+									type="button"
+									aria-label={t("editor.close-tab", { name: filePath })}
+									className={editorStyles.tab__close}
+									onClick={() => onClose(tab)}
+								>
+									<CloseIcon size={12} />
+								</button>
+							</div>
+						</RevealWidget>
+					);
+				})}
 			</div>
 		</TooltipWidget>
 	);
@@ -548,7 +555,7 @@ const RUN_ID_LENGTH = 16;
 
 const newRunId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(RUN_ID_LENGTH)), byte => "abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36]).join("");
 
-const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boolean; onFilesChanged: () => void }> = ({ project, files, isOffline, onFilesChanged }) => {
+const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boolean; onFilesChanged: () => void; onGitUsed: () => void }> = ({ project, files, isOffline, onFilesChanged, onGitUsed }) => {
 	const { t } = useTranslation();
 	const [lines, setLines] = useState<TerminalLine[]>([]);
 	const [command, setCommand] = useState("");
@@ -610,6 +617,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 			else if (result.exitCode !== 0) notes.push({ text: t("editor.terminal.failed", { code: result.exitCode }), tone: "error" });
 			setLines(current => [...current, ...(result.lines ?? []), ...notes]);
 			if (result.filesChanged) onFilesChanged();
+			else if (/(^|[;&|]\s*)git\b/.test(entered.trim())) onGitUsed();
 		} catch (caught) {
 			setLines(current => [...current, { text: errorMessage(caught), tone: "error" }]);
 		} finally {

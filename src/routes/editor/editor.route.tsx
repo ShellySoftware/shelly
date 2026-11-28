@@ -18,7 +18,9 @@ import { FileEncoding, Project, ProjectFile, ProjectFileChange } from "@/interfa
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
 import { EditorFinder, FinderMode } from "@/routes/editor/editor-finder.part";
+import { DiffTarget, diffOfTab, diffTabOf, EditorDiff } from "@/routes/editor/editor-diff.part";
 import { EditorGit } from "@/routes/editor/editor-git.part";
+import { gitOverviewStore, useGitOverview } from "@/hooks/git-overview.use";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
 	ButtonIconWidget, ButtonWidget, CodeEditorTypes, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
@@ -48,10 +50,13 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const [tabs, setTabs] = useStoredState<string[]>(`shelly.editor.${id}.tabs`, [], isStringList);
 	const [path, setPath] = useStoredState<string>(`shelly.editor.${id}.active`, "", isString);
 	const isFirstOpenRef = useRef(true);
+	const [diff, setDiff] = useState<DiffTarget | null>(null);
+	const [isDiffActive, setIsDiffActive] = useState(false);
 
 	const openFile = useCallback((opened: string) => {
 		setTabs(current => (current.includes(opened) ? current : [...current, opened]));
 		setPath(opened);
+		setIsDiffActive(false);
 	}, [setTabs, setPath]);
 	const filesPanel = usePanelWidth(FILES_WIDTH_KEY, FILES_WIDTH, 160, 520, 0.4);
 	const [isSideOpen, setIsSideOpen] = useStoredFlag(SIDE_OPEN_KEY, true);
@@ -129,6 +134,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	}, [id]);
 	const { status } = useRealtimeNode("projects", load);
 	const isServerDown = isOffline || status === "error";
+	const git = useGitOverview(id ?? "", !!project && !isServerDown, project?.version ?? "");
 
 	useEffect(() => {
 		void Promise.all([localCache.get<Project>(`project:${id}`), localCache.get<DraftCache>(`draft:${id}`)]).then(([cached, saved]) => {
@@ -240,6 +246,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		...files.filter(item => fileBytes(item) > FILE_LIMIT_BYTES).map(item => t("editor.problems.too-large", { path: item.path, limit: formatBytes(FILE_LIMIT_BYTES, i18n.language) }))
 	];
 	const openTabs = tabs.filter(tab => files.some(item => item.path === tab));
+	const isShowingDiff = isDiffActive && !!diff;
 	const file = openTabs.includes(path) ? files.find(item => item.path === path) : files.find(item => item.path === openTabs[openTabs.length - 1]);
 
 	const formatFile = async (target: ProjectFile, content: string): Promise<string | null> => {
@@ -440,13 +447,27 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 					<div className={editorStyles.center__editor}>
 						<div className={editorStyles.center__tabs}>
 							<Editor.Tabs
-								tabs={openTabs}
-								active={file?.path ?? ""}
+								tabs={diff ? [...openTabs, diffTabOf(diff)] : openTabs}
+								active={isDiffActive && diff ? diffTabOf(diff) : file?.path ?? ""}
 								changed={changes.map(change => change.path)}
-								onOpen={setPath}
-								onClose={closeTab}
+								onOpen={opened => {
+									if (diffOfTab(opened)) {
+										setIsDiffActive(true);
+										return;
+									}
+									setIsDiffActive(false);
+									setPath(opened);
+								}}
+								onClose={closing => {
+									if (diffOfTab(closing)) {
+										setDiff(null);
+										setIsDiffActive(false);
+										return;
+									}
+									closeTab(closing);
+								}}
 							/>
-							{file && !file.encoding && canFormat(file.path) && (
+							{!isShowingDiff && file && !file.encoding && canFormat(file.path) && (
 								<TooltipWidget
 									text={t("editor.format")}
 									shortcut={FORMAT_SHORTCUT}
@@ -463,7 +484,13 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							)}
 						</div>
 						<div className={editorStyles.center__file}>
-							{!file && (
+							{isShowingDiff && diff && (
+								<EditorDiff
+									project={project.id}
+									target={diff}
+								/>
+							)}
+							{!isShowingDiff && !file && (
 								<StyledTextWidget
 									size="s14"
 									weight="w400"
@@ -472,8 +499,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 									{t("editor.no-tabs")}
 								</StyledTextWidget>
 							)}
-							{file?.encoding && <Editor.Binary file={file} />}
-							{file && !file.encoding && (
+							{!isShowingDiff && file?.encoding && <Editor.Binary file={file} />}
+							{!isShowingDiff && file && !file.encoding && (
 								<CodeEditorWidget
 									path={file.path}
 									content={file.content}
@@ -526,7 +553,9 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 								onFilesChanged={() => {
 									isFreshRef.current = false;
 									void load().catch(() => undefined);
+									void gitOverviewStore.refresh(project.id);
 								}}
+								onGitUsed={() => void gitOverviewStore.refresh(project.id)}
 							/>
 						</div>
 						{bottom === "logs" && <Editor.Logs logs={project.logs} />}
@@ -541,7 +570,11 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 						>
 							<SegmentedControlWidget
 								label={t("editor.side.label")}
-								options={[{ value: "docs", label: t("editor.side.docs") }, { value: "ai", label: t("editor.side.ai") }, { value: "git", label: t("editor.side.git") }]}
+								options={[
+									{ value: "docs", label: t("editor.side.docs") },
+									{ value: "ai", label: t("editor.side.ai") },
+									{ value: "git", label: t("editor.side.git"), badge: git.overview?.status.changes.length }
+								]}
 								value={side}
 								onChange={setSide}
 							/>
@@ -579,11 +612,16 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							{side === "git" && (
 								<EditorGit
 									project={project.id}
+									state={git}
 									isOffline={isServerDown}
-									refreshKey={project.version}
+									draftCount={changes.length}
 									onPulled={() => {
 										isFreshRef.current = false;
 										void load().catch(() => undefined);
+									}}
+									onOpenDiff={(diffPath, ref) => {
+										setDiff({ path: diffPath, ref });
+										setIsDiffActive(true);
 									}}
 								/>
 							)}
