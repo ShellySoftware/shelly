@@ -18,7 +18,6 @@ import { StorageRoute } from "@/routes/storage/storage.route";
 import { TasksRoute } from "@/routes/tasks/tasks.route";
 import { OverviewRoute } from "@/routes/overview/overview.route";
 import { DevicesRoute } from "@/routes/devices/devices.route";
-import { EditorRoute } from "@/routes/editor/editor.route";
 import { FilesRoute } from "@/routes/files/files.route";
 import { JournalRoute } from "@/routes/journal/journal.route";
 import { ProjectsRoute } from "@/routes/projects/projects.route";
@@ -29,6 +28,8 @@ import { SignInRoute } from "@/routes/sign-in.route";
 import { ButtonWidget, NoticeWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { session } from "@/utils/session.util";
+
+const EditorRoute = React.lazy(() => import("@/routes/editor/editor.route").then(module => ({ default: module.EditorRoute })));
 
 type Gate = "loading" | "server" | "setup" | "sign-in" | "app" | ApiError;
 
@@ -137,7 +138,7 @@ export const App: React.FC = () => {
 			<RealtimeProvider isSignedIn={false}>
 				<BrowserRouter>
 					<Routes>
-						<Route path="editor/:id" element={<EditorRoute isOffline />} />
+						<Route path="editor/:id" element={<React.Suspense fallback={null}><EditorRoute isOffline /></React.Suspense>} />
 					</Routes>
 				</BrowserRouter>
 			</RealtimeProvider>
@@ -200,7 +201,7 @@ export const App: React.FC = () => {
 							)}
 						/>
 					)}
-					{gate === "app" && <Route path="editor/:id" element={<EditorRoute />} />}
+					{gate === "app" && <Route path="editor/:id" element={<React.Suspense fallback={null}><EditorRoute /></React.Suspense>} />}
 					{gate === "app" && (
 						<Route
 							element={(

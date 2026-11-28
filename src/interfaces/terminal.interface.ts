@@ -16,4 +16,5 @@ export interface TerminalOutput {
 	project: string;
 	runId: string;
 	lines: { text: string; stream: "stdout" | "stderr" }[];
+	partial?: string | null;
 }

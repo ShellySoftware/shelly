@@ -1,12 +1,14 @@
-import { CompletionSource } from "@codemirror/autocomplete";
+import { Completion, CompletionContext, CompletionResult, CompletionSource } from "@codemirror/autocomplete";
 import { indentWithTab } from "@codemirror/commands";
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
 import { vue } from "@codemirror/lang-vue";
+import { Diagnostic, linter, lintGutter } from "@codemirror/lint";
 import { HighlightStyle, indentUnit, LanguageDescription, syntaxHighlighting } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
+import { openSearchPanel, search } from "@codemirror/search";
 import { unifiedMergeView } from "@codemirror/merge";
 import { Compartment, EditorState, Extension } from "@codemirror/state";
 import { EditorView, hoverTooltip, keymap, tooltips } from "@codemirror/view";
@@ -14,6 +16,7 @@ import { tags } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import React, { useEffect, useRef } from "react";
 import codeEditorStyles from "./code-editor.module.scss";
+import { createSearchPanel, SHOW_REPLACE } from "./code-editor-search.part";
 import { useLatest } from "@/hooks/latest.use";
 
 const THEME = EditorView.theme({
@@ -131,7 +134,27 @@ const THEME = EditorView.theme({
 	".cm-changeGutter": { width: "3px", paddingLeft: "0" },
 	".cm-changedLineGutter": { background: "var(--base-color-success) !important" },
 	".cm-deletedLineGutter": { background: "var(--base-color-danger) !important" },
-	".cm-panels": { color: "var(--base-color-text-primary)", backgroundColor: "var(--base-color-bg-secondary)" }
+	".cm-tooltip.cm-tooltip-lint": { padding: "4px" },
+	".cm-diagnostic": {
+		maxWidth: "420px",
+		padding: "6px 10px 6px 12px",
+		fontSize: "12px",
+		lineHeight: "1.5",
+		whiteSpace: "pre-wrap",
+		borderLeft: "3px solid var(--base-color-text-muted)",
+		borderRadius: "4px"
+	},
+	".cm-diagnostic-error": { borderLeftColor: "var(--code-color-invalid)" },
+	".cm-diagnostic-warning": { borderLeftColor: "var(--code-color-meta)" },
+	".cm-lintRange-error": { backgroundImage: "none", textDecoration: "underline wavy var(--code-color-invalid)", textDecorationSkipInk: "none", textUnderlineOffset: "3px" },
+	".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "underline wavy var(--code-color-meta)", textDecorationSkipInk: "none", textUnderlineOffset: "3px" },
+	".cm-lint-marker": { width: "10px", height: "10px" },
+	".cm-panels": { color: "var(--base-color-text-primary)", backgroundColor: "var(--base-color-bg-secondary)" },
+	".cm-panels.cm-panels-top": { position: "absolute", top: "8px", right: "12px", left: "auto", zIndex: "20", backgroundColor: "transparent", border: "none" },
+	".cm-panels.cm-panels-bottom": { borderTop: "1px solid var(--base-color-border-faint)" },
+	".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--code-color-meta) 22%, transparent)", outline: "none", borderRadius: "2px" },
+	".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--code-color-meta) 48%, transparent)" },
+	".cm-selectionMatch": { backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.08)" }
 });
 
 const HIGHLIGHT = syntaxHighlighting(HighlightStyle.define([
@@ -158,6 +181,49 @@ const HIGHLIGHT = syntaxHighlighting(HighlightStyle.define([
 
 const LANGUAGE = new Compartment();
 
+export interface CodeEditorTypes {
+	diagnostics: (content: string) => Promise<Diagnostic[]>;
+	completions: (content: string, position: number) => Promise<{ isMember: boolean; options: { label: string; kind: string; sortText: string }[] } | null>;
+	info: (content: string, position: number) => Promise<{ from: number; to: number; text: string; documentation: string } | null>;
+}
+
+const COMPLETION_TYPES: Record<string, string> = {
+	method: "method",
+	function: "function",
+	"local function": "function",
+	property: "property",
+	getter: "property",
+	setter: "property",
+	var: "variable",
+	let: "variable",
+	"local var": "variable",
+	parameter: "variable",
+	const: "constant",
+	class: "class",
+	"local class": "class",
+	interface: "interface",
+	type: "type",
+	enum: "enum",
+	"enum member": "constant",
+	module: "namespace",
+	keyword: "keyword"
+}
+
+const typeCompletions = (types: CodeEditorTypes, context: CompletionContext): Promise<CompletionResult | null> | null => {
+	const word = context.matchBefore(/[\w$]*$/);
+	const isAfterDot = context.state.sliceDoc(Math.max(0, (word?.from ?? context.pos) - 1), word?.from ?? context.pos) === ".";
+	if (!context.explicit && !isAfterDot && (!word || word.text.length === 0)) return null;
+	return types.completions(context.state.doc.toString(), context.pos).then(found => {
+		if (!found || found.options.length === 0) return null;
+		const options: Completion[] = found.options.map(option => ({
+			label: option.label,
+			type: COMPLETION_TYPES[option.kind] ?? "text",
+			boost: -Math.min(99, Number.parseInt(option.sortText, 10) || 0)
+		}));
+		return { from: word?.from ?? context.pos, options, validFor: /^[\w$]*$/ }
+	});
+}
+
 export interface CodeEditorHover {
 	title: string;
 	text: string;
@@ -183,8 +249,10 @@ export const CodeEditorWidget: React.FC<{
 	reveal?: { line: number; key: number } | null;
 	completions?: CompletionSource;
 	hover?: (text: string) => CodeEditorHover | null;
+	types?: CodeEditorTypes;
+	onFormat?: (content: string) => Promise<string | null>;
 	onChange: (content: string) => void;
-}> = ({ path, content, original, revision, label, reveal = null, completions, hover, onChange }) => {
+}> = ({ path, content, original, revision, label, reveal = null, completions, hover, types, onFormat, onChange }) => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const viewRef = useRef<EditorView | null>(null);
 	const statesRef = useRef(new Map<string, EditorState>());
@@ -192,6 +260,8 @@ export const CodeEditorWidget: React.FC<{
 	const onChangeRef = useLatest(onChange);
 	const completionsRef = useLatest(completions);
 	const hoverRef = useLatest(hover);
+	const onFormatRef = useLatest(onFormat);
+	const typesRef = useLatest(types);
 
 	useEffect(() => {
 		const view = new EditorView({ parent: containerRef.current ?? undefined });
@@ -217,27 +287,65 @@ export const CodeEditorWidget: React.FC<{
 			doc: content,
 			extensions: [
 				basicSetup,
-				keymap.of([indentWithTab]),
+				search({ top: true, createPanel: createSearchPanel }),
+				keymap.of([indentWithTab, {
+					key: "Mod-h",
+					preventDefault: true,
+					run: view => {
+						openSearchPanel(view);
+						view.dispatch({ effects: SHOW_REPLACE.of(null) });
+						return true;
+					}
+				}, {
+					key: "Shift-Alt-f",
+					preventDefault: true,
+					run: view => {
+						const format = onFormatRef.current;
+						if (!format) return false;
+						const before = view.state.doc.toString();
+						void format(before).then(after => {
+							if (after === null || after === before || view.state.doc.toString() !== before) return;
+							let start = 0;
+							while (start < before.length && start < after.length && before[start] === after[start]) start++;
+							let end = 0;
+							while (end < before.length - start && end < after.length - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end++;
+							view.dispatch({ changes: { from: start, to: before.length - end, insert: after.slice(start, after.length - end) }, userEvent: "format" });
+						});
+						return true;
+					}
+				}]),
 				EditorState.tabSize.of(4),
 				tooltips({ parent: document.body }),
 				indentUnit.of("\t"),
 				LANGUAGE.of(known),
 				original === undefined ? [] : unifiedMergeView({ original, mergeControls: false, gutter: true }),
-				javascriptLanguage.data.of({ autocomplete: (context => completionsRef.current?.(context) ?? null) satisfies CompletionSource }),
-				hoverTooltip((view, position) => {
+				javascriptLanguage.data.of({
+					autocomplete: (async context => {
+						const fromSdk = await completionsRef.current?.(context);
+						if (fromSdk) return fromSdk;
+						const typed = typesRef.current;
+						return typed ? typeCompletions(typed, context) : null;
+					}) satisfies CompletionSource
+				}),
+				linter(async view => (await typesRef.current?.diagnostics(view.state.doc.toString())) ?? [], { delay: 500 }),
+				lintGutter(),
+				hoverTooltip(async (view, position) => {
 					const line = view.state.doc.lineAt(position);
 					const before = /[\w.]*$/.exec(line.text.slice(0, position - line.from))?.[0] ?? "";
 					const after = /^\w*/.exec(line.text.slice(position - line.from))?.[0] ?? "";
-					const found = before || after ? hoverRef.current?.(before + after) : null;
+					const sdk = before || after ? hoverRef.current?.(before + after) : null;
+					const typed = sdk ? null : await typesRef.current?.info(view.state.doc.toString(), position);
+					const found = sdk ?? (typed ? { title: typed.text, text: typed.documentation } : null);
 					if (!found) return null;
 					return {
-						pos: position - before.length,
-						end: position + after.length,
+						pos: typed ? typed.from : position - before.length,
+						end: typed ? typed.to : position + after.length,
 						above: true,
 						create: () => {
 							const dom = document.createElement("div");
 							dom.className = codeEditorStyles["code-editor-widget__hover"];
-							dom.append(Object.assign(document.createElement("code"), { textContent: found.title }), Object.assign(document.createElement("p"), { textContent: found.text }));
+							dom.append(Object.assign(document.createElement("code"), { textContent: found.title }));
+							if (found.text) dom.append(Object.assign(document.createElement("p"), { textContent: found.text }));
 							return { dom }
 						}
 					}

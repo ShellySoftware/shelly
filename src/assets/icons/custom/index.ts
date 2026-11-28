@@ -7,6 +7,7 @@ export * from "@/assets/icons/custom/icons/dice.icon";
 export * from "@/assets/icons/custom/icons/disk.icon";
 export * from "@/assets/icons/custom/icons/external.icon";
 export * from "@/assets/icons/custom/icons/folder-plus.icon";
+export * from "@/assets/icons/custom/icons/format.icon";
 export * from "@/assets/icons/custom/icons/loupe.icon";
 export * from "@/assets/icons/custom/icons/monitor.icon";
 export * from "@/assets/icons/custom/icons/moon.icon";

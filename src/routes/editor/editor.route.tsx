@@ -7,7 +7,8 @@ import editorStyles from "./editor.module.scss";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { usePanelWidth, useStoredFlag } from "@/hooks/panel-width.use";
 import { isString, isStringList, useStoredState } from "@/hooks/stored-state.use";
-import { CloseIcon, PanelRightIcon } from "@/assets/icons/custom";
+import { CloseIcon, FormatIcon, PanelRightIcon } from "@/assets/icons/custom";
+import { FORMAT_SHORTCUT } from "@/constants/shortcut.constant";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
@@ -16,12 +17,15 @@ import { sdkApi } from "@/api/sdk.api";
 import { FileEncoding, Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
+import { EditorFinder, FinderMode } from "@/routes/editor/editor-finder.part";
 import { EditorGit } from "@/routes/editor/editor-git.part";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
-	ButtonIconWidget, ButtonWidget, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
+	ButtonIconWidget, ButtonWidget, CodeEditorTypes, CodeEditorWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { canFormat, formatCode, projectFormatOptions } from "@/utils/format-code.util";
+import { isTypeChecked, typescriptService } from "@/utils/typescript-service.util";
 import { localCache } from "@/utils/local-cache.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { codeProblems, FILE_LIMIT_BYTES, fileBytes, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
@@ -108,6 +112,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const [error, setError] = useState<string | null>(null);
 	const [side, setSide] = useState<"docs" | "ai" | "git">("docs");
 	const [bottom, setBottom] = useState<"terminal" | "logs">("terminal");
+	const [finder, setFinder] = useState<FinderMode | null>(null);
+	const [lastFinder, setLastFinder] = useState<FinderMode>("files");
 	const [isCacheChecked, setIsCacheChecked] = useState(false);
 	const isFreshRef = useRef(false);
 	const isDraftRestoredRef = useRef(false);
@@ -147,6 +153,19 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		return () => clearTimeout(timer);
 	}, [draft, draftEncodings, id]);
 	useRealtimeEvent("projects:updated", () => void load().catch(() => undefined));
+
+	useEffect(() => {
+		if (!project) return;
+		const timer = setTimeout(() => {
+			const texts: Record<string, string> = Object.fromEntries(project.files.filter(item => !item.encoding).map(item => [item.path, item.content]));
+			for (const [changed, content] of Object.entries(draft)) {
+				if (content === null || draftEncodings[changed]) delete texts[changed];
+				else texts[changed] = content;
+			}
+			void typescriptService.sync(texts);
+		}, 400);
+		return () => clearTimeout(timer);
+	}, [project, draft, draftEncodings]);
 	const isRevealed = useRevealOnce("editor", id, !!project);
 
 	useEffect(() => {
@@ -160,6 +179,20 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		if (asked) openFile(asked);
 		else if (tabs.length === 0 && project.files[0]) openFile(project.files[0].path);
 	}, [project, tabs.length, openFile]);
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+			const key = event.key.toLowerCase();
+			const mode: FinderMode | null = key === "p" && !event.shiftKey ? "files" : key === "f" && event.shiftKey ? "text" : null;
+			if (!mode) return;
+			event.preventDefault();
+			setFinder(mode);
+			setLastFinder(mode);
+		}
+		window.addEventListener("keydown", onKeyDown, { capture: true });
+		return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
+	}, []);
 
 	useEffect(() => subscribe<{ project: string; file: string; line: number }>("editor:reveal", place => {
 		if (place.project !== id) return;
@@ -208,6 +241,38 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	];
 	const openTabs = tabs.filter(tab => files.some(item => item.path === tab));
 	const file = openTabs.includes(path) ? files.find(item => item.path === path) : files.find(item => item.path === openTabs[openTabs.length - 1]);
+
+	const formatFile = async (target: ProjectFile, content: string): Promise<string | null> => {
+		if (!canFormat(target.path)) return null;
+		const config = files.find(item => item.path === ".prettierrc" || item.path === ".prettierrc.json")?.content ?? null;
+		try {
+			const formatted = await formatCode(target.path, content, projectFormatOptions(config));
+			setError(null);
+			return formatted;
+		} catch (caught) {
+			setError(t("editor.format-failed", { message: caught instanceof Error ? caught.message.split("\n")[0] : String(caught) }));
+			return null;
+		}
+	}
+
+	const formatOpened = async () => {
+		if (!file || file.encoding) return;
+		const formatted = await formatFile(file, file.content);
+		if (formatted === null || formatted === file.content) return;
+		touch({ [file.path]: formatted });
+		setRevision(current => current + 1);
+	}
+
+	const typesOf = (filePath: string): CodeEditorTypes | undefined => (isTypeChecked(filePath) ? {
+		diagnostics: async text => ((await typescriptService.diagnostics(filePath, text)) ?? []).map(item => ({
+			from: Math.min(item.from, text.length),
+			to: Math.min(Math.max(item.to, item.from), text.length),
+			severity: item.severity,
+			message: item.message
+		})),
+		completions: (text, position) => typescriptService.completions(filePath, text, position),
+		info: (text, position) => typescriptService.info(filePath, text, position)
+	} : undefined);
 
 	const closeTab = (closing: string) => {
 		const index = openTabs.indexOf(closing);
@@ -341,6 +406,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 				/>
 				<Editor.Files
 					files={files}
+					onSearch={() => setFinder(lastFinder)}
 					active={file?.path ?? ""}
 					changed={changes.map(change => change.path)}
 					storageKey={`shelly.editor.${id}`}
@@ -372,13 +438,30 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 				/>
 				<div className={editorStyles.center}>
 					<div className={editorStyles.center__editor}>
-						<Editor.Tabs
-							tabs={openTabs}
-							active={file?.path ?? ""}
-							changed={changes.map(change => change.path)}
-							onOpen={setPath}
-							onClose={closeTab}
-						/>
+						<div className={editorStyles.center__tabs}>
+							<Editor.Tabs
+								tabs={openTabs}
+								active={file?.path ?? ""}
+								changed={changes.map(change => change.path)}
+								onOpen={setPath}
+								onClose={closeTab}
+							/>
+							{file && !file.encoding && canFormat(file.path) && (
+								<TooltipWidget
+									text={t("editor.format")}
+									shortcut={FORMAT_SHORTCUT}
+								>
+									<ButtonIconWidget
+										variant="tertiary"
+										icon={FormatIcon}
+										label={t("editor.format")}
+										size={18}
+										className={editorStyles.center__action}
+										onClick={() => void formatOpened()}
+									/>
+								</TooltipWidget>
+							)}
+						</div>
 						<div className={editorStyles.center__file}>
 							{!file && (
 								<StyledTextWidget
@@ -403,6 +486,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 										const doc = sdkDocAt(scopeOf(file.path).docs, text);
 										return doc ? { title: doc.signature, text: pickLocalized(doc.summary, i18n.language) } : null;
 									}}
+									types={typesOf(file.path)}
+									onFormat={content => formatFile(file, content)}
 									onChange={content => touch({ [file.path]: content })}
 								/>
 							)}
@@ -530,6 +615,22 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 					</div>
 				</aside>
 			</div>
+			<EditorFinder
+				isOpen={finder !== null}
+				mode={finder ?? lastFinder}
+				files={files}
+				recent={openTabs}
+				onModeChange={mode => {
+					setFinder(mode);
+					setLastFinder(mode);
+				}}
+				onClose={() => setFinder(null)}
+				onOpen={(opened, line) => {
+					setFinder(null);
+					openFile(opened);
+					if (line !== null) setReveal(current => ({ line, key: (current?.key ?? 0) + 1 }));
+				}}
+			/>
 		</main>
 	);
 }

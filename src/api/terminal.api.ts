@@ -12,5 +12,6 @@ export const terminalApi = {
 		() => ({ exitCode: 0, isTimedOut: false, isStopped: false, isTruncated: false, filesChanged: false, lines: terminalRunMock(command, files) }),
 		600
 	),
+	input: (project: string, runId: string, text: string, isEnd = false): Promise<void> => previewOr(() => request<void>("POST", `${at(project)}/${runId}/input`, isEnd ? { text, isEnd } : { text }), () => undefined),
 	stop: (project: string, runId: string): Promise<void> => previewOr(() => request<void>("POST", `${at(project)}/${runId}/stop`), () => undefined)
 }

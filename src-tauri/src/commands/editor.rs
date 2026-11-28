@@ -1,7 +1,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::application::ui::window::menu;
+use crate::application::ui::window::{browser_defaults, menu};
 use crate::backend::api::ApiError;
 
 const EDITOR_WINDOW_PREFIX: &str = "editor-";
@@ -59,5 +59,6 @@ pub async fn editor_open(app: AppHandle, project: String, file: Option<String>, 
         .build()
         .map_err(|_| ApiError::new(0, "unknown"))?;
     menu::track(&window);
+    browser_defaults::lock(&window);
     Ok(())
 }

@@ -2,7 +2,7 @@ mod application;
 mod backend;
 mod commands;
 
-use application::ui::window::{menu, placement, restore};
+use application::ui::window::{browser_defaults, menu, placement, restore};
 use tauri::{Manager, WindowEvent};
 
 pub const MAIN_WINDOW: &str = "main";
@@ -68,6 +68,7 @@ pub fn run() {
                     _ => {}
                 });
                 menu::track(&window);
+                browser_defaults::lock(&window);
                 fit_main_window_to_monitor(&window);
                 restore::track(&window);
                 let _ = window.show();

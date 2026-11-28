@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { PaperPlusIcon, UploadIcon } from "@/assets/icons/iconly/bold";
-import { ChevronDownIcon, CloseIcon, FolderPlusIcon } from "@/assets/icons/custom";
+import { FIND_FILE_SHORTCUT } from "@/constants/shortcut.constant";
+import { ChevronDownIcon, CloseIcon, FolderPlusIcon, LoupeIcon } from "@/assets/icons/custom";
 import { isStringList, useStoredState } from "@/hooks/stored-state.use";
 import editorStyles from "./editor.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -54,8 +55,9 @@ const Files: React.FC<{
 	onUpload: (files: ProjectFile[]) => void;
 	onRename: (renames: [string, string][]) => void;
 	onDelete: (paths: string[]) => void;
+	onSearch: () => void;
 	storageKey: string;
-}> = ({ files, active, changed, onOpen, onAdd, onUpload, onRename, onDelete, storageKey }) => {
+}> = ({ files, active, changed, onOpen, onAdd, onUpload, onRename, onDelete, onSearch, storageKey }) => {
 	const { t, i18n } = useTranslation();
 	const menuRef = useRef<DropdownMenuHandle>(null);
 	const uploadRef = useRef<HTMLInputElement>(null);
@@ -284,6 +286,19 @@ const Files: React.FC<{
 				>
 					{t("editor.files")}
 				</StyledTextWidget>
+				<TooltipWidget
+					text={t("editor.search")}
+					shortcut={FIND_FILE_SHORTCUT}
+				>
+					<button
+						type="button"
+						aria-label={t("editor.search")}
+						className={editorStyles.files__action}
+						onClick={onSearch}
+					>
+						<LoupeIcon size={14} />
+					</button>
+				</TooltipWidget>
 				<TooltipWidget text={t("editor.new-file")}>
 					<button
 						type="button"
@@ -540,6 +555,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 	const [history, setHistory] = useState<string[]>([]);
 	const [cursor, setCursor] = useState<number | null>(null);
 	const [isRunning, setIsRunning] = useState(false);
+	const [partial, setPartial] = useState<string | null>(null);
 	const runIdRef = useRef<string | null>(null);
 	const linesRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -555,7 +571,16 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 		const output = data as TerminalOutput;
 		if (output.project !== project || output.runId !== runIdRef.current) return;
 		setLines(current => [...current, ...output.lines.map(line => ({ text: line.text, tone: line.stream === "stderr" ? "muted" as const : "plain" as const }))]);
+		setPartial(output.partial ?? null);
 	});
+
+	const answer = (isEnd = false) => {
+		const runId = runIdRef.current;
+		if (!runId) return;
+		const text = isEnd ? command : `${command}\n`;
+		setCommand("");
+		void terminalApi.input(project, runId, text, isEnd).catch(() => undefined);
+	}
 
 	const stop = () => {
 		const runId = runIdRef.current;
@@ -589,6 +614,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 			setLines(current => [...current, { text: errorMessage(caught), tone: "error" }]);
 		} finally {
 			runIdRef.current = null;
+			setPartial(null);
 			setIsRunning(false);
 			inputRef.current?.focus();
 		}
@@ -624,17 +650,18 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 				className={editorStyles.terminal__prompt}
 				onSubmit={event => {
 					event.preventDefault();
-					void run();
+					if (isRunning) answer();
+					else void run();
 				}}
 			>
-				<span className={editorStyles.log__time}>{project} $</span>
+				{isRunning ? partial && <span className={editorStyles.terminal__question}>{partial}</span> : <span className={editorStyles.log__time}>{project} $</span>}
 				<input
 					ref={inputRef}
 					type="text"
 					spellCheck={false}
 					autoComplete="off"
-					aria-label={t("editor.terminal.input")}
-					readOnly={isRunning || isOffline}
+					aria-label={t(isRunning ? "editor.terminal.answer" : "editor.terminal.input")}
+					readOnly={isOffline}
 					value={command}
 					onChange={event => setCommand(event.target.value)}
 					onKeyDown={event => {
@@ -642,6 +669,11 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 							event.preventDefault();
 							stop();
 						}
+						if (event.key === "d" && event.ctrlKey && isRunning) {
+							event.preventDefault();
+							answer(true);
+						}
+						if (isRunning) return;
 						if (event.key === "ArrowUp") {
 							event.preventDefault();
 							recall(-1);

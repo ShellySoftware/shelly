@@ -173,3 +173,4 @@ export * from "@/assets/icons/files/icons/folder-test-root.icon";
 export * from "@/assets/icons/files/icons/folder-vendor.icon";
 export * from "@/assets/icons/files/icons/folder-windows.icon";
 export * from "@/assets/icons/files/icons/folder-www.icon";
+export * from "@/assets/icons/files/icons/file-shelly.icon";

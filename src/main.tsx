@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
+import { blockBrowserMenu, blockBrowserShortcuts } from "@/utils/browser-defaults.util";
 import { initI18n } from "@/utils/i18n.util";
 import { trackPrimaryPress } from "@/utils/press-state.util";
 import { quietFocusAfterMouseEscape } from "@/utils/quiet-focus.util";
@@ -19,6 +20,8 @@ initI18n();
 trackPrimaryPress();
 quietFocusAfterMouseEscape();
 trackTabFocus();
+blockBrowserShortcuts();
+blockBrowserMenu();
 
 createRoot(document.getElementById("root")!).render(
 	<React.StrictMode>
