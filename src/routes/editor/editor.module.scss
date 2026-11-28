@@ -1126,3 +1126,24 @@
 	font-size: 11px;
 	color: var(--base-color-text-secondary);
 }
+
+.terminal__line--muted {
+	color: var(--base-color-text-secondary);
+}
+
+.terminal__stop {
+	@include focus-ring;
+
+	flex-shrink: 0;
+	padding: 2px var(--spacing-small);
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--base-color-danger);
+	background-color: rgba(var(--base-color-danger-rgb), 0.1);
+	border-radius: 6px;
+	transition: background-color var(--ease-out-02s);
+
+	&:hover {
+		background-color: rgba(var(--base-color-danger-rgb), 0.16);
+	}
+}

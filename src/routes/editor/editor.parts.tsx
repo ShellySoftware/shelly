@@ -7,13 +7,14 @@ import { ChevronDownIcon, CloseIcon, FolderPlusIcon } from "@/assets/icons/custo
 import { isStringList, useStoredState } from "@/hooks/stored-state.use";
 import editorStyles from "./editor.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { aiApi } from "@/api/ai.api";
 import { terminalApi } from "@/api/terminal.api";
 import { AiConnection, AiConnectionKind, AiProvider, AiMessage } from "@/interfaces/ai.interface";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { ProjectFile, ProjectFileChange, ProjectLog } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
-import { TerminalLine } from "@/interfaces/terminal.interface";
+import { TerminalLine, TerminalOutput } from "@/interfaces/terminal.interface";
 import {
 	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
@@ -501,38 +502,66 @@ const Tabs: React.FC<{ tabs: string[]; active: string; changed: string[]; onOpen
 
 Tabs.displayName = "Editor.Tabs";
 
-const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project, files }) => {
+const RUN_ID_LENGTH = 16;
+
+const newRunId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(RUN_ID_LENGTH)), byte => "abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36]).join("");
+
+const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boolean; onFilesChanged: () => void }> = ({ project, files, isOffline, onFilesChanged }) => {
 	const { t } = useTranslation();
 	const [lines, setLines] = useState<TerminalLine[]>([]);
 	const [command, setCommand] = useState("");
 	const [history, setHistory] = useState<string[]>([]);
 	const [cursor, setCursor] = useState<number | null>(null);
 	const [isRunning, setIsRunning] = useState(false);
+	const runIdRef = useRef<string | null>(null);
 	const linesRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
-		linesRef.current?.scrollTo({ top: linesRef.current.scrollHeight });
-	}, [lines.length, isRunning]);
+		const list = linesRef.current;
+		if (!list) return;
+		const isNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+		if (isNearBottom || lines[lines.length - 1]?.tone === "command") list.scrollTo({ top: list.scrollHeight });
+	}, [lines, isRunning]);
+
+	useRealtimeEvent("terminal:output", data => {
+		const output = data as TerminalOutput;
+		if (output.project !== project || output.runId !== runIdRef.current) return;
+		setLines(current => [...current, ...output.lines.map(line => ({ text: line.text, tone: line.stream === "stderr" ? "muted" as const : "plain" as const }))]);
+	});
+
+	const stop = () => {
+		const runId = runIdRef.current;
+		if (runId) void terminalApi.stop(project, runId).catch(() => undefined);
+	}
 
 	const run = async () => {
 		const entered = command.trim();
-		if (!entered || isRunning) return;
+		if (!entered || isRunning || isOffline) return;
 		setCommand("");
 		setCursor(null);
-		setHistory(current => [...current, entered]);
+		setHistory(current => (current[current.length - 1] === entered ? current : [...current, entered]));
 		if (entered === "clear") {
 			setLines([]);
 			return;
 		}
+		const runId = newRunId();
+		runIdRef.current = runId;
 		setLines(current => [...current, { text: `${project} $ ${entered}`, tone: "command" }]);
 		setIsRunning(true);
 		try {
-			const output = await terminalApi.run(project, entered, files);
-			setLines(current => [...current, ...output]);
+			const result = await terminalApi.run(project, runId, entered, files);
+			const notes: TerminalLine[] = [];
+			if (result.isTruncated) notes.push({ text: t("editor.terminal.truncated"), tone: "muted" });
+			if (result.isTimedOut) notes.push({ text: t("editor.terminal.timed-out"), tone: "error" });
+			else if (result.isStopped) notes.push({ text: t("editor.terminal.stopped"), tone: "muted" });
+			else if (result.exitCode !== 0) notes.push({ text: t("editor.terminal.failed", { code: result.exitCode }), tone: "error" });
+			setLines(current => [...current, ...(result.lines ?? []), ...notes]);
+			if (result.filesChanged) onFilesChanged();
 		} catch (caught) {
 			setLines(current => [...current, { text: errorMessage(caught), tone: "error" }]);
 		} finally {
+			runIdRef.current = null;
 			setIsRunning(false);
 			inputRef.current?.focus();
 		}
@@ -552,7 +581,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project
 			className={editorStyles.logs__lines}
 			onClick={() => !window.getSelection()?.toString() && inputRef.current?.focus()}
 		>
-			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t("editor.terminal.hint")}</span>}
+			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t(isOffline ? "editor.terminal.offline" : "editor.terminal.hint")}</span>}
 			{lines.map((line, index) => (
 				<span
 					key={index}
@@ -578,10 +607,14 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project
 					spellCheck={false}
 					autoComplete="off"
 					aria-label={t("editor.terminal.input")}
-					readOnly={isRunning}
+					readOnly={isRunning || isOffline}
 					value={command}
 					onChange={event => setCommand(event.target.value)}
 					onKeyDown={event => {
+						if (event.key === "c" && event.ctrlKey && isRunning && !window.getSelection()?.toString()) {
+							event.preventDefault();
+							stop();
+						}
 						if (event.key === "ArrowUp") {
 							event.preventDefault();
 							recall(-1);
@@ -592,6 +625,18 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[] }> = ({ project
 						}
 					}}
 				/>
+				<RevealWidget
+					isOpen={isRunning}
+					isHorizontal
+				>
+					<button
+						type="button"
+						className={editorStyles.terminal__stop}
+						onClick={stop}
+					>
+						{t("editor.terminal.stop")}
+					</button>
+				</RevealWidget>
 			</form>
 		</div>
 	);

@@ -437,6 +437,11 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							<Editor.Terminal
 								project={project.id}
 								files={textFiles}
+								isOffline={isServerDown}
+								onFilesChanged={() => {
+									isFreshRef.current = false;
+									void load().catch(() => undefined);
+								}}
 							/>
 						</div>
 						{bottom === "logs" && <Editor.Logs logs={project.logs} />}
