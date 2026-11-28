@@ -1,0 +1,31 @@
+import React from "react";
+
+export const FileScalaIcon = React.memo<{
+	size?: number;
+	className?: string;
+}>(({ size = 16, className }) => (
+	<svg
+		width={size}
+		height={size}
+		viewBox="0 0 16 16"
+		fill="none"
+		aria-hidden
+		className={className}
+		xmlns="http://www.w3.org/2000/svg"
+	>
+		<path
+			d="M4.80099 1.8199C3.77859 1.92214 3 2.78247 3 3.80998V5.5L13 4.5V1L4.80099 1.8199Z"
+			fill="var(--file-icon-e55765)"
+		/>
+		<path
+			d="M3 6.75V10.25L13 9.25V5.75L3 6.75Z"
+			fill="var(--file-icon-e55765)"
+		/>
+		<path
+			d="M3 15V11.5L13 10.5V12.19C13 13.2175 12.2214 14.0779 11.199 14.1801L3 15Z"
+			fill="var(--file-icon-e55765)"
+		/>
+	</svg>
+));
+
+FileScalaIcon.displayName = "FileScalaIcon";

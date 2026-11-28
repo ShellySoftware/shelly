@@ -5,10 +5,11 @@ import { html } from "@codemirror/lang-html";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
 import { vue } from "@codemirror/lang-vue";
-import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { HighlightStyle, indentUnit, LanguageDescription, syntaxHighlighting } from "@codemirror/language";
+import { languages } from "@codemirror/language-data";
 import { unifiedMergeView } from "@codemirror/merge";
-import { EditorState, Extension } from "@codemirror/state";
-import { EditorView, hoverTooltip, keymap } from "@codemirror/view";
+import { Compartment, EditorState, Extension } from "@codemirror/state";
+import { EditorView, hoverTooltip, keymap, tooltips } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import React, { useEffect, useRef } from "react";
@@ -16,11 +17,11 @@ import codeEditorStyles from "./code-editor.module.scss";
 import { useLatest } from "@/hooks/latest.use";
 
 const THEME = EditorView.theme({
-	"&": { height: "100%", fontSize: "13px", color: "var(--base-color-text-primary)", backgroundColor: "transparent" },
+	"&": { height: "100%", fontSize: "13px", color: "var(--code-color-text)", backgroundColor: "transparent" },
 	"&.cm-focused": { outline: "none" },
 	".cm-scroller": { fontFamily: "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace", lineHeight: "1.6" },
 	".cm-content": { padding: "var(--spacing-medium) 0", caretColor: "var(--base-color-text-primary)" },
-	".cm-gutters": { color: "var(--base-color-text-secondary)", backgroundColor: "transparent", border: "none" },
+	".cm-gutters": { color: "var(--base-color-text-secondary)", backgroundColor: "var(--base-color-bg-tertiary)", border: "none" },
 	".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.05)" },
 	".cm-cursor": { borderLeftColor: "var(--base-color-text-primary)" },
 	"&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "rgba(var(--base-color-accent-rgb), 0.22)" },
@@ -30,11 +31,99 @@ const THEME = EditorView.theme({
 		color: "var(--base-color-text-primary)",
 		backgroundColor: "var(--base-color-bg-secondary)",
 		border: "1px solid var(--base-color-border-light)",
-		borderRadius: "10px"
+		borderRadius: "12px",
+		boxShadow: "0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06)"
 	},
-	".cm-tooltip-autocomplete > ul > li": { padding: "var(--spacing-extra-small) var(--spacing-small)" },
-	".cm-tooltip-autocomplete > ul > li[aria-selected]": { color: "var(--base-color-text-primary)", backgroundColor: "var(--base-color-bg-tertiary-hover)" },
-	".cm-completionDetail": { color: "var(--base-color-text-secondary)", fontStyle: "normal" },
+	".cm-tooltip.cm-tooltip-autocomplete": { padding: "4px", overflow: "visible" },
+	".cm-tooltip.cm-tooltip-autocomplete > ul": {
+		minWidth: "260px",
+		maxWidth: "min(520px, 70vw)",
+		maxHeight: "264px",
+		fontFamily: "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+		fontSize: "12.5px",
+		scrollbarWidth: "thin"
+	},
+	".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+		display: "flex",
+		gap: "8px",
+		alignItems: "center",
+		padding: "4px 8px 4px 4px",
+		lineHeight: "20px",
+		color: "var(--code-color-text)",
+		borderRadius: "8px"
+	},
+	".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+		color: "var(--code-color-text)",
+		backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.07)"
+	},
+	".cm-completionIcon": {
+		display: "grid",
+		flexShrink: "0",
+		placeItems: "center",
+		width: "20px",
+		height: "20px",
+		padding: "0",
+		fontFamily: "inherit",
+		fontSize: "11px",
+		fontWeight: "700",
+		lineHeight: "1",
+		opacity: "1",
+		borderRadius: "6px",
+		color: "var(--code-color-comment)",
+		backgroundColor: "color-mix(in srgb, var(--code-color-comment) 14%, transparent)"
+	},
+	".cm-completionIcon-function, .cm-completionIcon-method": {
+		color: "var(--code-color-function)",
+		backgroundColor: "color-mix(in srgb, var(--code-color-function) 14%, transparent)"
+	},
+	".cm-completionIcon-property": {
+		color: "var(--code-color-property)",
+		backgroundColor: "color-mix(in srgb, var(--code-color-property) 14%, transparent)"
+	},
+	".cm-completionIcon-variable, .cm-completionIcon-constant": {
+		color: "var(--code-color-number)",
+		backgroundColor: "color-mix(in srgb, var(--code-color-number) 14%, transparent)"
+	},
+	".cm-completionIcon-keyword": {
+		color: "var(--code-color-keyword)",
+		backgroundColor: "color-mix(in srgb, var(--code-color-keyword) 14%, transparent)"
+	},
+	".cm-completionIcon-class, .cm-completionIcon-type, .cm-completionIcon-interface, .cm-completionIcon-enum, .cm-completionIcon-namespace": {
+		color: "var(--code-color-type)",
+		backgroundColor: "color-mix(in srgb, var(--code-color-type) 14%, transparent)"
+	},
+	".cm-completionIcon-function:after, .cm-completionIcon-method:after": { content: "\"ƒ\"" },
+	".cm-completionIcon-property:after": { content: "\"p\"" },
+	".cm-completionIcon-variable:after": { content: "\"v\"" },
+	".cm-completionIcon-constant:after": { content: "\"c\"" },
+	".cm-completionIcon-keyword:after": { content: "\"k\"" },
+	".cm-completionIcon-class:after": { content: "\"C\"" },
+	".cm-completionIcon-type:after, .cm-completionIcon-interface:after": { content: "\"T\"" },
+	".cm-completionIcon-enum:after": { content: "\"E\"" },
+	".cm-completionIcon-namespace:after": { content: "\"N\"" },
+	".cm-completionIcon-text:after": { content: "\"t\"" },
+	".cm-completionLabel": { flexShrink: "0" },
+	".cm-completionMatchedText": { fontWeight: "700", textDecoration: "none", color: "var(--code-color-function)" },
+	".cm-completionDetail": {
+		overflow: "hidden",
+		marginLeft: "auto",
+		paddingLeft: "16px",
+		fontSize: "11.5px",
+		fontStyle: "normal",
+		color: "var(--base-color-text-muted)",
+		textOverflow: "ellipsis",
+		whiteSpace: "nowrap"
+	},
+	".cm-tooltip.cm-completionInfo": {
+		maxWidth: "320px",
+		margin: "0 6px",
+		padding: "10px 12px",
+		fontFamily: "inherit",
+		fontSize: "12px",
+		lineHeight: "1.5",
+		color: "var(--base-color-text-secondary)",
+		whiteSpace: "normal"
+	},
 	".cm-changedLine, .cm-inlineChangedLine": { backgroundColor: "rgba(var(--base-color-success-rgb), 0.1) !important" },
 	".cm-changedText": { background: "rgba(var(--base-color-success-rgb), 0.22) !important" },
 	".cm-insertedLine": { textDecoration: "none" },
@@ -46,12 +135,28 @@ const THEME = EditorView.theme({
 });
 
 const HIGHLIGHT = syntaxHighlighting(HighlightStyle.define([
-	{ tag: [tags.keyword, tags.operatorKeyword, tags.modifier, tags.tagName], color: "var(--base-color-accent)" },
-	{ tag: [tags.string, tags.special(tags.string), tags.attributeValue], color: "var(--base-color-success)" },
-	{ tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--base-color-warning)" },
-	{ tag: [tags.comment, tags.meta], color: "var(--base-color-text-secondary)", fontStyle: "italic" },
-	{ tag: [tags.propertyName, tags.attributeName], color: "var(--base-color-text-primary)" }
+	{ tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword, tags.modifier, tags.self], color: "var(--code-color-keyword)" },
+	{ tag: [tags.string, tags.special(tags.string), tags.attributeValue, tags.character, tags.inserted], color: "var(--code-color-string)" },
+	{ tag: [tags.number, tags.bool, tags.null, tags.atom, tags.unit, tags.color], color: "var(--code-color-number)" },
+	{ tag: [tags.comment, tags.lineComment, tags.blockComment, tags.docComment], color: "var(--code-color-comment)", fontStyle: "italic" },
+	{ tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.function(tags.definition(tags.variableName))], color: "var(--code-color-function)" },
+	{ tag: [tags.typeName, tags.className, tags.namespace, tags.standard(tags.typeName)], color: "var(--code-color-type)" },
+	{ tag: [tags.propertyName, tags.definition(tags.propertyName), tags.labelName], color: "var(--code-color-property)" },
+	{ tag: [tags.tagName, tags.angleBracket], color: "var(--code-color-tag)" },
+	{ tag: [tags.attributeName], color: "var(--code-color-attribute)" },
+	{ tag: [tags.meta, tags.annotation, tags.processingInstruction, tags.documentMeta], color: "var(--code-color-meta)" },
+	{ tag: [tags.regexp, tags.escape, tags.special(tags.variableName)], color: "var(--code-color-regexp)" },
+	{ tag: [tags.heading, tags.heading1, tags.heading2, tags.heading3], color: "var(--code-color-heading)", fontWeight: "700" },
+	{ tag: [tags.link, tags.url], color: "var(--code-color-link)", textDecoration: "underline" },
+	{ tag: tags.emphasis, fontStyle: "italic" },
+	{ tag: tags.strong, fontWeight: "700" },
+	{ tag: tags.strikethrough, textDecoration: "line-through" },
+	{ tag: [tags.deleted, tags.invalid], color: "var(--code-color-invalid)" },
+	{ tag: [tags.quote, tags.monospace], color: "var(--code-color-string)" },
+	{ tag: [tags.contentSeparator, tags.list, tags.punctuation, tags.separator], color: "var(--base-color-text-secondary)" }
 ]));
+
+const LANGUAGE = new Compartment();
 
 export interface CodeEditorHover {
 	title: string;
@@ -66,6 +171,8 @@ const language = (path: string): Extension => {
 	if (path.endsWith(".css")) return css();
 	return [];
 }
+
+const lazyLanguage = (path: string): LanguageDescription | null => LanguageDescription.matchFilename(languages, path.split("/").pop() ?? path);
 
 export const CodeEditorWidget: React.FC<{
 	path: string;
@@ -104,14 +211,17 @@ export const CodeEditorWidget: React.FC<{
 		if (opened && opened.revision !== revision) statesRef.current.clear();
 		else if (opened) statesRef.current.set(opened.path, view.state);
 		openedRef.current = { path, revision }
+		const known = language(path);
+		const lazy = Array.isArray(known) && known.length === 0 ? lazyLanguage(path) : null;
 		view.setState(statesRef.current.get(path) ?? EditorState.create({
 			doc: content,
 			extensions: [
 				basicSetup,
 				keymap.of([indentWithTab]),
 				EditorState.tabSize.of(4),
+				tooltips({ parent: document.body }),
 				indentUnit.of("\t"),
-				language(path),
+				LANGUAGE.of(known),
 				original === undefined ? [] : unifiedMergeView({ original, mergeControls: false, gutter: true }),
 				javascriptLanguage.data.of({ autocomplete: (context => completionsRef.current?.(context) ?? null) satisfies CompletionSource }),
 				hoverTooltip((view, position) => {
@@ -140,6 +250,15 @@ export const CodeEditorWidget: React.FC<{
 				})
 			]
 		}));
+		const configured = LANGUAGE.get(view.state);
+		if (!lazy || !Array.isArray(configured) || configured.length > 0) return;
+		let isCurrent = true;
+		void lazy.load().then(support => {
+			if (isCurrent && viewRef.current === view && openedRef.current?.path === path) view.dispatch({ effects: LANGUAGE.reconfigure(support) });
+		}).catch(() => undefined);
+		return () => {
+			isCurrent = false;
+		}
 	}, [path, revision]);
 
 	useEffect(() => {

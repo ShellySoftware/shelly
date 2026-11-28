@@ -17,4 +17,5 @@ export interface SdkDoc {
 	parameters: SdkParameter[];
 	permission: PermissionKind | null;
 	example: string;
+	isPlanned: boolean;
 }

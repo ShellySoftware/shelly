@@ -724,6 +724,9 @@
 			"source": "Repository link or owner/repo",
 			"source-hint": "A public repository is cloned by link without signing in: GitHub, GitLab and others. For private ones, sign in to GitHub in settings. The repository needs a shelly.config.ts.",
 			"clone": "Clone",
+			"clone-id": "Id on the server (optional)",
+			"clone-id-hint": "Leave empty to use the id from shelly.config.ts. Set your own to clone the same repository twice; the file in the repository stays as it is.",
+			"clone-taken": "A project with id {{id}} already exists. Shelly suggested another id, check it and clone again.",
 			"subtitle-repository": "Shelly clones the repository, builds and starts the project, then opens the editor."
 		},
 		"delete": {
@@ -931,6 +934,8 @@
 			"search": "Find a function",
 			"clear": "Clear the search",
 			"empty": "Nothing found.",
+			"planned": "Planned",
+			"hidePlanned": "Hide planned ({{count}})",
 			"groups": {
 				"config": "Project description",
 				"server": "Server code",

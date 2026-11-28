@@ -45,10 +45,12 @@ export const githubCreateRepositoryMock = (name: string, isPrivate: boolean): Gi
 
 export const isGithubConnectedMock = (): boolean => account !== null;
 
-export const importMock = (source: string): Project => {
+export const importMock = (source: string, id?: string): Project => {
 	const name = source.trim().replace(/\.git$/, "").split("/").filter(Boolean).pop() ?? "";
 	if (!/^[A-Za-z0-9._-]+$/.test(name)) throw { status: 400, code: "invalid-input", details: { fields: ["source"] } };
 	if (name === "private-thing") throw { status: 409, code: "repository-private", details: {} };
 	if (name === "not-shelly") throw { status: 400, code: "not-a-project", details: {} };
-	return projectMock(name.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+	const projectId = id ?? name.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+	if (projectId === "taken") throw { status: 409, code: "already-exists", details: { id: projectId } };
+	return projectMock(projectId);
 }

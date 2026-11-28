@@ -14,6 +14,7 @@ import { ProjectTemplate } from "@/interfaces/projects.interface";
 import {
 	AutoHeightWidget, ButtonIconWidget, ButtonWidget, CrossfadeWidget, LoaderSpinnerWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TooltipWidget
 } from "@/widget";
+import { toApiError } from "@/api/http.api";
 import { errorMessage } from "@/utils/api-error.util";
 import { slugOf } from "@/utils/slug.util";
 
@@ -39,6 +40,13 @@ const randomId = (name: string): string => {
 	return `${head}-${tail}`;
 }
 
+const nextFreeId = (id: string): string => {
+	const match = /^(.*?)-(\d+)$/.exec(id);
+	const base = match ? match[1] : id;
+	const number = match ? Number(match[2]) + 1 : 2;
+	return `${base.slice(0, ID_LENGTH - String(number).length - 1)}-${number}`;
+}
+
 export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -47,6 +55,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [template, setTemplate] = useState<ProjectTemplate>("blank");
 	const [mode, setMode] = useState<"template" | "repository">("template");
 	const [source, setSource] = useState("");
+	const [cloneId, setCloneId] = useState("");
 	const [repositories, setRepositories] = useState<GithubRepository[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
@@ -78,7 +87,8 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	}, [isOpen]);
 	const shownId = id ?? slugOf(name);
 	const idProblem = shownId && !ID_PATTERN.test(shownId) ? t("projects.create.id-invalid") : undefined;
-	const isReady = mode === "repository" ? source.trim().length > 2 : !!name.trim() && ID_PATTERN.test(shownId);
+	const cloneIdProblem = cloneId && !ID_PATTERN.test(cloneId) ? t("projects.create.id-invalid") : undefined;
+	const isReady = mode === "repository" ? source.trim().length > 2 && !cloneIdProblem : !!name.trim() && ID_PATTERN.test(shownId);
 
 	useEffect(() => {
 		if (!isOpen || mode !== "repository" || repositories) return;
@@ -92,6 +102,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setTemplate("blank");
 		setMode("template");
 		setSource("");
+		setCloneId("");
 		setRepositories(null);
 		setError(null);
 		const frame = requestAnimationFrame(() => nameRef.current?.focus());
@@ -103,11 +114,17 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setIsCreating(true);
 		setError(null);
 		try {
-			const created = mode === "repository" ? await githubApi.importRepository(source.trim()) : await projectsApi.create(shownId, name.trim(), template);
+			const created = mode === "repository" ? await githubApi.importRepository(source.trim(), cloneId || undefined) : await projectsApi.create(shownId, name.trim(), template);
 			onClose();
 			navigate(`/projects/${created.id}/code`);
 			void editorApi.open(created.id).catch(() => undefined);
 		} catch (caught) {
+			const failure = toApiError(caught);
+			if (mode === "repository" && failure.code === "already-exists" && typeof failure.details.id === "string") {
+				setCloneId(nextFreeId(failure.details.id));
+				setError(t("projects.create.clone-taken", { id: failure.details.id }));
+				return;
+			}
 			setError(errorMessage(caught));
 		} finally {
 			setIsCreating(false);
@@ -180,6 +197,28 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 								>
 									{t("projects.create.source-hint")}
 								</StyledTextWidget>
+								<div className={projectsStyles.create__field}>
+									<InputFloatingWidget
+										type="text"
+										name="project-clone-id"
+										maxLength={32}
+										placeholder={t("projects.create.clone-id")}
+										value={cloneId}
+										isError={!!cloneIdProblem}
+										errorMessage={cloneIdProblem}
+										onChange={event => {
+											setError(null);
+											setCloneId(event.target.value.toLowerCase());
+										}}
+									/>
+									<StyledTextWidget
+										size="s12"
+										weight="w400"
+										className={projectsStyles.create__hint}
+									>
+										{t("projects.create.clone-id-hint")}
+									</StyledTextWidget>
+								</div>
 								<RevealWidget isOpen={repositories === null}>
 									<div className={projectsStyles.clone__loading}>
 										<LoaderSpinnerWidget

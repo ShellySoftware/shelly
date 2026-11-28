@@ -11,6 +11,7 @@ import { trackTabFocus } from "@/utils/tab-focus.util";
 
 import "@/assets/styles/body.scss";
 import "@/assets/styles/root-base.scss";
+import "@/assets/styles/file-icons.scss";
 
 applyStoredTheme();
 followSystemTheme();

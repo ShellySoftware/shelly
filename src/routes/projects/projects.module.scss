@@ -939,6 +939,26 @@
 	&--warning {
 		border-style: dashed;
 	}
+
+	&--live {
+		position: relative;
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 10px;
+			right: 10px;
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			background-color: var(--base-color-success);
+			transition: opacity var(--ease-out-02s);
+		}
+	}
+
+	&--live.map__node--dim::after {
+		opacity: 0.35;
+	}
 }
 
 .map__tip {

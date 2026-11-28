@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FolderIcon, PaperIcon, PaperPlusIcon, UploadIcon } from "@/assets/icons/iconly/bold";
+import { PaperPlusIcon, UploadIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, CloseIcon, FolderPlusIcon } from "@/assets/icons/custom";
 import { isStringList, useStoredState } from "@/hooks/stored-state.use";
 import editorStyles from "./editor.module.scss";
@@ -17,11 +17,25 @@ import { SdkDoc } from "@/interfaces/sdk.interface";
 import { TerminalLine, TerminalOutput } from "@/interfaces/terminal.interface";
 import {
 	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
-	StyledTextWidget, TagWidget, TextAreaWidget, TooltipWidget
+	StyledTextWidget, TagWidget, TextAreaWidget, ToggleSwitchWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { fileIconOf } from "@/utils/file-icon.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { FILE_LIMIT_BYTES, PROTECTED_FILES, fileFromBytes, fileRows, pathProblem, safeFileName, sdkDocGroups } from "@/utils/project-code.util";
+
+const FileIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, kind }) => {
+	const Icon = fileIconOf(path, kind);
+
+	return (
+		<Icon
+			size={16}
+			className={editorStyles.file__icon}
+		/>
+	);
+}
+
+FileIcon.displayName = "Editor.FileIcon";
 
 type FileTarget = { kind: "root" | "folder" | "file"; path: string }
 type FileEntry = { mode: "create" | "rename"; kind: "file" | "folder"; folder: string; from: string; name: string }
@@ -204,7 +218,10 @@ const Files: React.FC<{
 				style={{ marginLeft: `calc(${entry.folder.split("/").length - 1} * var(--spacing-large))` }}
 			>
 				<span className={editorStyles.file__chevron} />
-				{entry.kind === "file" ? <PaperIcon size={16} /> : <FolderIcon size={16} />}
+				<FileIcon
+					path={entry.name}
+					kind={entry.kind === "file" ? "file" : "folder"}
+				/>
 				<input
 					ref={element => element?.focus()}
 					data-owns-escape
@@ -351,7 +368,10 @@ const Files: React.FC<{
 													}
 												)}
 											/>
-											<FolderIcon size={16} />
+											<FileIcon
+												path={row.path}
+												kind="folder"
+											/>
 											<span className={editorStyles.file__label}>{row.name}</span>
 										</button>
 									</div>
@@ -389,7 +409,10 @@ const Files: React.FC<{
 									onClick={() => onOpen(row.path)}
 								>
 									<span className={editorStyles.file__chevron} />
-									<PaperIcon size={16} />
+									<FileIcon
+										path={row.path}
+										kind="file"
+									/>
 									<span className={editorStyles.file__label}>{row.name}</span>
 								</button>
 							</div>
@@ -482,6 +505,10 @@ const Tabs: React.FC<{ tabs: string[]; active: string; changed: string[]; onOpen
 								className={editorStyles.tab__name}
 								onClick={() => onOpen(tab)}
 							>
+								<FileIcon
+									path={tab}
+									kind="file"
+								/>
 								{tab.slice(tab.lastIndexOf("/") + 1)}
 							</button>
 							<button
@@ -723,8 +750,11 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 	const language = i18n.language;
 	const [query, setQuery] = useState("");
 	const [opened, setOpened] = useState<string | null>(null);
+	const [isPlannedHidden, setIsPlannedHidden] = useStoredState("editor.docs.hide-planned", false, (value): value is boolean => typeof value === "boolean");
 	const needle = query.trim().toLowerCase();
-	const found = needle ? docs.filter(doc => `${doc.name} ${pickLocalized(doc.summary, language)}`.toLowerCase().includes(needle)) : docs;
+	const shown = isPlannedHidden ? docs.filter(doc => !doc.isPlanned) : docs;
+	const found = needle ? shown.filter(doc => `${doc.name} ${pickLocalized(doc.summary, language)}`.toLowerCase().includes(needle)) : shown;
+	const plannedCount = docs.filter(doc => doc.isPlanned).length;
 	const listRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -741,6 +771,22 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 				className={editorStyles.docs__search}
 				onChange={setQuery}
 			/>
+			{plannedCount > 0 && (
+				<div className={editorStyles.docs__filter}>
+					<StyledTextWidget
+						size="s12"
+						weight="w400"
+						className={editorStyles.doc__text}
+					>
+						{t("editor.docs.hidePlanned", { count: plannedCount })}
+					</StyledTextWidget>
+					<ToggleSwitchWidget
+						label={t("editor.docs.hidePlanned", { count: plannedCount })}
+						isChecked={isPlannedHidden}
+						onChange={setIsPlannedHidden}
+					/>
+				</div>
+			)}
 			<div
 				ref={listRef}
 				className={editorStyles.docs__list}
@@ -801,7 +847,10 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 												className={editorStyles.doc__header}
 												onClick={() => setOpened(isOpen ? null : docKey)}
 											>
-												<span className={editorStyles.doc__name}>{doc.name}</span>
+												<span className={editorStyles.doc__title}>
+													<span className={editorStyles.doc__name}>{doc.name}</span>
+													{doc.isPlanned && <span className={editorStyles.doc__planned}>{t("editor.docs.planned")}</span>}
+												</span>
 												<StyledTextWidget
 													size="s12"
 													weight="w400"
@@ -1132,21 +1181,37 @@ const Skeleton: React.FC = () => (
 				rounded="12px"
 			/>
 			<SkeletonWidget
-				width={200}
+				width={160}
 				height={18}
+			/>
+			<SkeletonWidget
+				width={88}
+				height={22}
+				rounded="4px"
 			/>
 			<span className={editorStyles.bar__actions}>
 				<SkeletonWidget
-					width={200}
-					height={32}
+					width={100}
+					height={36}
+					rounded="12px"
+				/>
+				<SkeletonWidget
+					width={108}
+					height={36}
 					rounded="12px"
 				/>
 			</span>
 		</div>
 		<div className={editorStyles.body}>
 			<div className={editorStyles.files}>
+				<div className={editorStyles.files__header}>
+					<SkeletonWidget
+						width={110}
+						height={14}
+					/>
+				</div>
 				<SkeletonRowsWidget
-					rows={6}
+					rows={9}
 					icon={14}
 					lines={1}
 					gap={18}
@@ -1154,17 +1219,44 @@ const Skeleton: React.FC = () => (
 			</div>
 			<div className={editorStyles.center}>
 				<div className={editorStyles.center__editor}>
-					<SkeletonWidget rounded="12px" />
+					<div className={editorStyles.tabs}>
+						<SkeletonWidget
+							width={140}
+							height={34}
+							rounded="12px"
+						/>
+					</div>
+					<div className={editorStyles.center__file}>
+						<SkeletonWidget rounded="12px" />
+					</div>
 				</div>
 				<div className={editorStyles.logs}>
+					<SkeletonWidget
+						width={150}
+						height={36}
+						rounded="12px"
+					/>
 					<SkeletonRowsWidget
-						rows={4}
+						rows={3}
 						lines={1}
 						gap={14}
 					/>
 				</div>
 			</div>
 			<div className={editorStyles.side}>
+				<div className={editorStyles.side__head}>
+					<div className={editorStyles.side__tabs}>
+						<SkeletonWidget
+							height={46}
+							rounded="12px"
+						/>
+					</div>
+					<SkeletonWidget
+						width={46}
+						height={46}
+						rounded="12px"
+					/>
+				</div>
 				<SkeletonWidget
 					height={46}
 					rounded="12px"

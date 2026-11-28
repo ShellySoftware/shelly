@@ -56,7 +56,8 @@ export const schemaOf = (map: ProjectMap): Schema => {
 		line: tables.find(table => table.file)?.line ?? null,
 		isPublic: false,
 		isClosed: false,
-		isMissing: false
+		isMissing: false,
+		requestsToday: null
 	} : null;
 	const idOf = (id: string): string => (id.startsWith("table:") ? DATABASE_ID : id);
 	const merged = new Map<string, { edge: MapEdge; labels: string[] }>();

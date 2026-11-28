@@ -57,7 +57,7 @@ export const AutoSize = ({ axis, isOpen = true, className, children }: PropsWith
 	return (
 		<motion.div
 			className={className}
-			style={axis === "height" ? HEIGHT_STYLE : { ...WIDTH_STYLE, clipPath: isClipped ? `inset(0 round ${radius}px)` : "none" }}
+			style={axis === "height" ? HEIGHT_STYLE : { ...WIDTH_STYLE, overflowX: isClipped ? "clip" : "visible", clipPath: isClipped ? `inset(0 round ${radius}px)` : "none" }}
 			initial={false}
 			animate={{ [axis]: target }}
 			transition={isAnimated ? TRANSITION : INSTANT}

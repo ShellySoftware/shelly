@@ -114,13 +114,15 @@ const Node: React.FC<{
 	onOpen: (node: MapNode) => void;
 	minHeight?: number;
 }> = ({ node, isDim, isActive, nodeRef, onHover, onOpen, minHeight }) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const Icon = ICONS[node.kind];
+	const calls = node.requestsToday ?? 0;
 	const label = node.kind === "site" ? t("projects.map.kinds.site") : node.kind === "notify" ? t("projects.map.kinds.notify") : node.label;
 	const facts = [
 		node.kind === "site" || node.kind === "notify" ? null : t(`projects.map.kinds.${node.kind}`),
 		node.detail,
-		node.isPublic ? t("projects.map.public") : null
+		node.isPublic ? t("projects.map.public") : null,
+		calls > 0 ? t("projects.api.requests", { count: calls, formatted: new Intl.NumberFormat(i18n.language).format(calls) }) : null
 	].filter(Boolean).join(" · ");
 	const warning = node.isMissing ? t("projects.map.missing") : node.isClosed ? t("projects.map.closed") : null;
 
@@ -138,7 +140,8 @@ const Node: React.FC<{
 				{
 					[projectsStyles["map__node--dim"]]: isDim,
 					[projectsStyles["map__node--active"]]: isActive,
-					[projectsStyles["map__node--warning"]]: !!warning
+					[projectsStyles["map__node--warning"]]: !!warning,
+					[projectsStyles["map__node--live"]]: calls > 0
 				}
 			)}
 			style={minHeight ? { minHeight } : undefined}

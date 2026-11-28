@@ -18,9 +18,9 @@ export const githubApi = {
 		() => githubCreateRepositoryMock(name, isPrivate),
 		900
 	),
-	importRepository: (source: string): Promise<Project> => previewOr(
-		() => request<Project>("POST", "/project-imports", { source }),
-		() => importMock(source),
+	importRepository: (source: string, id?: string): Promise<Project> => previewOr(
+		() => request<Project>("POST", "/project-imports", id ? { source, id } : { source }),
+		() => importMock(source, id),
 		2500
 	)
 }

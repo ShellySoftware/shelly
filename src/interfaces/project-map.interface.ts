@@ -11,6 +11,7 @@ export interface MapNode {
 	isPublic: boolean;
 	isClosed: boolean;
 	isMissing: boolean;
+	requestsToday: number | null;
 }
 
 export interface MapEdge {

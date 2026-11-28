@@ -2,7 +2,7 @@ import { PermissionKind } from "@/interfaces/projects.interface";
 import { Localized } from "@/interfaces/localized.interface";
 import { SdkDoc, SdkParameter } from "@/interfaces/sdk.interface";
 
-type Doc = Omit<SdkDoc, "module"> & Partial<Pick<SdkDoc, "module">>;
+type Doc = Omit<SdkDoc, "module" | "isPlanned"> & Partial<Pick<SdkDoc, "module">>;
 
 const HTTP_PATH: SdkParameter = { name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } };
 const HTTP_HANDLER: SdkParameter = { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } };
@@ -349,8 +349,8 @@ const DOCS: Doc[] = [
 	{
 		name: "http.file",
 		signature: "http.file(volume: Volume | Bucket, path: string): Response",
-		summary: { en: "Answers with a file from a volume or an external storage. It is sent in parts, with the right type, and can be resumed.", ru: "Отвечает файлом с тома или из внешнего хранилища. Файл отдаётся частями, с правильным типом, и докачивается." },
-		parameters: [{ name: "volume", text: { en: "What storage.volume or storage.remote gave.", ru: "То, что вернул storage.volume или storage.remote." } }, VOLUME_PATH],
+		summary: { en: "Answers with a file from a volume. It is sent in parts, with the right type, and can be resumed. External storages are not supported yet: read the file with remote.read instead.", ru: "Отвечает файлом с тома. Файл отдаётся частями, с правильным типом, и докачивается. Внешние хранилища пока не поддерживаются: прочитайте файл через remote.read." },
+		parameters: [{ name: "volume", text: { en: "What storage.volume gave.", ru: "То, что вернул storage.volume." } }, VOLUME_PATH],
 		permission: null,
 		example: "http.get(\"/download\", async request => http.file(files, request.query.path));"
 	},
@@ -543,4 +543,9 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => ({ module: "@shelly/sdk", ...doc }));
+const PLANNED = new Set(["@shelly/sdk:http.socket", "@shelly/sdk:volume.watch", "@shelly/sdk:live.send", "@shelly/sdk/ui:live.on", "@shelly/sdk/react:useLive", "@shelly/sdk/vue:useLive"]);
+
+export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
+	const module = doc.module ?? "@shelly/sdk";
+	return { ...doc, module, isPlanned: PLANNED.has(`${module}:${doc.name}`) };
+});

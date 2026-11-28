@@ -131,7 +131,10 @@ export const EditorGit: React.FC<{ project: string; isOffline: boolean; refreshK
 	const changes = status?.changes ?? [];
 
 	return (
-		<CrossfadeWidget swapKey={status && commits ? "ready" : "loading"}>
+		<CrossfadeWidget
+			swapKey={status && commits ? "ready" : "loading"}
+			className={editorStyles.git__frame}
+		>
 			{!(status && commits) ? (
 				<div className={editorStyles.git__loading}>
 					{error ? (

@@ -1,14 +1,14 @@
 import { MapEdge, MapNode, ModuleRow, ProjectMap, ProjectModule, ProjectModules } from "@/interfaces/project-map.interface";
 
 const node = (id: string, kind: MapNode["kind"], label: string, file: string | null, line: number | null, extra: Partial<MapNode> = {}): MapNode => ({
-	id, kind, label, detail: null, file, line, isPublic: false, isClosed: false, isMissing: false, ...extra
+	id, kind, label, detail: null, file, line, isPublic: false, isClosed: false, isMissing: false, requestsToday: kind === "endpoint" ? 0 : null, ...extra
 });
 
 export const projectMapMock = (id: string): ProjectMap => {
 	if (id === "bot") {
 		return {
 			nodes: [
-				node("endpoint:POST /webhook", "endpoint", "POST /webhook", "src/main.ts", 14, { isPublic: true }),
+				node("endpoint:POST /webhook", "endpoint", "POST /webhook", "src/main.ts", 14, { isPublic: true, requestsToday: 37 }),
 				node("site", "site", "site", null, null),
 				node("store", "store", "store", "src/main.ts", 18),
 				node("network:api.telegram.org", "network", "api.telegram.org", "src/main.ts", 22)
@@ -24,11 +24,11 @@ export const projectMapMock = (id: string): ProjectMap => {
 		node("page:ui/App.tsx", "page", "src/App.tsx", "ui/src/App.tsx", 1),
 		node("page:ui/Album.tsx", "page", "src/Album.tsx", "ui/src/Album.tsx", 1),
 		node("site", "site", "site", null, null),
-		node("endpoint:GET /albums", "endpoint", "GET /albums", "src/main.ts", 24, { isPublic: true }),
-		node("endpoint:GET /albums/:id", "endpoint", "GET /albums/:id", "src/main.ts", 31, { isPublic: true }),
-		node("endpoint:POST /albums", "endpoint", "POST /albums", "src/main.ts", 40),
+		node("endpoint:GET /albums", "endpoint", "GET /albums", "src/main.ts", 24, { isPublic: true, requestsToday: 128 }),
+		node("endpoint:GET /albums/:id", "endpoint", "GET /albums/:id", "src/main.ts", 31, { isPublic: true, requestsToday: 54 }),
+		node("endpoint:POST /albums", "endpoint", "POST /albums", "src/main.ts", 40, { requestsToday: 3 }),
 		node("endpoint:DELETE /photos/:id", "endpoint", "DELETE /photos/:id", "src/main.ts", 52),
-		node("endpoint:GET /stats", "endpoint", "GET /stats", "ui/src/App.tsx", 12, { isMissing: true }),
+		node("endpoint:GET /stats", "endpoint", "GET /stats", "ui/src/App.tsx", 12, { isMissing: true, requestsToday: null }),
 		node("job:thumbnails", "job", "thumbnails", "src/jobs.ts", 6, { detail: "15m" }),
 		node("job:backup", "job", "backup", "src/jobs.ts", 21, { detail: "0 3 * * *" }),
 		node("table:albums", "table", "albums", "migrations/001-albums.sql", 1),

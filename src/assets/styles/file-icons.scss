@@ -1,0 +1,209 @@
+@mixin dark {
+	--file-icon-004300: #004300;
+	--file-icon-00701a: #00701a;
+	--file-icon-00a817: #00a817;
+	--file-icon-039ba1: #24a394;
+	--file-icon-0fa863: #0fa863;
+	--file-icon-14b4c6: #14b4c6;
+	--file-icon-161514: #ced0d6;
+	--file-icon-1e88e5: #1e88e5;
+	--file-icon-208a3c: #57965c;
+	--file-icon-264de4: #264de4;
+	--file-icon-2965f1: #2965f1;
+	--file-icon-29b6f6: #29b6f6;
+	--file-icon-305699: #5070a8;
+	--file-icon-34495e: #34495e;
+	--file-icon-3574f0: #548af7;
+	--file-icon-369650: #57965c;
+	--file-icon-3fa1c4: #81d8f7;
+	--file-icon-41b883: #41b883;
+	--file-icon-4339d6: #4339d6;
+	--file-icon-43a047: #43a047;
+	--file-icon-455a64: #eceff1;
+	--file-icon-460075: #460075;
+	--file-icon-4682fa: #548af7;
+	--file-icon-473d62: #473d62;
+	--file-icon-498db7: #498db7;
+	--file-icon-55a76a: #57965c;
+	--file-icon-5fb865: #57965c;
+	--file-icon-64dd17: #64dd17;
+	--file-icon-6787c5: #6787c5;
+	--file-icon-6c707e: #ced0d6;
+	--file-icon-70b4f4: #70b4f4;
+	--file-icon-76d275: #76d275;
+	--file-icon-7abc42: #7abc42;
+	--file-icon-7cb342: #7cb342;
+	--file-icon-7cc1fd: #7cc1fd;
+	--file-icon-7d7ce8: #7d7ce8;
+	--file-icon-7d9199: #7d9199;
+	--file-icon-834df0: #b589ec;
+	--file-icon-8d4f8a: #8d4f8a;
+	--file-icon-955ae0: #b589ec;
+	--file-icon-99d6fa: #5da8d3;
+	--file-icon-9cb700: #b3d107;
+	--file-icon-a91e3b: #a91e3b;
+	--file-icon-b5218b: #b5218b;
+	--file-icon-bfbfbf: #bfbfbf;
+	--file-icon-c12127: #c12127;
+	--file-icon-c27d04: #d6ae58;
+	--file-icon-c3002f: #c3002f;
+	--file-icon-c63d14: #c63d14;
+	--file-icon-cc6699: #cc6699;
+	--file-icon-cca18a: #cca18a;
+	--file-icon-db3b4b: #db5c5c;
+	--file-icon-dd0031: #dd0031;
+	--file-icon-dd3735: #dd3735;
+	--file-icon-dd3a0a: #dd3a0a;
+	--file-icon-df0098: #ff31ca;
+	--file-icon-e55765: #db5c5c;
+	--file-icon-e66d17: #c77d55;
+	--file-icon-e7effd: #25324d;
+	--file-icon-e92a26: #e92a26;
+	--file-icon-eaaa20: #eaaa20;
+	--file-icon-eb4548: #eb4548;
+	--file-icon-ebe820: #ebe820;
+	--file-icon-ebebeb: #ebebeb;
+	--file-icon-ebecf0: #43454a;
+	--file-icon-ec407a: #ec407a;
+	--file-icon-edf3ff: #25324d;
+	--file-icon-eee0ff: #2f2936;
+	--file-icon-ef5350: #ef5350;
+	--file-icon-f28c35: #c77d55;
+	--file-icon-f2fcf3: #253627;
+	--file-icon-f34e29: #f34e29;
+	--file-icon-f37726: #f37726;
+	--file-icon-f57c00: #f57c00;
+	--file-icon-f5f8fe: #25324d;
+	--file-icon-faf5ff: #2f2936;
+	--file-icon-fcb32c: #fcb32c;
+	--file-icon-fce9d9: #45322b;
+	--file-icon-ff7549: #ff7549;
+	--file-icon-ff9800: #ff9800;
+	--file-icon-ffaf0f: #f2c55c;
+	--file-icon-fff4eb: #45322b;
+	--file-icon-fff7f7: #402929;
+	--file-icon-fffaeb: #3d3223;
+	--file-icon-ffffff: #ffffff;
+}
+
+:root {
+	--file-icon-004300: #004300;
+	--file-icon-00701a: #00701a;
+	--file-icon-00a817: #00a817;
+	--file-icon-039ba1: #039ba1;
+	--file-icon-0fa863: #0fa863;
+	--file-icon-14b4c6: #14b4c6;
+	--file-icon-161514: #161514;
+	--file-icon-1e88e5: #1e88e5;
+	--file-icon-208a3c: #208a3c;
+	--file-icon-264de4: #264de4;
+	--file-icon-2965f1: #2965f1;
+	--file-icon-29b6f6: #29b6f6;
+	--file-icon-305699: #305699;
+	--file-icon-34495e: #34495e;
+	--file-icon-3574f0: #3574f0;
+	--file-icon-369650: #369650;
+	--file-icon-3fa1c4: #3fa1c4;
+	--file-icon-41b883: #41b883;
+	--file-icon-4339d6: #4339d6;
+	--file-icon-43a047: #43a047;
+	--file-icon-455a64: #455a64;
+	--file-icon-460075: #460075;
+	--file-icon-4682fa: #4682fa;
+	--file-icon-473d62: #473d62;
+	--file-icon-498db7: #498db7;
+	--file-icon-55a76a: #55a76a;
+	--file-icon-5fb865: #5fb865;
+	--file-icon-64dd17: #64dd17;
+	--file-icon-6787c5: #6787c5;
+	--file-icon-6c707e: #6c707e;
+	--file-icon-70b4f4: #70b4f4;
+	--file-icon-76d275: #76d275;
+	--file-icon-7abc42: #7abc42;
+	--file-icon-7cb342: #7cb342;
+	--file-icon-7cc1fd: #7cc1fd;
+	--file-icon-7d7ce8: #7d7ce8;
+	--file-icon-7d9199: #7d9199;
+	--file-icon-834df0: #834df0;
+	--file-icon-8d4f8a: #8d4f8a;
+	--file-icon-955ae0: #955ae0;
+	--file-icon-99d6fa: #99d6fa;
+	--file-icon-9cb700: #9cb700;
+	--file-icon-a91e3b: #a91e3b;
+	--file-icon-b5218b: #b5218b;
+	--file-icon-bfbfbf: #bfbfbf;
+	--file-icon-c12127: #c12127;
+	--file-icon-c27d04: #c27d04;
+	--file-icon-c3002f: #c3002f;
+	--file-icon-c63d14: #c63d14;
+	--file-icon-cc6699: #cc6699;
+	--file-icon-cca18a: #cca18a;
+	--file-icon-db3b4b: #db3b4b;
+	--file-icon-dd0031: #dd0031;
+	--file-icon-dd3735: #dd3735;
+	--file-icon-dd3a0a: #dd3a0a;
+	--file-icon-df0098: #df0098;
+	--file-icon-e55765: #e55765;
+	--file-icon-e66d17: #e66d17;
+	--file-icon-e7effd: #e7effd;
+	--file-icon-e92a26: #e92a26;
+	--file-icon-eaaa20: #eaaa20;
+	--file-icon-eb4548: #eb4548;
+	--file-icon-ebe820: #ebe820;
+	--file-icon-ebebeb: #ebebeb;
+	--file-icon-ebecf0: #ebecf0;
+	--file-icon-ec407a: #ec407a;
+	--file-icon-edf3ff: #edf3ff;
+	--file-icon-eee0ff: #eee0ff;
+	--file-icon-ef5350: #ef5350;
+	--file-icon-f28c35: #f28c35;
+	--file-icon-f2fcf3: #f2fcf3;
+	--file-icon-f34e29: #f34e29;
+	--file-icon-f37726: #f37726;
+	--file-icon-f57c00: #f57c00;
+	--file-icon-f5f8fe: #f5f8fe;
+	--file-icon-faf5ff: #faf5ff;
+	--file-icon-fcb32c: #fcb32c;
+	--file-icon-fce9d9: #fce9d9;
+	--file-icon-ff7549: #ff7549;
+	--file-icon-ff9800: #ff9800;
+	--file-icon-ffaf0f: #ffaf0f;
+	--file-icon-fff4eb: #fff4eb;
+	--file-icon-fff7f7: #fff7f7;
+	--file-icon-fffaeb: #fffaeb;
+	--file-icon-ffffff: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		@include dark;
+	}
+}
+
+:root[data-theme="dark"] {
+	@include dark;
+}
+
+.file-icon__dark {
+	display: none;
+}
+
+@mixin dark-shapes {
+	.file-icon__light {
+		display: none;
+	}
+
+	.file-icon__dark {
+		display: inline;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		@include dark-shapes;
+	}
+}
+
+:root[data-theme="dark"] {
+	@include dark-shapes;
+}
