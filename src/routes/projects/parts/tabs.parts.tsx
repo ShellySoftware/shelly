@@ -1,15 +1,28 @@
 import clsx from "clsx";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FolderIcon, PaperIcon } from "@/assets/icons/iconly/bold";
 import { ChevronDownIcon, ExternalIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission } from "@/interfaces/projects.interface";
 import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { fileIconOf } from "@/utils/file-icon.util";
 import { formatRelative } from "@/utils/format.util";
 import { PROTECTED_FILES, fileRows } from "@/utils/project-code.util";
 import { Empty, Note, PERMISSIONS_EXAMPLE, Row, Schema } from "@/routes/projects/parts/common.parts";
+
+const TreeIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, kind }) => {
+	const Icon = fileIconOf(path, kind);
+
+	return (
+		<Icon
+			size={16}
+			className={projectsStyles.tree__icon}
+		/>
+	);
+}
+
+TreeIcon.displayName = "Projects.TreeIcon";
 
 export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onOpen }) => {
 	const { t } = useTranslation();
@@ -60,10 +73,13 @@ export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ proje
 											}
 										)}
 									/>
-									<FolderIcon size={16} />
+									<TreeIcon
+									path={row.path}
+									kind="folder"
+								/>
 									<span className={projectsStyles.tree__name}>{row.name}</span>
 								</button>
-						</RevealWidget>
+							</RevealWidget>
 						);
 					}
 					return (
@@ -76,7 +92,10 @@ export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ proje
 								style={indent}
 							>
 								<span className={projectsStyles.tree__chevron} />
-								<PaperIcon size={16} />
+								<TreeIcon
+									path={row.path}
+									kind="file"
+								/>
 								<span className={projectsStyles.tree__name}>{row.name}</span>
 								<StyledTextWidget
 									size="s12"

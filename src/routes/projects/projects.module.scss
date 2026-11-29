@@ -605,6 +605,14 @@
 	}
 }
 
+.tree__icon {
+	flex-shrink: 0;
+	width: 16px;
+	height: 16px;
+	user-select: none;
+	pointer-events: none;
+}
+
 .tree__name {
 	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	font-size: 13px;
