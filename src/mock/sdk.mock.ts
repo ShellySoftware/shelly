@@ -104,8 +104,8 @@ const DOCS: Doc[] = [
 		parameters: [
 			{ name: "config", text: { en: "The id, the permissions the project asks for and its settings.", ru: "Id, разрешения, которые просит проект, и его настройки." } },
 			{ name: "ui", text: {
-				en: "Optional: { framework: \"react\" } or { framework: \"vue\" }. Then the core installs the packages from ui/package.json on deploy, builds the ui folder with Vite and serves ui/dist. A failed build lands in the logs and the old version keeps running. Without ui, ui/index.html is served as it is.",
-				ru: "Необязательно: { framework: \"react\" } или { framework: \"vue\" }. Тогда при выкладке ядро ставит пакеты из ui/package.json, собирает папку ui через Vite и отдаёт ui/dist. Если сборка упала, ошибка попадает в логи, а работать продолжает старая версия. Без ui страница ui/index.html отдаётся как есть."
+				en: "Optional: { framework: \"react\" } or { framework: \"vue\" }. Then the core installs the packages from ui/package.json on deploy, builds the ui folder with Vite and serves ui/dist. A failed build lands in the logs and the old version keeps running. Your own build: { build: \"seo-build\" } runs that script from ui/package.json instead of Vite and serves the folder from output, ui/dist by default. Without ui, ui/index.html is served as it is.",
+				ru: "Необязательно: { framework: \"react\" } или { framework: \"vue\" }. Тогда при выкладке ядро ставит пакеты из ui/package.json, собирает папку ui через Vite и отдаёт ui/dist. Если сборка упала, ошибка попадает в логи, а работать продолжает старая версия. Своя сборка: { build: \"seo-build\" } запускает этот скрипт из ui/package.json вместо Vite и отдаёт папку из output, по умолчанию ui/dist. Без ui страница ui/index.html отдаётся как есть."
 			} }
 		],
 		permission: null,

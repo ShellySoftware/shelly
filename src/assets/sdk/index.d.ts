@@ -19,7 +19,7 @@ export interface ProjectConfig {
 	description?: string | { en: string; ru: string };
 	permissions?: Permission[];
 	settings?: Record<string, Setting>;
-	ui?: { framework: "react" | "vue" };
+	ui?: { framework?: "react" | "vue"; build?: string; output?: string };
 }
 
 export declare function defineProject(config: ProjectConfig): ProjectConfig;
