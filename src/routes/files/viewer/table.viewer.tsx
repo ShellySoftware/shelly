@@ -40,14 +40,14 @@ export const parseTable = (text: string, delimiter: string, limit: number): { ro
 			rows.push(row);
 			row = [];
 			cell = "";
-			if (rows.length > limit) return { rows, isCut: true };
+			if (rows.length > limit) return { rows, isCut: true }
 		} else cell += char;
 	}
 	if (cell !== "" || row.length > 0) {
 		row.push(cell);
 		rows.push(row);
 	}
-	return { rows, isCut: false };
+	return { rows, isCut: false }
 }
 
 const numberOf = (cell: string): number | null => {
@@ -55,7 +55,7 @@ const numberOf = (cell: string): number | null => {
 	return cleaned !== "" && /^-?\d*\.?\d+(e-?\d+)?$/i.test(cleaned) ? Number(cleaned) : null;
 }
 
-const DELIMITER_NAMES: Record<string, string> = { ",": ",", ";": ";", "\t": "Tab", "|": "|" };
+const DELIMITER_NAMES: Record<string, string> = { ",": ",", ";": ";", "\t": "Tab", "|": "|" }
 
 export const TableViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 	const { t, i18n } = useTranslation();
@@ -72,7 +72,7 @@ export const TableViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 			const values = body.slice(0, 200).map(row => row[column] ?? "").filter(Boolean);
 			return values.length > 0 && values.filter(value => numberOf(value) !== null).length / values.length >= 0.8;
 		});
-		return { delimiter, head, body, width, numeric, isCut };
+		return { delimiter, head, body, width, numeric, isCut }
 	}, [loaded, entry.name]);
 	const sorted = useMemo(() => {
 		if (!table || !sort) return table?.body ?? [];

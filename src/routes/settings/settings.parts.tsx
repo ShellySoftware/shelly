@@ -111,7 +111,7 @@ const Security: React.FC<{ security: SettingsData["security"]; onCodes: () => vo
 				setIsChanged(false);
 				setForm({ ...form, [name]: event.target.value });
 			}
-		};
+		}
 		return name === "code" ? <InputFloatingWidget {...props} type="text" /> : <SecretFieldWidget {...props} />;
 	}
 
@@ -690,7 +690,7 @@ const Access: React.FC<{ current: string }> = ({ current }) => {
 
 Access.displayName = "Settings.Access";
 
-const EMPTY_BACKUP = { archivePassword: "", archiveRepeat: "", password: "", code: "" };
+const EMPTY_BACKUP = { archivePassword: "", archiveRepeat: "", password: "", code: "" }
 
 const KEEP_OPTIONS = [3, 7, 14, 30];
 const BIG_VOLUMES_BYTES = 20_000_000_000;
@@ -737,7 +737,7 @@ const BackupSchedulePopup: React.FC<{ state: BackupState; isOpen: boolean; onClo
 				setError(null);
 				setForm({ ...form, [name]: event.target.value });
 			}
-		};
+		}
 		return name === "code" ? <InputFloatingWidget {...props} type="text" /> : <SecretFieldWidget {...props} />;
 	}
 
@@ -1114,7 +1114,7 @@ const Backup: React.FC = () => {
 				setError(null);
 				setForm({ ...form, [name]: event.target.value });
 			}
-		};
+		}
 		return name === "code" ? <InputFloatingWidget {...props} type="text" /> : <SecretFieldWidget {...props} />;
 	}
 

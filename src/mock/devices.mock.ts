@@ -42,8 +42,8 @@ export const devicesScanMock = (): FoundDevice[] => FOUND;
 
 export const deviceAddMock = (key: string, name: string, now = Date.now()): Device => {
 	const found = FOUND.find(device => device.key === key);
-	if (!found) throw { status: 404, code: "device-not-found", details: {} };
-	return { ...found, name, isOnline: true, lastSeenAt: now, addedAt: now, projects: [] };
+	if (!found) throw { status: 404, code: "device-not-found", details: {} }
+	return { ...found, name, isOnline: true, lastSeenAt: now, addedAt: now, projects: [] }
 }
 
 export const deviceCheckMock = (name: string): Playback => (name === "tv"

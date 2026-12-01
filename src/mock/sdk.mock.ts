@@ -4,10 +4,10 @@ import { SdkDoc, SdkParameter } from "@/interfaces/sdk.interface";
 
 type Doc = Omit<SdkDoc, "module" | "isPlanned"> & Partial<Pick<SdkDoc, "module">>;
 
-const HTTP_PATH: SdkParameter = { name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } };
-const HTTP_HANDLER: SdkParameter = { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } };
-const SQL_VALUES: SdkParameter = { name: "values", text: { en: "Values for the ? placeholders.", ru: "Значения для подстановок ?." } };
-const LOG_TEXT: SdkParameter = { name: "text", text: { en: "The line.", ru: "Строка." } };
+const HTTP_PATH: SdkParameter = { name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } }
+const HTTP_HANDLER: SdkParameter = { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } }
+const SQL_VALUES: SdkParameter = { name: "values", text: { en: "Values for the ? placeholders.", ru: "Значения для подстановок ?." } }
+const LOG_TEXT: SdkParameter = { name: "text", text: { en: "The line.", ru: "Строка." } }
 
 const http = (method: "get" | "post" | "put" | "delete"): Doc => ({
 	name: `http.${method}`,
@@ -39,8 +39,8 @@ const allow = (name: string, kind: PermissionKind, target: SdkParameter | null, 
 	example
 });
 
-const MEDIA_VOLUME: SdkParameter = { name: "volume", text: { en: "The volume the file is on. Usually taken from settings; the project needs allow.volume for it.", ru: "Том, на котором лежит файл. Обычно берётся из настроек; проекту нужно allow.volume на него." } };
-const MEDIA_PATH: SdkParameter = { name: "path", text: { en: "The file path inside the volume, like covers/album.jpg.", ru: "Путь к файлу внутри тома, например covers/album.jpg." } };
+const MEDIA_VOLUME: SdkParameter = { name: "volume", text: { en: "The volume the file is on. Usually taken from settings; the project needs allow.volume for it.", ru: "Том, на котором лежит файл. Обычно берётся из настроек; проекту нужно allow.volume на него." } }
+const MEDIA_PATH: SdkParameter = { name: "path", text: { en: "The file path inside the volume, like covers/album.jpg.", ru: "Путь к файлу внутри тома, например covers/album.jpg." } }
 
 const media = (kind: "image" | "video" | "audio", summary: Localized, example: string): Doc => ({
 	module: "@shelly/sdk/ui",
@@ -52,7 +52,7 @@ const media = (kind: "image" | "video" | "audio", summary: Localized, example: s
 	example
 });
 
-const VOLUME_PATH: SdkParameter = { name: "path", text: { en: "A path inside the volume, like photos/2026.", ru: "Путь внутри тома, например photos/2026." } };
+const VOLUME_PATH: SdkParameter = { name: "path", text: { en: "A path inside the volume, like photos/2026.", ru: "Путь внутри тома, например photos/2026." } }
 
 const method = (name: string, args: string, result: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
 	name: `volume.${name}`,
@@ -94,7 +94,7 @@ const setting = (name: string, signature: string, summary: Localized, parameters
 	example
 });
 
-const JOB_NAME: SdkParameter = { name: "name", text: { en: "A short name, like clean-trash. The Tasks section shows the task under it, and lets you turn it off or run it by hand.", ru: "Короткое имя, например clean-trash. Под ним задача видна в разделе «Задачи», где её можно выключить или запустить вручную." } };
+const JOB_NAME: SdkParameter = { name: "name", text: { en: "A short name, like clean-trash. The Tasks section shows the task under it, and lets you turn it off or run it by hand.", ru: "Короткое имя, например clean-trash. Под ним задача видна в разделе «Задачи», где её можно выключить или запустить вручную." } }
 
 const DOCS: Doc[] = [
 	{
@@ -547,5 +547,5 @@ const PLANNED = new Set(["@shelly/sdk:http.socket", "@shelly/sdk:volume.watch", 
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
-	return { ...doc, module, isPlanned: PLANNED.has(`${module}:${doc.name}`) };
+	return { ...doc, module, isPlanned: PLANNED.has(`${module}:${doc.name}`) }
 });

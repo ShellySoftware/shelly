@@ -33,7 +33,7 @@ export const safeFileName = (name: string): string => {
 export const fileFromBytes = (path: string, bytes: Uint8Array): ProjectFile => {
 	if (!bytes.includes(0)) {
 		try {
-			return { path, content: UTF8.decode(bytes) };
+			return { path, content: UTF8.decode(bytes) }
 		} catch {
 			return base64File(path, bytes);
 		}
@@ -44,7 +44,7 @@ export const fileFromBytes = (path: string, bytes: Uint8Array): ProjectFile => {
 const base64File = (path: string, bytes: Uint8Array): ProjectFile => {
 	let binary = "";
 	for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-	return { path, content: btoa(binary), encoding: "base64" };
+	return { path, content: btoa(binary), encoding: "base64" }
 }
 
 export interface FileRow {

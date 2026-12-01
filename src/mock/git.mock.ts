@@ -69,15 +69,15 @@ export const gitSetRepositoryMock = (project: string, repository: string): GitSt
 
 export const gitPushMock = (project: string): GitStatus => {
 	const repo = repoOf(project);
-	if (!isGithubConnectedMock()) throw { status: 409, code: "github-not-connected", details: {} };
-	if (repo.behind > 0) throw { status: 409, code: "git-rejected", details: {} };
+	if (!isGithubConnectedMock()) throw { status: 409, code: "github-not-connected", details: {} }
+	if (repo.behind > 0) throw { status: 409, code: "git-rejected", details: {} }
 	repo.ahead = 0;
 	return gitStatusMock(project);
 }
 
 export const gitPullMock = (project: string): GitSync => {
 	const repo = repoOf(project);
-	if (repo.changes.length > 0) throw { status: 409, code: "git-dirty", details: {} };
+	if (repo.changes.length > 0) throw { status: 409, code: "git-dirty", details: {} }
 	const isUpdated = repo.behind > 0;
 	repo.behind = 0;
 	return { status: gitStatusMock(project), isUpdated }
@@ -89,7 +89,7 @@ export const gitCommitFilesMock = (project: string, hash: string): GitCommitFile
 
 export const gitCommitMock = (project: string, message: string): GitCommit => {
 	const repo = repoOf(project);
-	if (repo.changes.length === 0) throw { status: 409, code: "git-nothing-to-commit", details: {} };
+	if (repo.changes.length === 0) throw { status: 409, code: "git-nothing-to-commit", details: {} }
 	const head = repo.commits[0];
 	const commit: GitCommit = {
 		hash: hashOf(`${project}:${message}:${Date.now()}`),
@@ -114,20 +114,20 @@ export const gitOverviewMock = (project: string): GitOverview => {
 export const gitBranchMock = (project: string, action: "create" | "switch" | "delete", name: string): GitOverview => {
 	const repo = repoOf(project);
 	if (action === "create") {
-		if (repo.branches.includes(name)) throw { status: 409, code: "git-branch-exists", details: {} };
+		if (repo.branches.includes(name)) throw { status: 409, code: "git-branch-exists", details: {} }
 		repo.branches = [...repo.branches, name];
 		repo.current = name;
 		const head = repo.commits[0];
 		if (head) head.refs = [...head.refs, name];
 	}
 	if (action === "switch") {
-		if (!repo.branches.includes(name)) throw { status: 404, code: "git-branch-missing", details: {} };
-		if (repo.changes.length > 0 && name !== repo.current) throw { status: 409, code: "git-dirty", details: {} };
+		if (!repo.branches.includes(name)) throw { status: 404, code: "git-branch-missing", details: {} }
+		if (repo.changes.length > 0 && name !== repo.current) throw { status: 409, code: "git-dirty", details: {} }
 		repo.current = name;
 	}
 	if (action === "delete") {
-		if (name === repo.current) throw { status: 409, code: "git-branch-current", details: {} };
-		if (name === "icloud") throw { status: 409, code: "git-branch-unmerged", details: {} };
+		if (name === repo.current) throw { status: 409, code: "git-branch-current", details: {} }
+		if (name === "icloud") throw { status: 409, code: "git-branch-unmerged", details: {} }
 		repo.branches = repo.branches.filter(branch => branch !== name);
 		repo.commits = repo.commits.map(commit => ({ ...commit, refs: commit.refs.filter(ref => ref !== name) }));
 	}

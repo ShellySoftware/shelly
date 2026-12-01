@@ -113,7 +113,7 @@ export const storageMock = (now = Date.now()): Storage => {
 }
 
 export const remoteStorageMock = (form: RemoteStorageForm, now = Date.now()): RemoteStorage => {
-	if (form.bucket.includes("fail")) throw { status: 0, code: "remote-denied", details: {} };
+	if (form.bucket.includes("fail")) throw { status: 0, code: "remote-denied", details: {} }
 	return {
 		id: form.name.trim().toLowerCase().replace(/\s+/g, "-"),
 		name: form.name.trim(),

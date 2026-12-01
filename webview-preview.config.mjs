@@ -22,7 +22,7 @@ export default {
 			},
 			server_address: () => (window.__previewNoServer ? null : "http://192.168.1.10:3100"),
 			server_connect: ({ address }) => {
-				if (window.__previewServerDown) throw { status: 0, code: "network", details: {} };
+				if (window.__previewServerDown) throw { status: 0, code: "network", details: {} }
 				window.__previewNoServer = false;
 				return `http://${address.replace(/^https?:\/\//, "")}`;
 			},
@@ -45,7 +45,7 @@ export default {
 				const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 				if (!fingerprint) {
 					await sleep(500);
-					throw { status: 0, code: "confirm-host", details: { fingerprint: "SHA256:j36hcqbjeSBCD2pY3t9tD6g+MwmGJFg/x7EQw1pFERI" } };
+					throw { status: 0, code: "confirm-host", details: { fingerprint: "SHA256:j36hcqbjeSBCD2pY3t9tD6g+MwmGJFg/x7EQw1pFERI" } }
 				}
 				const steps = [["upload"], ["start"], ["system", "Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]"], ["docker", "Executing docker install script, commit: 6d9743e"], ["node", "Installing the NodeSource Node.js 22.x repo..."], ["settings"], ["core", "added 642 packages in 38s"]];
 				const until = window.__previewInstallStop ?? steps.length;
@@ -56,11 +56,11 @@ export default {
 					await sleep(window.__previewInstallDelay ?? 250);
 				}
 				if (window.__previewInstallFails) {
-					throw { status: 0, code: "install-failed", details: { message: "the core did not start, the log is above", log: ["@@step core", "added 642 packages in 38s", "> shelly-backend@0.1.0 build", "> nest build", "Nov 25 03:40:12 mini-pc node[4121]: Error: connect ECONNREFUSED 127.0.0.1:3306", "Nov 25 03:40:12 mini-pc systemd[1]: shelly.service: Main process exited, code=exited, status=1/FAILURE"] } };
+					throw { status: 0, code: "install-failed", details: { message: "the core did not start, the log is above", log: ["@@step core", "added 642 packages in 38s", "> shelly-backend@0.1.0 build", "> nest build", "Nov 25 03:40:12 mini-pc node[4121]: Error: connect ECONNREFUSED 127.0.0.1:3306", "Nov 25 03:40:12 mini-pc systemd[1]: shelly.service: Main process exited, code=exited, status=1/FAILURE"] } }
 				}
 				window.__previewNoServer = false;
 				window.__previewNotSetUp = true;
-				return { address: "http://192.168.1.30:3100", setupKey: "K7QM-2XPA-9RTD" };
+				return { address: "http://192.168.1.30:3100", setupKey: "K7QM-2XPA-9RTD" }
 			},
 			app_updates_check: () => ({
 				current: "0.0.1",
@@ -79,7 +79,7 @@ export default {
 					window.__webviewPreview.emit("app-update:progress", { downloaded: done * 4_200_000, total: 42_000_000 });
 					await new Promise(resolve => setTimeout(resolve, 300));
 				}
-				if (window.__previewUpdateFails) throw { status: 0, code: "update-unavailable", details: {} };
+				if (window.__previewUpdateFails) throw { status: 0, code: "update-unavailable", details: {} }
 				sessionStorage.setItem("previewUpdated", "1");
 				window.location.reload();
 				return null;
@@ -91,8 +91,8 @@ export default {
 			},
 			realtime_is_connected: () => true,
 			api_request: ({ method, path, body }) => {
-				if (window.__previewServerDown || sessionStorage.getItem("previewServerDown")) throw { status: 0, code: "network", details: {} };
-				if (method === "GET" && path === "/owner/state") return { isSetUp: !window.__previewNotSetUp };
+				if (window.__previewServerDown || sessionStorage.getItem("previewServerDown")) throw { status: 0, code: "network", details: {} }
+				if (method === "GET" && path === "/owner/state") return { isSetUp: !window.__previewNotSetUp }
 				if (path === "/updates" || path === "/updates/check" || path === "/updates/install") {
 					return {
 						current: "0.1.0",
@@ -102,7 +102,7 @@ export default {
 						checkedAt: Date.now() - 20 * 60 * 1000,
 						canInstall: true,
 						last: null
-					};
+					}
 				}
 				if (method === "GET" && path === "/settings") {
 					const now = Date.now();
@@ -116,12 +116,12 @@ export default {
 						],
 						notifications: { disk: true, "sign-in": true, "task-failed": true, "project-stopped": true, update: false },
 						tunnel: null
-					};
+					}
 				}
-				if (method === "POST" && path === "/settings/password" && body.current === "wrong") throw { status: 401, code: "invalid-credentials", details: {} };
-				if (method === "POST" && path === "/settings/recovery-codes") return { recoveryCodes: ["m4qk-7xpd", "t9rw-2fgh", "c3zb-p8jn", "x2ve-5kqm", "hy7r-uq4a", "n8vd-6wsb", "b5kz-3mpe", "q9ft-4rxh", "z6gy-2nwc", "e7dm-9kpt"] };
-				if (method === "POST" && path === "/settings/server/name") return { name: body.name };
-				if (method === "POST" && path === "/settings/notifications") return { isEnabled: body.isEnabled };
+				if (method === "POST" && path === "/settings/password" && body.current === "wrong") throw { status: 401, code: "invalid-credentials", details: {} }
+				if (method === "POST" && path === "/settings/recovery-codes") return { recoveryCodes: ["m4qk-7xpd", "t9rw-2fgh", "c3zb-p8jn", "x2ve-5kqm", "hy7r-uq4a", "n8vd-6wsb", "b5kz-3mpe", "q9ft-4rxh", "z6gy-2nwc", "e7dm-9kpt"] }
+				if (method === "POST" && path === "/settings/server/name") return { name: body.name }
+				if (method === "POST" && path === "/settings/notifications") return { isEnabled: body.isEnabled }
 				if (method === "POST" && ["/settings/password", "/sessions/end-others"].includes(path)) return null;
 				if (method === "DELETE" && path.startsWith("/sessions/")) return null;
 				if (method === "GET" && path === "/notifications") {
@@ -135,8 +135,8 @@ export default {
 				if (method === "GET" && path.split("?")[0] === "/journal") {
 					const hour = 60 * 60 * 1000;
 					const now = Date.now();
-					const owner = { en: "owner", ru: "владелец" };
-					const core = { en: "core", ru: "ядро" };
+					const owner = { en: "owner", ru: "владелец" }
+					const core = { en: "core", ru: "ядро" }
 					const entries = [
 						[14, 0.1, "security", owner, "signed-in", "Signed in", "Вход выполнен", "Shelly · Laptop · 192.168.1.31", false],
 						[13, 0.15, "security", owner, "sign-in-wrong-code", "Wrong code on sign-in", "Неверный код при входе", "Shelly · Laptop · 192.168.1.31", true],
@@ -158,19 +158,19 @@ export default {
 					const needle = (params.get("query") ?? "").toLowerCase();
 					const found = entries.filter(entry => (!kind || entry.kind === kind)
 						&& (!needle || `${entry.text.en} ${entry.text.ru} ${entry.details ?? ""}`.toLowerCase().includes(needle)));
-					return { entries: found, hasMore: false };
+					return { entries: found, hasMore: false }
 				}
 				if (method === "POST" && path === "/owner/setup/start") {
 					return {
 						setupToken: "preview-setup-token-preview-setup-token-xx",
 						otpauthUrl: "otpauth://totp/Shelly:owner?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Shelly&algorithm=SHA1&digits=6&period=30"
-					};
+					}
 				}
-				throw { status: 404, code: "not-found", details: {} };
+				throw { status: 404, code: "not-found", details: {} }
 			},
 			owner_setup_finish: () => ({ recoveryCodes: ["k7qm-2xpa", "9rtd-4fgh", "wm3z-p6jn", "c2xe-7kqb", "hy5r-tq4m", "n6vd-3wsa", "b4kz-2mpe", "q7ft-5rxh", "z3gy-6nwc", "e5dm-7kpt"] }),
 			owner_sign_in: () => {
-				if (window.__previewWrongCode) throw { status: 401, code: "invalid-credentials", details: {} };
+				if (window.__previewWrongCode) throw { status: 401, code: "invalid-credentials", details: {} }
 				window.__previewSignedIn = true;
 				return null;
 			}

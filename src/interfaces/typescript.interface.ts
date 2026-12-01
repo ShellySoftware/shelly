@@ -3,7 +3,7 @@ export type TypeRequest =
 	| { kind: "diagnostics"; path: string; text: string }
 	| { kind: "completions"; path: string; text: string; position: number }
 	| { kind: "info"; path: string; text: string; position: number }
-	| { kind: "problems" };
+	| { kind: "problems" }
 
 export interface TypeDiagnostic {
 	from: number;

@@ -7,9 +7,9 @@ const idOf = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g,
 
 export const importReportMock = (source: string, folder?: ImportFolder): ImportReport => {
 	const name = source.trim().replace(/\.git$/, "").split("/").filter(Boolean).pop() ?? "project";
-	if (!folder && !/^[A-Za-z0-9._-]+$/.test(name)) throw { status: 400, code: "invalid-input", details: { fields: ["source"] } };
-	if (name === "private-thing") throw { status: 409, code: "repository-private", details: {} };
-	if (name === "clean") return { id: idOf(name), name, fileCount: 12, findings: [] };
+	if (!folder && !/^[A-Za-z0-9._-]+$/.test(name)) throw { status: 400, code: "invalid-input", details: { fields: ["source"] } }
+	if (name === "private-thing") throw { status: 409, code: "repository-private", details: {} }
+	if (name === "clean") return { id: idOf(name), name, fileCount: 12, findings: [] }
 	return {
 		id: idOf(name),
 		name,
@@ -31,6 +31,6 @@ export const importReportMock = (source: string, folder?: ImportFolder): ImportR
 export const importRepositoryMock = (source: string, id: string): Project => importMock(source, id);
 
 export const importFolderMock = (id: string): Project => {
-	if (id === "taken") throw { status: 409, code: "already-exists", details: { id } };
+	if (id === "taken") throw { status: 409, code: "already-exists", details: { id } }
 	return projectMock(id);
 }

@@ -17,7 +17,7 @@ const Finding: React.FC<{ finding: ImportFinding; isFixed: boolean; onFixed: (is
 	const { t } = useTranslation();
 	const key = `projects.import.findings.${finding.code}`;
 	const kinds = (finding.details.kinds ?? "").split(", ").filter(Boolean).map(kind => t(`projects.import.kinds.${kind}`)).join(", ");
-	const values = { ...finding.details, kinds };
+	const values = { ...finding.details, kinds }
 	const text = finding.code === "no-entry" && finding.details.entry ? t(`${key}.text-entry`, values) : t(`${key}.text`, values);
 	const rest = finding.paths.length - SHOWN_PATHS;
 

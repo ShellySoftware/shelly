@@ -67,7 +67,7 @@ const isCode = (path: string): boolean => /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.t
 const isConfig = (path: string): boolean => CONFIG_NAMES.includes(path.slice(path.lastIndexOf("/") + 1));
 const read = (path: string): string | undefined => files.get(path)?.text ?? virtual.get(path);
 const directoryExists = (path: string): boolean => [...files.keys(), ...virtual.keys()].some(known => known.startsWith(path.endsWith("/") ? path : `${path}/`));
-const resolutionHost: ts.ModuleResolutionHost = { fileExists: path => read(path) !== undefined, readFile: read, directoryExists };
+const resolutionHost: ts.ModuleResolutionHost = { fileExists: path => read(path) !== undefined, readFile: read, directoryExists }
 
 const joinPath = (directory: string, relative: string): string => {
 	const parts: string[] = [];
@@ -88,7 +88,7 @@ const pathsOf = (config: string, depth = 0): ConfigPaths | null => {
 	const own = parsed?.compilerOptions;
 	const hasPaths = typeof own?.paths === "object" && own.paths !== null;
 	if (hasPaths || typeof own?.baseUrl === "string") {
-		return { baseUrl: joinPath(directory, typeof own?.baseUrl === "string" ? own.baseUrl : "."), paths: hasPaths ? own?.paths as ts.MapLike<string[]> : {} };
+		return { baseUrl: joinPath(directory, typeof own?.baseUrl === "string" ? own.baseUrl : "."), paths: hasPaths ? own?.paths as ts.MapLike<string[]> : {} }
 	}
 	if (typeof parsed?.extends !== "string" || !parsed.extends.startsWith(".")) return null;
 	return pathsOf(joinPath(directory, parsed.extends.endsWith(".json") ? parsed.extends : `${parsed.extends}.json`), depth + 1);
@@ -201,7 +201,7 @@ const problems = (): TypeProblem[] => {
 	const found: TypeProblem[] = [];
 	for (const full of [...files.keys()].filter(isCode).sort()) {
 		for (const item of diagnosticsOf(full)) {
-			const place = item.file?.getLineAndCharacterOfPosition(item.start ?? 0) ?? { line: 0, character: 0 };
+			const place = item.file?.getLineAndCharacterOfPosition(item.start ?? 0) ?? { line: 0, character: 0 }
 			found.push({ path: full.slice(PROJECT.length), line: place.line + 1, column: place.character + 1, message: flatten(item.messageText), code: item.code, severity: severityOf(item.category) });
 			if (found.length >= PROBLEM_LIMIT) return found;
 		}
@@ -235,7 +235,7 @@ const handle = (request: TypeRequest): TypeResponse["result"] => {
 		return {
 			isMember: found.isMemberCompletion,
 			options: found.entries.filter(entry => entry.kind !== ts.ScriptElementKind.warning).slice(0, COMPLETION_LIMIT).map(entry => ({ label: entry.name, kind: entry.kind, sortText: entry.sortText }))
-		};
+		}
 	}
 	const info = freshService().getQuickInfoAtPosition(full, request.position);
 	if (!info) return null;
@@ -244,7 +244,7 @@ const handle = (request: TypeRequest): TypeResponse["result"] => {
 		to: info.textSpan.start + info.textSpan.length,
 		text: ts.displayPartsToString(info.displayParts),
 		documentation: ts.displayPartsToString(info.documentation)
-	};
+	}
 }
 
 self.onmessage = (event: MessageEvent<{ id: number; request: TypeRequest }>) => {

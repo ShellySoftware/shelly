@@ -123,7 +123,7 @@ export const EditorProblems: React.FC<{ problems: TypeProblem[]; onOpen: (path: 
 		menuRef.current?.openAt(event.clientX, event.clientY);
 	}
 
-	const copyAll = { label: t("editor.type-problems.copy-all"), onClick: () => copy(problems.map(lineOf).join("\n")) };
+	const copyAll = { label: t("editor.type-problems.copy-all"), onClick: () => copy(problems.map(lineOf).join("\n")) }
 
 	return (
 		<div

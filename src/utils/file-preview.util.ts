@@ -23,7 +23,7 @@ const EXTENSIONS: Partial<Record<PreviewKind, string[]>> = {
 	font: ["ttf", "otf", "woff", "woff2"],
 	model: ["glb", "gltf", "stl", "obj"],
 	code: ["txt", "log", "env", "conf", "cfg", "ini", "m3u", "m3u8", "nfo", "gitignore", "dockerignore", "editorconfig", "lock"]
-};
+}
 
 export const TEXT_PREVIEW_BYTES = 2 * 1024 * 1024;
 export const DOCUMENT_PREVIEW_BYTES = 96 * 1024 * 1024;

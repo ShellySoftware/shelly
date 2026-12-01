@@ -131,7 +131,7 @@ export const SheetViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 		const range = book.utils.decode_range(sheet["!ref"]);
 		const rows = Math.min(range.e.r + 1, ROW_LIMIT);
 		const columns = Math.min(range.e.c + 1, COLUMN_LIMIT);
-		return { sheet, rows, columns, isCut: range.e.r + 1 > ROW_LIMIT || range.e.c + 1 > COLUMN_LIMIT };
+		return { sheet, rows, columns, isCut: range.e.r + 1 > ROW_LIMIT || range.e.c + 1 > COLUMN_LIMIT }
 	}, [book, sheetName]);
 
 	if (error) return <ViewerMessage text={t(error === "too-big" ? "files.viewer.too-big" : "files.viewer.office.failed")} />;

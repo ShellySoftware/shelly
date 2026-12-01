@@ -39,5 +39,5 @@ export const backupStateMock = (): BackupState => ({
 
 export const backupCopiesMock = (): BackupCopy[] => Array.from({ length: 5 }, (_, index) => {
 	const createdAt = Date.now() - 5 * 60 * 60_000 - index * DAY_MS;
-	return { name: stamp(createdAt), size: 34_600_000 - index * 410_000, createdAt };
+	return { name: stamp(createdAt), size: 34_600_000 - index * 410_000, createdAt }
 });

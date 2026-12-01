@@ -56,7 +56,7 @@ const loadBook = async (bytes: ArrayBuffer): Promise<Book> => {
 		}
 	}
 	const meta = (name: string) => opf.getElementsByTagNameNS("*", name)[0]?.textContent?.trim() || null;
-	return { zip, title: meta("title"), author: meta("creator"), spine, toc };
+	return { zip, title: meta("title"), author: meta("creator"), spine, toc }
 }
 
 const chapterHtml = async (book: Book, path: string, urls: string[]): Promise<string> => {

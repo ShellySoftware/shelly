@@ -28,7 +28,7 @@ const VIEWERS: Record<PreviewKind, React.LazyExoticComponent<React.FC<ViewerProp
 	font: lazy(() => import("./font.viewer").then(module => ({ default: module.FontViewer }))),
 	model: lazy(() => import("./model.viewer").then(module => ({ default: module.ModelViewer }))),
 	unknown: lazy(() => import("./unknown.viewer").then(module => ({ default: module.UnknownViewer })))
-};
+}
 
 type Opened = { status: "loading" } | { status: "ready"; url: string } | { status: "unavailable" }
 

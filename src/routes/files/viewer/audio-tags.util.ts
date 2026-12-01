@@ -8,7 +8,7 @@ export interface AudioTags {
 	cover: Blob | null;
 }
 
-const EMPTY: AudioTags = { title: null, artist: null, album: null, year: null, track: null, quality: null, cover: null };
+const EMPTY: AudioTags = { title: null, artist: null, album: null, year: null, track: null, quality: null, cover: null }
 export const TAG_LIMIT = 16 * 1024 * 1024;
 
 const syncsafe = (bytes: Uint8Array, at: number): number => ((bytes[at] & 0x7f) << 21) | ((bytes[at + 1] & 0x7f) << 14) | ((bytes[at + 2] & 0x7f) << 7) | (bytes[at + 3] & 0x7f);
@@ -41,7 +41,7 @@ export const readId3 = (bytes: Uint8Array): AudioTags => {
 	const size = id3Size(bytes);
 	if (!size) return EMPTY;
 	const version = bytes[3];
-	const tags: AudioTags = { ...EMPTY };
+	const tags: AudioTags = { ...EMPTY }
 	let at = 10;
 	if (bytes[5] & 0x40) at += version === 4 ? syncsafe(bytes, 10) : bigEndian(bytes, 10, 4) + 4;
 	const end = Math.min(size, bytes.length);
@@ -81,7 +81,7 @@ export const flacEnd = (bytes: Uint8Array): number | null => {
 }
 
 export const readFlac = (bytes: Uint8Array): AudioTags => {
-	const tags: AudioTags = { ...EMPTY };
+	const tags: AudioTags = { ...EMPTY }
 	let at = 4;
 	while (at + 4 <= bytes.length) {
 		const header = bytes[at];
@@ -91,7 +91,7 @@ export const readFlac = (bytes: Uint8Array): AudioTags => {
 		if (type === 0 && body.length >= 18) {
 			const rate = (body[10] << 12) | (body[11] << 4) | (body[12] >> 4);
 			const bits = (((body[12] & 0x01) << 4) | (body[13] >> 4)) + 1;
-			tags.quality = { bits, rate: Math.round(rate / 100) / 10 };
+			tags.quality = { bits, rate: Math.round(rate / 100) / 10 }
 		}
 		if (type === 4 && body.length >= 8) {
 			let cursor = 4 + littleEndian(body, 0);

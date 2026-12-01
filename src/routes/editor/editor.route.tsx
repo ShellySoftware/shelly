@@ -222,7 +222,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		const keys = scope.includes("@shelly/sdk/ui") ? pageSettingKeys : settingKeys;
 		return [scope.join("+"), { docs: own, completions: sdkCompletions(own, keys ? keys.split(",") : [], i18n.language) }];
 	})), [docs, settingKeys, pageSettingKeys, i18n.language]);
-	const scopeOf = (path: string): { docs: SdkDoc[]; completions: CompletionSource } => scopes.get(sdkScopeOf(path).join("+")) as { docs: SdkDoc[]; completions: CompletionSource };
+	const scopeOf = (path: string): { docs: SdkDoc[]; completions: CompletionSource } => scopes.get(sdkScopeOf(path).join("+")) as { docs: SdkDoc[]; completions: CompletionSource }
 
 	if (!project || !isRevealed) {
 		const isUnavailable = isMissing || (isServerDown && isCacheChecked && !project);
@@ -238,7 +238,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	);
 	const withEncoding = (filePath: string, content: string): ProjectFile => {
 		const encoding = encodingOf(filePath);
-		return encoding ? { path: filePath, content, encoding } : { path: filePath, content };
+		return encoding ? { path: filePath, content, encoding } : { path: filePath, content }
 	}
 	const files: ProjectFile[] = [
 		...project.files.filter(file => draft[file.path] !== null).map(file => withEncoding(file.path, draft[file.path] ?? file.content)),

@@ -84,7 +84,7 @@ export const useAppInstall = () => {
 		}
 	}
 
-	return { progress, isInstalling, error, install };
+	return { progress, isInstalling, error, install }
 }
 
 export const UpdateScreen: React.FC<{ update: AppUpdate; onSkip: () => void }> = ({ update, onSkip }) => {
@@ -214,15 +214,15 @@ export const CoreUpdatePopup: React.FC<{ status: CoreUpdates | null; isOpen: boo
 type Banner =
 	| { kind: "core-installing"; version: string }
 	| { kind: "app-critical" | "app-required" | "app-available"; version: string }
-	| { kind: "core-required" | "core-critical"; version: string };
+	| { kind: "core-required" | "core-critical"; version: string }
 
 const bannerOf = (app: AppUpdates | null, core: CoreUpdates | null, serverVersion: string | null, dismissed: string | null): Banner | null => {
-	if (core && (core.state === "downloading" || core.state === "installing") && core.available) return { kind: "core-installing", version: core.available.version };
-	if (app?.available?.isCritical) return { kind: "app-critical", version: app.available.version };
-	if (app && isNewer(app.serverRequiresApp, app.current)) return { kind: "app-required", version: app.available?.version ?? app.serverRequiresApp ?? "" };
-	if (app && core?.available && isNewer(app.appRequiresCore, serverVersion)) return { kind: "core-required", version: core.available.version };
-	if (core?.available?.isCritical) return { kind: "core-critical", version: core.available.version };
-	if (app?.available && dismissed !== app.available.version) return { kind: "app-available", version: app.available.version };
+	if (core && (core.state === "downloading" || core.state === "installing") && core.available) return { kind: "core-installing", version: core.available.version }
+	if (app?.available?.isCritical) return { kind: "app-critical", version: app.available.version }
+	if (app && isNewer(app.serverRequiresApp, app.current)) return { kind: "app-required", version: app.available?.version ?? app.serverRequiresApp ?? "" }
+	if (app && core?.available && isNewer(app.appRequiresCore, serverVersion)) return { kind: "core-required", version: core.available.version }
+	if (core?.available?.isCritical) return { kind: "core-critical", version: core.available.version }
+	if (app?.available && dismissed !== app.available.version) return { kind: "app-available", version: app.available.version }
 	return null;
 }
 

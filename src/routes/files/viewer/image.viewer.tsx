@@ -143,7 +143,7 @@ const Picture: React.FC<{ src: string; entry: ViewerProps["entry"]; exifSource: 
 					onPointerDown={event => {
 						if (scale <= fit + 0.001) return;
 						event.currentTarget.setPointerCapture(event.pointerId);
-						dragRef.current = { x: event.clientX, y: event.clientY, ...offset };
+						dragRef.current = { x: event.clientX, y: event.clientY, ...offset }
 					}}
 					onPointerMove={event => {
 						const drag = dragRef.current;

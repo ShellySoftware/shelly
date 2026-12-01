@@ -68,7 +68,7 @@ export const FontViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 
 	if (error) return <ViewerMessage text={t(error === "too-big" ? "files.viewer.too-big" : "files.viewer.failed")} />;
 	if (!family) return <ViewerLoading />;
-	const style = { fontFamily: `"${family.css}", sans-serif`, fontWeight: weight };
+	const style = { fontFamily: `"${family.css}", sans-serif`, fontWeight: weight }
 
 	return (
 		<>

@@ -87,5 +87,5 @@ export const usePanelWidth = (key: string, fallback: number, min: number, max: n
 		setWidth(fallback);
 	}
 
-	return { width, isDragging, containerRef, handleProps: { onPointerDown, onKeyDown, onDoubleClick: reset } };
+	return { width, isDragging, containerRef, handleProps: { onPointerDown, onKeyDown, onDoubleClick: reset } }
 }

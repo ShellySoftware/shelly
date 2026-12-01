@@ -76,7 +76,7 @@ const offsetIn = (element: HTMLElement, scene: HTMLElement): { x: number; y: num
 		y += current.offsetTop;
 		current = current.offsetParent as HTMLElement | null;
 	}
-	return { x, y };
+	return { x, y }
 }
 const CODE_KINDS = new Set<MapNodeKind>(["endpoint", "table", "store", "volume", "remote", "network", "job"]);
 
@@ -102,7 +102,7 @@ const chainOf = (edges: MapEdge[], start: string): { nodes: Set<string>; edges: 
 	}
 	follow(true);
 	follow(false);
-	return { nodes, edges: lit };
+	return { nodes, edges: lit }
 }
 
 const Node: React.FC<{
@@ -346,13 +346,13 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 				const element = nodeRefs.current.get(id);
 				if (!element) return null;
 				const at = offsetIn(element, scene);
-				return { left: at.x, right: at.x + element.offsetWidth, top: at.y, bottom: at.y + element.offsetHeight };
+				return { left: at.x, right: at.x + element.offsetWidth, top: at.y, bottom: at.y + element.offsetHeight }
 			}
 			const columnBox = (index: number) => {
 				const element = columnRefs.current[index];
 				if (!element) return null;
 				const at = offsetIn(element, scene);
-				return { left: at.x, right: at.x + element.offsetWidth };
+				return { left: at.x, right: at.x + element.offsetWidth }
 			}
 			if (mapView === "modules" && modules) {
 				const kindOf = new globalThis.Map(modules.modules.map(module => [module.id, module.kind]));

@@ -660,7 +660,7 @@ const RemoteForm: React.FC<{
 			placeholder: t(`storage.remotes.form.${label}`),
 			value: form[name],
 			onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange({ ...form, [name]: event.target.value })
-		};
+		}
 		return isSecret ? <SecretFieldWidget {...props} /> : (
 			<InputFloatingWidget
 				{...props}

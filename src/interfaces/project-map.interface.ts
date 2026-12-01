@@ -72,7 +72,7 @@ export interface FlowActor {
 export type FlowStep =
 	| { type: "message"; from: string; to: string; kind: FlowStepKind; text: string; file: string | null; line: number | null }
 	| { type: "self"; at: string; text: string; place: string | null; file: string | null; line: number | null }
-	| { type: "block"; kind: FlowBlockKind; condition: string; steps: FlowStep[] };
+	| { type: "block"; kind: FlowBlockKind; condition: string; steps: FlowStep[] }
 
 export interface Flow {
 	id: string;

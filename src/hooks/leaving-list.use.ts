@@ -38,7 +38,7 @@ export const useLeavingList = <T>(items: T[], keyOf: (item: T) => string): ListE
 
 	const entries: ListEntry<T>[] = items.map(item => {
 		const key = keyOf(item);
-		return { item, key, isPresent: true, isNew: !firstKeys.has(key) };
+		return { item, key, isPresent: true, isNew: !firstKeys.has(key) }
 	});
 	for (const [key, { item, index }] of [...leaving].sort((left, right) => left[1].index - right[1].index)) {
 		entries.splice(Math.min(index, entries.length), 0, { item, key, isPresent: false, isNew: false });

@@ -31,7 +31,7 @@ const FORMATTERS: [RegExp, Formatter][] = [
 	[/\.vue$/, { parser: "vue", plugins: HTML_WITH_SCRIPTS }]
 ];
 
-const DEFAULTS: Options = { useTabs: true, tabWidth: 4, printWidth: 120, trailingComma: "none", arrowParens: "avoid" };
+const DEFAULTS: Options = { useTabs: true, tabWidth: 4, printWidth: 120, trailingComma: "none", arrowParens: "avoid" }
 
 export const canFormat = (path: string): boolean => FORMATTERS.some(([pattern]) => pattern.test(path.toLowerCase()));
 

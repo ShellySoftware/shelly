@@ -28,12 +28,12 @@ export const domainCheckMock = (name: string): ProjectDomain["state"] => (name.i
 
 export const projectMock = (id: string): Project => {
 	const found = projectsMock().projects.find(project => project.id === id);
-	if (!found) throw { status: 404, code: "not-found", details: {} };
+	if (!found) throw { status: 404, code: "not-found", details: {} }
 	return found;
 }
 
 export const domainMock = (name: string, now = Date.now()): ProjectDomain => {
-	if (name.includes("taken")) throw { status: 409, code: "domain-taken", details: {} };
+	if (name.includes("taken")) throw { status: 409, code: "domain-taken", details: {} }
 	return { name, record: record(name), state: "pending", addedAt: now }
 }
 
@@ -89,14 +89,14 @@ ${rows.map(row => `\t\t<li>${row}</li>`).join("\n")}
 
 export const deployMock = (version: string, changes: ProjectFileChange[], now = Date.now()): ProjectDeploy => {
 	const broken = changes.find(change => change.content?.includes("FAIL"));
-	if (broken) throw { status: 422, code: "build-failed", details: { file: broken.path } };
+	if (broken) throw { status: 422, code: "build-failed", details: { file: broken.path } }
 	const [major, minor, patch] = version.split(".").map(Number);
 	return { version: `${major}.${minor}.${patch + 1}`, startedAt: now }
 }
 
 const ALLOW_CALLS: Record<PermissionKind, string> = {
 	volume: "volume", remote: "remote", device: "device", public: "public", domain: "domain", jobs: "jobs", notify: "notifications", network: "network"
-};
+}
 
 const permissionsSourceOf = (permissions: ProjectPermission[]): string => (
 	permissions.length === 0 ? "permissions: []" : `permissions: [\n${permissions.map(item => `  allow.${ALLOW_CALLS[item.kind]}(${item.target ? JSON.stringify(item.target) : ""})`).join(",\n")}\n]`

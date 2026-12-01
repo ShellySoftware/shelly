@@ -19,5 +19,5 @@ export const useStuck = <T extends HTMLElement>(threshold: number) => {
 		return () => scroller.removeEventListener("scroll", update);
 	}, [threshold]);
 
-	return { ref, isStuck };
+	return { ref, isStuck }
 }

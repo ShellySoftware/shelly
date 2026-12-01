@@ -11,7 +11,7 @@ export interface TaskRun {
 export interface Task {
 	id: string;
 	name: Localized;
-	owner: { kind: "core" } | { kind: "project"; id: string; name: Localized; isRunning: boolean };
+	owner: { kind: "core" } | { kind: "project"; id: string; name: Localized; isRunning: boolean }
 	schedule: Localized;
 	scheduleSource: string;
 	isEnabled: boolean;

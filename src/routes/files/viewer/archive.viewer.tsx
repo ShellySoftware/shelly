@@ -11,12 +11,12 @@ import { extensionOf } from "@/utils/file-preview.util";
 type Folder = { name: string; path: string; folders: Map<string, Folder>; files: ArchiveItem[]; sizeBytes: number; count: number }
 
 const treeOf = (items: ArchiveItem[]): Folder => {
-	const root: Folder = { name: "", path: "", folders: new Map(), files: [], sizeBytes: 0, count: 0 };
+	const root: Folder = { name: "", path: "", folders: new Map(), files: [], sizeBytes: 0, count: 0 }
 	const folderAt = (parts: string[]): Folder => {
 		let folder = root;
 		for (const [index, part] of parts.entries()) {
 			const known = folder.folders.get(part);
-			const next = known ?? { name: part, path: parts.slice(0, index + 1).join("/"), folders: new Map(), files: [], sizeBytes: 0, count: 0 };
+			const next = known ?? { name: part, path: parts.slice(0, index + 1).join("/"), folders: new Map(), files: [], sizeBytes: 0, count: 0 }
 			if (!known) folder.folders.set(part, next);
 			folder = next;
 		}

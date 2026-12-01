@@ -65,7 +65,7 @@ export const schemaOf = (map: ProjectMap): Schema => {
 		const from = idOf(edge.from);
 		const to = idOf(edge.to);
 		const key = `${from}>${to}>${edge.kind}`;
-		const known = merged.get(key) ?? { edge: { from, to, kind: edge.kind, label: null }, labels: [] };
+		const known = merged.get(key) ?? { edge: { from, to, kind: edge.kind, label: null }, labels: [] }
 		if (edge.label) known.labels.push(edge.label);
 		merged.set(key, known);
 	}

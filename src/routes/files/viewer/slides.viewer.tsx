@@ -49,7 +49,7 @@ const boxOf = (node: Element): Box | null => {
 	const offset = transform && direct(transform, "off")[0];
 	const extent = transform && direct(transform, "ext")[0];
 	if (!offset || !extent) return null;
-	return { x: Number(offset.getAttribute("x")), y: Number(offset.getAttribute("y")), width: Number(extent.getAttribute("cx")), height: Number(extent.getAttribute("cy")) };
+	return { x: Number(offset.getAttribute("x")), y: Number(offset.getAttribute("y")), width: Number(extent.getAttribute("cx")), height: Number(extent.getAttribute("cy")) }
 }
 
 const placeholderKey = (node: Element): string | null => {
@@ -64,7 +64,7 @@ const colorOf = (node: Element | null | undefined, theme: Map<string, string>): 
 	const rgb = direct(fill, "srgbClr")[0];
 	if (rgb) return `#${rgb.getAttribute("val")}`;
 	const scheme = direct(fill, "schemeClr")[0]?.getAttribute("val") ?? "";
-	const alias: Record<string, string> = { tx1: "dk1", bg1: "lt1", tx2: "dk2", bg2: "lt2" };
+	const alias: Record<string, string> = { tx1: "dk1", bg1: "lt1", tx2: "dk2", bg2: "lt2" }
 	return theme.get(alias[scheme] ?? scheme) ?? null;
 }
 
@@ -152,9 +152,9 @@ const loadDeck = async (bytes: ArrayBuffer): Promise<Deck> => {
 									isBold: runProperties?.getAttribute("b") === "1",
 									isItalic: runProperties?.getAttribute("i") === "1",
 									color: colorOf(runProperties, theme)
-								};
+								}
 							})
-						};
+						}
 					});
 					shapes.push({ kind: "text", ...map(box), fill: colorOf(direct(child, "spPr")[0], theme), paragraphs, isTitle });
 				}
@@ -178,7 +178,7 @@ const loadDeck = async (bytes: ArrayBuffer): Promise<Deck> => {
 		const notes = notesDocument ? children(notesDocument, "sp").filter(shape => placeholderKey(shape)?.startsWith("body")).map(shape => children(shape, "p").map(paragraph => children(paragraph, "t").map(text => text.textContent).join("")).join("\n")).join("\n").trim() : "";
 		slides.push({ shapes, background, notes });
 	}
-	return { width, height, slides, urls };
+	return { width, height, slides, urls }
 }
 
 const SlideView: React.FC<{ deck: Deck; slide: Slide; width: number }> = ({ deck, slide, width }) => {

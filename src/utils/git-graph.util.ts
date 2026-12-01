@@ -45,7 +45,7 @@ export const gitGraph = (commits: GitCommit[]): { rows: GitGraphRow[]; width: nu
 		while (after.length > 0 && after[after.length - 1] === null) after.pop();
 		lanes = after;
 		width = Math.max(width, before.length, after.length, lane + 1);
-		return { commit, lane, top, bottom };
+		return { commit, lane, top, bottom }
 	});
-	return { rows, width };
+	return { rows, width }
 }

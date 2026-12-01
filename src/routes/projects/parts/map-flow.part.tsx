@@ -18,7 +18,7 @@ const CYLINDERS = new Set(["database", "store", "volume", "remote"]);
 type Placed =
 	| { type: "message"; key: string; number: number; left: number; width: number; top: number; isLeft: boolean; kind: string; text: string; file: string | null; line: number | null }
 	| { type: "self"; key: string; number: number; x: number; top: number; text: string; place: string | null; file: string | null; line: number | null }
-	| { type: "block"; key: string; kind: string; condition: string; left: number; top: number; width: number; height: number; depth: number };
+	| { type: "block"; key: string; kind: string; condition: string; left: number; top: number; width: number; height: number; depth: number }
 
 const actorsIn = (steps: FlowStep[]): string[] => steps.flatMap(step => (step.type === "block" ? actorsIn(step.steps) : step.type === "self" ? [step.at] : [step.from, step.to]));
 const hasSelf = (steps: FlowStep[]): boolean => steps.some(step => step.type === "self" || (step.type === "block" && hasSelf(step.steps)));
@@ -56,7 +56,7 @@ export const flowLayoutOf = (flow: Flow) => {
 	}
 	const bottom = place(flow.steps, HEAD + 24, 0, "s");
 	const width = PAD * 2 + flow.actors.length * COLUMN + (flow.actors.length - 1) * GAP + SELF_REACH / 2;
-	return { placed, width, height: bottom + 32, centerOf };
+	return { placed, width, height: bottom + 32, centerOf }
 }
 
 const ActorHead: React.FC<{ actor: FlowActor; left: number }> = ({ actor, left }) => {

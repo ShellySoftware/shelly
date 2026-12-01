@@ -105,7 +105,7 @@ const tarHeader = (header: Uint8Array, state: TarState, body: Uint8Array | null)
 const blocks = (size: number): number => Math.ceil(size / 512) * 512;
 
 export const readTar = async (url: string, size: number): Promise<ArchiveItem[]> => {
-	const state: TarState = { longName: null, items: [] };
+	const state: TarState = { longName: null, items: [] }
 	let windowStart = 0;
 	let window: Uint8Array = new Uint8Array(0);
 	const slice = async (from: number, length: number): Promise<Uint8Array> => {
@@ -144,7 +144,7 @@ export const readTarGz = async (url: string, size: number, onProgress: (ratio: n
 		}
 	});
 	const reader = source.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
-	const state: TarState = { longName: null, items: [] };
+	const state: TarState = { longName: null, items: [] }
 	let buffer: Uint8Array = new Uint8Array(0);
 	let skip = 0;
 	let pending: { header: Uint8Array; size: number } | null = null;
@@ -184,7 +184,7 @@ export const readTarGz = async (url: string, size: number, onProgress: (ratio: n
 			const type = String.fromCharCode(header[156] || 48);
 			const bodySize = octal(header, 124, 12);
 			if (type === "L" || type === "x") {
-				pending = { header: header.slice(), size: bodySize };
+				pending = { header: header.slice(), size: bodySize }
 				continue;
 			}
 			if (tarHeader(header, state, null) === "end") {

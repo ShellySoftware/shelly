@@ -11,7 +11,7 @@ const KEY_PREFIXES: Record<AiProvider, RegExp> = {
 }
 
 export const aiConnectMock = (provider: AiProvider, kind: AiConnectionKind, key: string): AiConnection => {
-	if (kind === "api-key" && !KEY_PREFIXES[provider].test(key.trim())) throw { status: 400, code: "ai-key-rejected", details: {} };
+	if (kind === "api-key" && !KEY_PREFIXES[provider].test(key.trim())) throw { status: 400, code: "ai-key-rejected", details: {} }
 	connection = { provider, kind, label: kind === "subscription" ? "owner@example.com" : `${key.trim().slice(0, 6)}…${key.trim().slice(-4)}` }
 	return connection;
 }

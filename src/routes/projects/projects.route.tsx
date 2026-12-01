@@ -68,7 +68,7 @@ export const ProjectsRoute: React.FC = () => {
 	const isPageLoaded = !!data && (data.projects.length === 0 || (!!listed && !!project));
 	const isPageRevealed = useRevealOnce("section", "projects", isPageLoaded);
 	if (isPageRevealed && listed) markRevealed("project", listed.id);
-	const draft = project && edited?.id === project.id ? edited.values : project?.values ?? {};
+	const draft = project && edited?.id === project.id ? edited.values : project?.values ?? {}
 	const setDraft = (values: SettingValues) => project && setEdited({ id: project.id, values });
 
 	useEffect(() => {

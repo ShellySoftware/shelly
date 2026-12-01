@@ -65,7 +65,7 @@ const parent = (path: string): string => (path.includes("/") ? path.slice(0, pat
 const under = (item: Stored, path: string): boolean => item.path === path || item.path.startsWith(`${path}/`);
 const entries = (volume: string): Stored[] => {
 	const list = stored[volume];
-	if (!list) throw { status: 404, code: "not-found", details: {} };
+	if (!list) throw { status: 404, code: "not-found", details: {} }
 	return list;
 }
 
@@ -73,7 +73,7 @@ export const fileVolumesMock = (): FileVolume[] => Object.keys(stored).map(name 
 
 export const fileListMock = (volume: string, path: string): FileEntry[] => {
 	const list = entries(volume);
-	if (path && !list.some(item => item.path === path && item.kind === "folder")) throw { status: 404, code: "not-found", details: {} };
+	if (path && !list.some(item => item.path === path && item.kind === "folder")) throw { status: 404, code: "not-found", details: {} }
 	return list.filter(item => parent(item.path) === path).map(item => {
 		const inside = list.filter(other => other.path.startsWith(`${item.path}/`));
 		return {
@@ -88,7 +88,7 @@ export const fileListMock = (volume: string, path: string): FileEntry[] => {
 }
 
 const assertFree = (volume: string, path: string): void => {
-	if (entries(volume).some(item => item.path === path)) throw { status: 409, code: "file-exists", details: {} };
+	if (entries(volume).some(item => item.path === path)) throw { status: 409, code: "file-exists", details: {} }
 }
 
 export const fileCreateFolderMock = (volume: string, path: string): void => {
@@ -149,7 +149,7 @@ export const fileRestoreMock = (id: number): void => {
 	const item = trash.find(candidate => candidate.id === id);
 	if (!item) return;
 	const list = entries(item.volume);
-	if (list.some(existing => existing.path === item.path)) throw { status: 409, code: "file-exists", details: {} };
+	if (list.some(existing => existing.path === item.path)) throw { status: 409, code: "file-exists", details: {} }
 	const folders = item.path.split("/").slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join("/"));
 	folders.forEach(path => {
 		if (!list.some(existing => existing.path === path)) list.push({ path, kind: "folder", sizeBytes: 0, modifiedAt: Date.now() });

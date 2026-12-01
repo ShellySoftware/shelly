@@ -90,7 +90,7 @@ export const ModelViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 							(material as import("three").MeshStandardMaterial).wireframe = isOn;
 						});
 					})
-				};
+				}
 				const resize = () => {
 					const width = stage.clientWidth;
 					const height = stage.clientHeight;
@@ -120,7 +120,7 @@ export const ModelViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 					});
 					renderer.dispose();
 					renderer.domElement.remove();
-				};
+				}
 			} catch (caught) {
 				if (isActive) setError(caught instanceof ViewerTooBigError ? "too-big" : "failed");
 			}

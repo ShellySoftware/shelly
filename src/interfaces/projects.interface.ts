@@ -13,7 +13,7 @@ export type SettingField =
 	| SettingBase & { kind: "toggle" }
 	| SettingBase & { kind: "choice"; options: { value: string; label: Localized }[] }
 	| SettingBase & { kind: "folders" }
-	| SettingBase & { kind: "secret" };
+	| SettingBase & { kind: "secret" }
 
 export type SettingValue = string | number | boolean | string[];
 export type SettingValues = Record<string, SettingValue>;
@@ -98,7 +98,7 @@ export interface Project {
 	domains: ProjectDomain[];
 	logs: ProjectLog[];
 	permissions: ProjectPermission[];
-	site: { isPublic: boolean; areFilesOpen: boolean; addresses: string[] };
+	site: { isPublic: boolean; areFilesOpen: boolean; addresses: string[] }
 }
 
 export interface Projects {

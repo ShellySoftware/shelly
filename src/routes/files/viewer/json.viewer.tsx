@@ -171,9 +171,9 @@ export const JsonViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 	const parsed = useMemo(() => {
 		if (loaded.status !== "ready") return null;
 		try {
-			return { value: parse(loaded.text, entry.name), error: null };
+			return { value: parse(loaded.text, entry.name), error: null }
 		} catch (caught) {
-			return { value: null, error: caught instanceof Error ? caught.message : String(caught) };
+			return { value: null, error: caught instanceof Error ? caught.message : String(caught) }
 		}
 	}, [loaded, entry.name]);
 	const matches = useMemo(() => (parsed && !parsed.error ? matchesOf(parsed.value, query.trim()) : new Set<string>()), [parsed, query]);

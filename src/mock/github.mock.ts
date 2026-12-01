@@ -24,7 +24,7 @@ export const githubStartLoginMock = (): GithubLogin => {
 
 export const githubPollLoginMock = (): GithubLoginState => {
 	if (Date.now() - loginStartedAt < LOGIN_DELAY_MS) return { state: "pending" }
-	account = { login: "owner", name: "Owner", avatarUrl: AVATAR };
+	account = { login: "owner", name: "Owner", avatarUrl: AVATAR }
 	return { state: "done", account }
 }
 
@@ -33,12 +33,12 @@ export const githubDisconnectMock = (): void => {
 }
 
 export const githubRepositoriesMock = (): GithubRepository[] => {
-	if (!account) throw { status: 409, code: "github-not-connected", details: {} };
+	if (!account) throw { status: 409, code: "github-not-connected", details: {} }
 	return repositories;
 }
 
 export const githubCreateRepositoryMock = (name: string, isPrivate: boolean): GithubRepository => {
-	const created = { fullName: `owner/${name}`, isPrivate, defaultBranch: "main", updatedAt: Date.now(), description: null };
+	const created = { fullName: `owner/${name}`, isPrivate, defaultBranch: "main", updatedAt: Date.now(), description: null }
 	repositories.unshift(created);
 	return created;
 }
@@ -47,10 +47,10 @@ export const isGithubConnectedMock = (): boolean => account !== null;
 
 export const importMock = (source: string, id?: string): Project => {
 	const name = source.trim().replace(/\.git$/, "").split("/").filter(Boolean).pop() ?? "";
-	if (!/^[A-Za-z0-9._-]+$/.test(name)) throw { status: 400, code: "invalid-input", details: { fields: ["source"] } };
-	if (name === "private-thing") throw { status: 409, code: "repository-private", details: {} };
-	if (name === "not-shelly") throw { status: 400, code: "not-a-project", details: {} };
+	if (!/^[A-Za-z0-9._-]+$/.test(name)) throw { status: 400, code: "invalid-input", details: { fields: ["source"] } }
+	if (name === "private-thing") throw { status: 409, code: "repository-private", details: {} }
+	if (name === "not-shelly") throw { status: 400, code: "not-a-project", details: {} }
 	const projectId = id ?? name.toLowerCase().replace(/[^a-z0-9-]/g, "-");
-	if (projectId === "taken") throw { status: 409, code: "already-exists", details: { id: projectId } };
+	if (projectId === "taken") throw { status: 409, code: "already-exists", details: { id: projectId } }
 	return projectMock(projectId);
 }

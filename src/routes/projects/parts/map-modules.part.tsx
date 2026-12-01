@@ -44,7 +44,7 @@ export const touchedBy = (data: ProjectModules, hovered: { module?: string; key?
 	const modules = new Set(data.links.filter(link => links.has(`${link.from}>${link.to}>${link.kind}`)).flatMap(link => [link.from, link.to]));
 	if (hovered.module) modules.add(hovered.module);
 	if (hovered.key) modules.add(hovered.key.split("#")[0]);
-	return { links, modules };
+	return { links, modules }
 }
 
 export const ModuleCard: React.FC<{

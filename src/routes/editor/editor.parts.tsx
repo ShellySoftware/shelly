@@ -130,7 +130,7 @@ const Files: React.FC<{
 			if (row.closest("[inert]")) continue;
 			const rect = row.getBoundingClientRect();
 			const distance = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
-			if (!nearest || distance < nearest.distance) nearest = { folder: row.dataset.drop ?? "", distance };
+			if (!nearest || distance < nearest.distance) nearest = { folder: row.dataset.drop ?? "", distance }
 		}
 		return nearest && nearest.distance <= DROP_REACH_PX ? nearest.folder : "";
 	}

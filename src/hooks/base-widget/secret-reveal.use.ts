@@ -20,5 +20,5 @@ export const useSecretReveal = () => {
 		caretRef.current = null;
 	}, [isRevealed]);
 
-	return { inputRef, isRevealed, toggleReveal };
+	return { inputRef, isRevealed, toggleReveal }
 }

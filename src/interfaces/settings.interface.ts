@@ -17,11 +17,11 @@ export interface Settings {
 		address: string;
 		version: string;
 		startedAt: number;
-	};
+	}
 	security: {
 		passwordChangedAt: number;
 		recoveryCodesLeft: number;
-	};
+	}
 	sessions: Session[];
 	notifications: Record<NotificationKey, boolean>;
 	tunnel: { account: string } | null;
