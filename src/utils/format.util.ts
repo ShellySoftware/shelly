@@ -1,7 +1,6 @@
 import { Localized } from "@/interfaces/localized.interface";
 
 const UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"] as const;
-
 export const pickLocalized = (text: Localized, language: string): string => (language === "ru" ? text.ru : text.en);
 
 export const formatBytes = (bytes: number, language: string): string => {

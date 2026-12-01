@@ -32,7 +32,6 @@ const FORMATTERS: [RegExp, Formatter][] = [
 ];
 
 const DEFAULTS: Options = { useTabs: true, tabWidth: 4, printWidth: 120, trailingComma: "none", arrowParens: "avoid" }
-
 export const canFormat = (path: string): boolean => FORMATTERS.some(([pattern]) => pattern.test(path.toLowerCase()));
 
 export const projectFormatOptions = (config: string | null): Options => {
