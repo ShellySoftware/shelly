@@ -144,7 +144,8 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[412, "info", "trash cleaned: 17 files · 1.1 GB"]
 			]),
 			permissions: [permission("volume", "tank/files"), permission("remote", "archive"), permission("public"), permission("domain"), permission("jobs"), permission("notify")],
-			site: { isPublic: false, areFilesOpen: false, addresses: [] }
+			site: { isPublic: false, areFilesOpen: false, addresses: [] },
+			limits: { livePages: 500, sockets: 1000 }
 		},
 		{
 			id: "photos",
@@ -177,7 +178,8 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[198, "info", "phone check: 23 new photos copied"]
 			]),
 			permissions: [permission("volume", "tank/photos"), permission("jobs"), permission("notify"), permission("public", null, false)],
-			site: { isPublic: false, areFilesOpen: false, addresses: [] }
+			site: { isPublic: false, areFilesOpen: false, addresses: [] },
+			limits: { livePages: 500, sockets: 1000 }
 		},
 		{
 			id: "bot",
@@ -207,7 +209,8 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[2880, "info", "started · version 0.1.4"]
 			]),
 			permissions: [permission("public"), permission("domain"), permission("notify"), permission("network", "api.telegram.org")],
-			site: { isPublic: false, areFilesOpen: false, addresses: [] }
+			site: { isPublic: false, areFilesOpen: false, addresses: [] },
+			limits: { livePages: 500, sockets: 1000 }
 		},
 		{
 			id: "music",
@@ -238,7 +241,8 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[4350, "info", "rescan finished: 1 842 tracks"]
 			]),
 			permissions: [permission("volume", "tank/music"), permission("device", "speaker"), permission("jobs"), permission("domain", null, false)],
-			site: { isPublic: false, areFilesOpen: false, addresses: [] }
+			site: { isPublic: false, areFilesOpen: false, addresses: [] },
+			limits: { livePages: 500, sockets: 1000 }
 		}
 	]
 });

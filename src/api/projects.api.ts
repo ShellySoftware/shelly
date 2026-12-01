@@ -2,7 +2,7 @@ import { request } from "@/api/http.api";
 import { previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
 import { ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
-import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, Projects, ProjectTemplate, SettingValues } from "@/interfaces/projects.interface";
+import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, ProjectLimits, Projects, ProjectTemplate, SettingValues } from "@/interfaces/projects.interface";
 import { projectFlowsMock } from "@/mock/project-flows.mock";
 import { projectMapMock, projectModulesMock } from "@/mock/project-map.mock";
 import { deployMock, domainCheckMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
@@ -34,6 +34,9 @@ export const projectsApi = {
 		() => request<Project>("POST", "/projects", { id, name, template }), () => ({ ...projectsMock().projects[0], id, name: { en: name, ru: name } }), 700
 	),
 	remove: (id: string): Promise<void> => previewOr(() => request<void>("DELETE", at(id)), () => undefined, 700),
+	setLimits: (id: string, limits: ProjectLimits): Promise<ProjectLimits> => previewOr(
+		() => request<ProjectLimits>("POST", `${at(id)}/limits`, limits), () => limits, 900
+	),
 	setLogo: (id: string, logo: string | null): Promise<string | null> => previewOr(
 		() => request<{ logo: string | null }>("POST", `${at(id)}/logo`, { logo }).then(result => result.logo), () => logo, 600
 	),

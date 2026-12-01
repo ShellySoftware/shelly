@@ -9,7 +9,7 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { editorApi } from "@/api/editor.api";
 import { projectsApi } from "@/api/projects.api";
-import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
+import { Project, ProjectDomain, ProjectEndpoint, ProjectLimits, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { Projects } from "@/routes/projects/projects.parts";
 import { ActionsWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, SkeletonRevealOnceWidget, SkeletonWidget, SwapWidget, TagWidget } from "@/widget";
@@ -194,6 +194,11 @@ export const ProjectsRoute: React.FC = () => {
 		} finally {
 			setBusy(null);
 		}
+	}
+
+	const setLimits = async (limits: ProjectLimits) => {
+		if (!project) return;
+		update({ limits: await projectsApi.setLimits(project.id, limits) });
 	}
 
 	const removeDomain = async (removed: ProjectDomain) => {
@@ -463,6 +468,13 @@ export const ProjectsRoute: React.FC = () => {
 												</>
 											)}
 										</CardWidget>
+									)}
+									{tab === "settings" && (
+										<Projects.Limits
+											limits={project.limits}
+											isRunning={project.isRunning}
+											onSave={setLimits}
+										/>
 									)}
 								</CrossfadeWidget>
 								{tab !== "interface" && tab !== "map" && (

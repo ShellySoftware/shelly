@@ -99,6 +99,12 @@ export interface Project {
 	logs: ProjectLog[];
 	permissions: ProjectPermission[];
 	site: { isPublic: boolean; areFilesOpen: boolean; addresses: string[] }
+	limits: ProjectLimits;
+}
+
+export interface ProjectLimits {
+	livePages: number;
+	sockets: number;
 }
 
 export interface Projects {

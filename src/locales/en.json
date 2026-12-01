@@ -1143,6 +1143,22 @@
 				"parameter-properties": "parameter properties in constructors",
 				"decorators": "decorators"
 			}
+		},
+		"limits": {
+			"title": "Limits",
+			"note": "How many pages and sockets the project keeps at once — yours and the site visitors' together. More means more memory on the server. New values apply after a restart; a running project restarts by itself.",
+			"saved": "Saved, the project restarted",
+			"restart": "Saving restarts the project",
+			"livePages": {
+				"label": "Pages with live data",
+				"hint": "Open pages that get live.send. The next one connects when a place frees up.",
+				"unit": "pages"
+			},
+			"sockets": {
+				"label": "Open sockets",
+				"hint": "Connections to http.socket. Extra ones are refused and try again.",
+				"unit": "sockets"
+			}
 		}
 	},
 	"editor": {

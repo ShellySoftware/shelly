@@ -181,10 +181,16 @@ const DOCS: Doc[] = [
 	{
 		name: "http.socket",
 		signature: "http.socket(path: string, handler: (socket: Socket) => void): void",
-		summary: { en: "Opens a WebSocket on a path of the project.", ru: "Открывает вебсокет по пути проекта." },
-		parameters: [{ name: "path", text: { en: "The path inside /apps/<project>.", ru: "Путь внутри /apps/<проект>." } }, { name: "handler", text: { en: "Called for every connected client.", ru: "Вызывается для каждого подключившегося клиента." } }],
+		summary: {
+			en: "Opens a WebSocket on a path of the project, for a chat, a game or a remote control where the page and the server talk both ways. The socket has send(event, data), on(event, handler), onClose(handler), close(), and id, params, query, ip and isOwner. Pages connect with socket() from @shelly/sdk/ui. On the public site a socket works only when the owner makes its path public on the API tab.",
+			ru: "Открывает вебсокет по пути проекта — для чата, игры или пульта, где страница и сервер говорят в обе стороны. У сокета есть send(event, data), on(event, handler), onClose(handler), close(), а ещё id, params, query, ip и isOwner. Страница подключается через socket() из @shelly/sdk/ui. На публичном сайте сокет работает, только если владелец откроет его путь во вкладке «API»."
+		},
+		parameters: [
+			{ name: "path", text: { en: "The path, like /chat/:room; :room comes in socket.params.", ru: "Путь, например /chat/:room; :room приходит в socket.params." } },
+			{ name: "handler", text: { en: "Called for every page that connects. A message is up to 1 MB; a page that stops answering pings is let go.", ru: "Вызывается для каждой подключившейся страницы. Сообщение — до 1 МБ; страница, которая перестала отвечать на пинги, отключается." } }
+		],
 		permission: null,
-		example: "http.socket(\"/player\", socket => {\n\tsocket.on(\"pause\", () => player.pause());\n});"
+		example: "const room = new Set<Socket>();\n\nhttp.socket(\"/chat\", socket => {\n\troom.add(socket);\n\tsocket.on(\"say\", text => room.forEach(other => other.send(\"said\", text)));\n\tsocket.onClose(() => room.delete(socket));\n});"
 	},
 	{
 		name: "jobs.every",
@@ -337,7 +343,7 @@ const DOCS: Doc[] = [
 	method("move", "from: string, to: string", "Promise<void>", { en: "Moves or renames a file or a folder inside the same volume.", ru: "Перемещает или переименовывает файл или папку внутри того же тома." }, [{ name: "from", text: { en: "Where it is now.", ru: "Где лежит сейчас." } }, { name: "to", text: { en: "Where it goes.", ru: "Куда переложить." } }], "await files.move(\"inbox/photo.jpg\", \"2026/11/photo.jpg\");"),
 	method("remove", "path: string", "Promise<void>", { en: "Moves a file or a folder to the volume's trash. It can be brought back from the Files section until the trash is emptied.", ru: "Перемещает файл или папку в корзину тома. Пока корзину не очистили, файл можно вернуть в разделе «Файлы»." }, [VOLUME_PATH], "await files.remove(\"inbox/duplicate.jpg\");"),
 	method("info", "path: string", "Promise<FileEntry | null>", { en: "Gives the size, kind and time of the last change of one file, or null when there is no such file.", ru: "Отдаёт размер, вид и время последнего изменения одного файла или null, если файла нет." }, [VOLUME_PATH], "const cover = await files.info(\"covers/album.jpg\");\nif (!cover) log.warn(\"no cover\");"),
-	method("watch", "path: string, handler: (change: FileChange) => void", "() => void", { en: "Calls the handler when a file appears, changes or goes away in a folder. Gives back a function that stops watching.", ru: "Вызывает обработчик, когда в папке появляется, меняется или пропадает файл. Возвращает функцию, которая прекращает слежение." }, [VOLUME_PATH, { name: "handler", text: { en: "Gets the kind of change (added, changed, removed) and the path.", ru: "Получает вид изменения (added, changed, removed) и путь." } }], "files.watch(\"inbox\", change => {\n\tif (change.kind === \"added\") log.info(`new file ${change.path}`);\n});"),
+	method("watch", "path: string, handler: (change: FileChange) => void", "() => void", { en: "Calls the handler when a file appears, changes or goes away in a folder or in the folders inside it. Changes that come together are gathered for 0.3 s; hidden files are skipped. Gives back a function that stops watching.", ru: "Вызывает обработчик, когда в папке или во вложенных папках появляется, меняется или пропадает файл. Изменения, пришедшие разом, собираются за 0,3 с; скрытые файлы пропускаются. Возвращает функцию, которая прекращает слежение." }, [VOLUME_PATH, { name: "handler", text: { en: "Gets the kind of change (added, changed, removed), the path and the entry with its size, or null after a removal.", ru: "Получает вид изменения (added, changed, removed), путь и запись с размером, а после удаления — null." } }], "files.watch(\"inbox\", change => {\n\tif (change.kind === \"added\") log.info(`new file ${change.path}`);\n});"),
 	{
 		name: "request",
 		signature: "request: { params: Record<string, string>; query: Record<string, string>; body: unknown; rawBody: Uint8Array | null; headers: Record<string, string>; cookies: Record<string, string>; ip: string | null; isOwner: boolean }",
@@ -454,6 +460,18 @@ const DOCS: Doc[] = [
 	},
 	{
 		module: "@shelly/sdk/ui",
+		name: "socket",
+		signature: "socket(path: string): { send(event: string, data?: unknown): void; on(event: string, handler: (data: unknown) => void): () => void; close(): void; isOpen: boolean }",
+		summary: {
+			en: "Connects the page to an http.socket of the project. Messages sent before the connection opens wait in a queue. After a drop it connects again by itself; the open and close events tell the page about it.",
+			ru: "Подключает страницу к http.socket проекта. Сообщения, отправленные до подключения, ждут в очереди. После обрыва подключается сама; события open и close сообщают об этом странице."
+		},
+		parameters: [{ name: "path", text: { en: "The same path as in http.socket, like chat/kitchen.", ru: "Тот же путь, что в http.socket, например chat/kitchen." } }],
+		permission: null,
+		example: "const chat = socket(\"chat/kitchen\");\nchat.on(\"said\", text => show(text));\nchat.send(\"say\", \"привет\");"
+	},
+	{
+		module: "@shelly/sdk/ui",
 		name: "app.theme",
 		signature: "app.theme: \"light\" | \"dark\"",
 		summary: { en: "The theme Shelly shows right now, so the page can look like a part of the app. Shelly also puts it on <html data-theme> before the page draws, so CSS can use :root[data-theme=\"dark\"] without a flash.", ru: "Тема, которая сейчас в Shelly, чтобы страница выглядела частью приложения. Shelly ещё и ставит её в <html data-theme> до первой отрисовки, так что в CSS можно писать :root[data-theme=\"dark\"] без вспышки." },
@@ -547,7 +565,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:http.socket", "@shelly/sdk:volume.watch"]);
+const PLANNED = new Set<string>();
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
