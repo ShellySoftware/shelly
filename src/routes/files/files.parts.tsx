@@ -9,7 +9,6 @@ import { useLeavingList } from "@/hooks/leaving-list.use";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import { ButtonWidget, CardWidget, DropdownMenuWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget } from "@/widget";
-import { previewKind } from "@/utils/file-preview.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 
 const EntryIcon: React.FC<{ kind: "folder" | "file"; name: string; size: number }> = ({ kind, name, size }) => {
@@ -216,9 +215,9 @@ const List: React.FC<{
 							}
 						)}
 						onClick={() => onSelect(entry.path)}
-						onDoubleClick={() => (entry.kind === "folder" || previewKind(entry.name)) && onOpen(entry)}
+						onDoubleClick={() => onOpen(entry)}
 						onKeyDown={event => {
-							if (event.key === "Enter" && (entry.kind === "folder" || previewKind(entry.name))) onOpen(entry);
+							if (event.key === "Enter") onOpen(entry);
 						}}
 						onContextMenu={event => {
 							event.preventDefault();
@@ -270,7 +269,7 @@ const List: React.FC<{
 				ref={menuRef}
 				label={t("files.menu.label")}
 				items={target ? [
-					...(target.kind === "folder" || previewKind(target.name) ? [{ label: t("files.actions.open"), onClick: () => onOpen(target) }] : []),
+					{ label: t("files.actions.open"), onClick: () => onOpen(target) },
 					...(target.kind === "file" ? [{ label: t("files.actions.download"), onClick: () => onDownload(target) }] : []),
 					{ label: t("files.actions.share"), onClick: () => onShare(target) },
 					{ label: t("files.actions.rename"), onClick: () => onRename(target) },

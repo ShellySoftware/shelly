@@ -47,6 +47,19 @@ let trash: (TrashEntry & { content: Stored[] })[] = [
 ];
 let nextTrashId = 2;
 
+const SAMPLES = "Samples";
+
+if (typeof window !== "undefined" && "__webviewPreview" in window) {
+	void fetch("/__preview-samples/list.json").then(response => (response.ok ? response.json() : [])).then((list: { name: string; sizeBytes: number }[]) => {
+		if (list.length === 0) return;
+		stored["tank/files"].push(folder(SAMPLES, 0.5), ...list.map(item => ({ path: `${SAMPLES}/${item.name}`, kind: "file" as const, sizeBytes: item.sizeBytes, modifiedAt: START - DAY })));
+	}).catch(() => undefined);
+}
+
+export const filePreviewMock = (volume: string, path: string): string | null => (
+	volume === "tank/files" && path.startsWith(`${SAMPLES}/`) ? `/__preview-samples/${encodeURIComponent(path.slice(SAMPLES.length + 1))}` : null
+);
+
 const base = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 const parent = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const under = (item: Stored, path: string): boolean => item.path === path || item.path.startsWith(`${path}/`);

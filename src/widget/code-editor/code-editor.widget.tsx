@@ -10,8 +10,8 @@ import { HighlightStyle, indentUnit, LanguageDescription, syntaxHighlighting } f
 import { languages } from "@codemirror/language-data";
 import { openSearchPanel, search } from "@codemirror/search";
 import { unifiedMergeView } from "@codemirror/merge";
-import { Compartment, EditorState, Extension } from "@codemirror/state";
-import { EditorView, hoverTooltip, keymap, tooltips } from "@codemirror/view";
+import { Compartment, EditorState, Extension, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, DecorationSet, EditorView, hoverTooltip, keymap, tooltips } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
 import React, { useEffect, useRef } from "react";
@@ -27,7 +27,7 @@ const THEME = EditorView.theme({
 	".cm-gutters": { color: "var(--base-color-text-secondary)", backgroundColor: "var(--base-color-bg-tertiary)", border: "none" },
 	".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.05)" },
 	".cm-cursor": { borderLeftColor: "var(--base-color-text-primary)" },
-	"&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "rgba(var(--base-color-accent-rgb), 0.22)" },
+	"&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "var(--code-color-selection)" },
 	".cm-matchingBracket, &.cm-focused .cm-matchingBracket": { backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.14)" },
 	".cm-tooltip": {
 		overflow: "hidden",
@@ -134,27 +134,101 @@ const THEME = EditorView.theme({
 	".cm-changeGutter": { width: "3px", paddingLeft: "0" },
 	".cm-changedLineGutter": { background: "var(--base-color-success) !important" },
 	".cm-deletedLineGutter": { background: "var(--base-color-danger) !important" },
-	".cm-tooltip.cm-tooltip-lint": { padding: "4px" },
-	".cm-diagnostic": {
-		maxWidth: "420px",
-		padding: "6px 10px 6px 12px",
-		fontSize: "12px",
-		lineHeight: "1.5",
+	".cm-tooltip.cm-tooltip-lint": { maxWidth: "min(460px, 80vw)", margin: "0", padding: "4px", listStyle: "none" },
+	".cm-diagnostic, .cm-diagnostic-error, .cm-diagnostic-warning, .cm-diagnostic-info, .cm-diagnostic-hint": {
+		"--diagnostic-color": "var(--code-color-invalid)",
+		position: "relative",
+		margin: "0",
+		padding: "7px 12px 7px 36px",
+		fontFamily: "inherit",
+		fontSize: "12.5px",
+		lineHeight: "1.55",
+		color: "var(--base-color-text-primary)",
 		whiteSpace: "pre-wrap",
-		borderLeft: "3px solid var(--base-color-text-muted)",
-		borderRadius: "4px"
+		overflowWrap: "anywhere",
+		border: "none",
+		borderRadius: "8px"
 	},
-	".cm-diagnostic-error": { borderLeftColor: "var(--code-color-invalid)" },
-	".cm-diagnostic-warning": { borderLeftColor: "var(--code-color-meta)" },
+	".cm-diagnostic-warning": { "--diagnostic-color": "var(--code-color-meta)" },
+	".cm-diagnostic-info, .cm-diagnostic-hint": { "--diagnostic-color": "var(--code-color-comment)" },
+	".cm-diagnostic + .cm-diagnostic": { marginTop: "2px" },
+	".cm-diagnostic::before": {
+		content: "\"!\"",
+		position: "absolute",
+		top: "8px",
+		left: "10px",
+		display: "grid",
+		placeItems: "center",
+		width: "18px",
+		height: "18px",
+		fontSize: "11px",
+		fontWeight: "800",
+		lineHeight: "1",
+		color: "var(--diagnostic-color)",
+		backgroundColor: "color-mix(in srgb, var(--diagnostic-color) 16%, transparent)",
+		borderRadius: "50%"
+	},
+	".cm-diagnostic-info::before, .cm-diagnostic-hint::before": { content: "\"i\"" },
+	".cm-diagnosticText code": {
+		padding: "1px 5px",
+		fontFamily: "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+		fontSize: "11.5px",
+		color: "var(--code-color-text)",
+		backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.07)",
+		borderRadius: "5px"
+	},
+	".cm-diagnosticSource": {
+		marginTop: "2px",
+		fontSize: "11px",
+		color: "var(--base-color-text-muted)",
+		opacity: "1"
+	},
 	".cm-lintRange-error": { backgroundImage: "none", textDecoration: "underline wavy var(--code-color-invalid)", textDecorationSkipInk: "none", textUnderlineOffset: "3px" },
 	".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "underline wavy var(--code-color-meta)", textDecorationSkipInk: "none", textUnderlineOffset: "3px" },
-	".cm-lint-marker": { width: "10px", height: "10px" },
+	".cm-lintRange-active": { backgroundColor: "transparent" },
+	".cm-gutter-lint .cm-gutterElement": { display: "flex", alignItems: "center", justifyContent: "center", padding: "0" },
+	".cm-lint-marker, .cm-lint-marker-error, .cm-lint-marker-warning, .cm-lint-marker-info": {
+		content: "normal",
+		width: "7px",
+		height: "7px",
+		backgroundColor: "var(--code-color-invalid)",
+		borderRadius: "50%"
+	},
+	".cm-lint-marker-warning": { backgroundColor: "var(--code-color-meta)" },
+	".cm-lint-marker-info": { backgroundColor: "var(--code-color-comment)" },
 	".cm-panels": { color: "var(--base-color-text-primary)", backgroundColor: "var(--base-color-bg-secondary)" },
 	".cm-panels.cm-panels-top": { position: "absolute", top: "8px", right: "12px", left: "auto", zIndex: "20", backgroundColor: "transparent", border: "none" },
 	".cm-panels.cm-panels-bottom": { borderTop: "1px solid var(--base-color-border-faint)" },
 	".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--code-color-meta) 22%, transparent)", outline: "none", borderRadius: "2px" },
 	".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--code-color-meta) 48%, transparent)" },
 	".cm-selectionMatch": { backgroundColor: "rgba(var(--base-color-text-primary-rgb), 0.08)" }
+});
+
+const messageOf = (message: string): Node => {
+	const dom = document.createElement("span");
+	message.split(/'([^'\n]+)'/).forEach((part, index) => dom.append(index % 2 === 1 ? Object.assign(document.createElement("code"), { textContent: part }) : part));
+	return dom;
+}
+
+const REVEAL_MS = 1400;
+const REVEAL_LINE = Decoration.line({ class: "cm-revealedLine" });
+const SET_REVEALED = StateEffect.define<number | null>();
+
+const REVEALED = StateField.define<DecorationSet>({
+	create: () => Decoration.none,
+	update: (value, transaction) => {
+		let next = value.map(transaction.changes);
+		for (const effect of transaction.effects) {
+			if (effect.is(SET_REVEALED)) next = effect.value === null ? Decoration.none : Decoration.set([REVEAL_LINE.range(effect.value)]);
+		}
+		return next;
+	},
+	provide: field => EditorView.decorations.from(field)
+});
+
+const REVEAL_THEME = EditorView.theme({
+	"@keyframes cm-reveal": { from: { backgroundColor: "var(--code-color-selection)" }, to: { backgroundColor: "transparent" } },
+	".cm-revealedLine": { animation: `cm-reveal ${REVEAL_MS}ms cubic-bezier(0.4, 0, 0.2, 1) both` }
 });
 
 const DIFF_THEME = EditorView.theme({
@@ -260,11 +334,13 @@ export const CodeEditorWidget: React.FC<{
 	hover?: (text: string) => CodeEditorHover | null;
 	types?: CodeEditorTypes;
 	isReadOnly?: boolean;
+	isWrapped?: boolean;
 	onFormat?: (content: string) => Promise<string | null>;
 	onChange?: (content: string) => void;
-}> = ({ path, content, original, revision, label, reveal = null, completions, hover, types, isReadOnly = false, onFormat, onChange }) => {
+}> = ({ path, content, original, revision, label, reveal = null, completions, hover, types, isReadOnly = false, isWrapped = false, onFormat, onChange }) => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const viewRef = useRef<EditorView | null>(null);
+	const revealedRef = useRef<number | null>(null);
 	const statesRef = useRef(new Map<string, EditorState>());
 	const openedRef = useRef<{ path: string; revision: number } | null>(null);
 	const onChangeRef = useLatest(onChange);
@@ -297,6 +373,8 @@ export const CodeEditorWidget: React.FC<{
 			doc: content,
 			extensions: [
 				basicSetup,
+				REVEALED,
+				REVEAL_THEME,
 				search({ top: true, createPanel: createSearchPanel }),
 				keymap.of([indentWithTab, {
 					key: "Mod-h",
@@ -330,6 +408,7 @@ export const CodeEditorWidget: React.FC<{
 				LANGUAGE.of(known),
 				original === undefined ? [] : unifiedMergeView({ original, mergeControls: false, gutter: true }),
 				isReadOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false), DIFF_THEME] : [],
+				isWrapped ? EditorView.lineWrapping : [],
 				javascriptLanguage.data.of({
 					autocomplete: (async context => {
 						const fromSdk = await completionsRef.current?.(context);
@@ -338,7 +417,7 @@ export const CodeEditorWidget: React.FC<{
 						return typed ? typeCompletions(typed, context) : null;
 					}) satisfies CompletionSource
 				}),
-				linter(async view => (await typesRef.current?.diagnostics(view.state.doc.toString())) ?? [], { delay: 500 }),
+				linter(async view => ((await typesRef.current?.diagnostics(view.state.doc.toString())) ?? []).map(item => ({ ...item, renderMessage: () => messageOf(item.message) })), { delay: 500 }),
 				lintGutter(),
 				hoverTooltip(async (view, position) => {
 					const line = view.state.doc.lineAt(position);
@@ -382,10 +461,19 @@ export const CodeEditorWidget: React.FC<{
 
 	useEffect(() => {
 		const view = viewRef.current;
-		if (!view || !reveal) return;
+		if (!view || !reveal || revealedRef.current === reveal.key) return;
+		revealedRef.current = reveal.key;
 		const line = view.state.doc.line(Math.min(Math.max(1, reveal.line), view.state.doc.lines));
-		view.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: "center" }) });
+		view.dispatch({ selection: { anchor: line.from }, effects: [EditorView.scrollIntoView(line.from, { y: "center" }), SET_REVEALED.of(line.from)] });
 		view.focus();
+		const clear = () => {
+			if (viewRef.current === view) view.dispatch({ effects: SET_REVEALED.of(null) });
+		}
+		const timer = setTimeout(clear, REVEAL_MS);
+		return () => {
+			clearTimeout(timer);
+			clear();
+		}
 	}, [reveal?.key, path]);
 
 	return (

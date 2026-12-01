@@ -1,11 +1,9 @@
 import { request } from "@/api/http.api";
 import { previewOr } from "@/api/mock.api";
 import { GithubAccount, GithubLogin, GithubLoginState, GithubRepository } from "@/interfaces/github.interface";
-import { Project } from "@/interfaces/projects.interface";
 import {
 	githubAccountMock, githubCreateRepositoryMock, githubDisconnectMock, githubPollLoginMock, githubRepositoriesMock, githubStartLoginMock
 } from "@/mock/github.mock";
-import { importMock } from "@/mock/github.mock";
 
 export const githubApi = {
 	account: (): Promise<GithubAccount | null> => previewOr(() => request<GithubAccount | null>("GET", "/github"), () => githubAccountMock()),
@@ -17,10 +15,5 @@ export const githubApi = {
 		() => request<GithubRepository>("POST", "/github/repositories", { name, isPrivate }),
 		() => githubCreateRepositoryMock(name, isPrivate),
 		900
-	),
-	importRepository: (source: string, id?: string): Promise<Project> => previewOr(
-		() => request<Project>("POST", "/project-imports", id ? { source, id } : { source }),
-		() => importMock(source, id),
-		2500
 	)
 }

@@ -2,13 +2,24 @@ export type TypeRequest =
 	| { kind: "sync"; files: Record<string, string> }
 	| { kind: "diagnostics"; path: string; text: string }
 	| { kind: "completions"; path: string; text: string; position: number }
-	| { kind: "info"; path: string; text: string; position: number };
+	| { kind: "info"; path: string; text: string; position: number }
+	| { kind: "problems" };
 
 export interface TypeDiagnostic {
 	from: number;
 	to: number;
 	message: string;
+	code: number;
 	severity: "error" | "warning" | "info";
+}
+
+export interface TypeProblem {
+	path: string;
+	line: number;
+	column: number;
+	message: string;
+	code: number;
+	severity: TypeDiagnostic["severity"];
 }
 
 export interface TypeCompletions {
@@ -25,5 +36,5 @@ export interface TypeInfo {
 
 export interface TypeResponse {
 	id: number;
-	result: TypeDiagnostic[] | TypeCompletions | TypeInfo | null;
+	result: TypeDiagnostic[] | TypeProblem[] | TypeCompletions | TypeInfo | null;
 }

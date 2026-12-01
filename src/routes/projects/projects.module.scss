@@ -1893,3 +1893,90 @@
 	place-items: center;
 	padding: var(--spacing-medium);
 }
+.report {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-medium);
+}
+
+.report__head {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: baseline;
+	justify-content: space-between;
+	min-width: 0;
+}
+
+.report__name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.report__count {
+	flex-shrink: 0;
+	color: var(--base-color-text-secondary);
+}
+
+.report__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.finding {
+	display: flex;
+	gap: var(--spacing-medium);
+	padding: var(--spacing-medium);
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: 12px;
+}
+
+.finding__mark {
+	flex-shrink: 0;
+	width: 8px;
+	height: 8px;
+	margin-top: 6px;
+	background-color: var(--base-color-warning);
+	border-radius: 50%;
+	transition: background-color var(--ease-out-02s);
+
+	.finding--blocker & {
+		background-color: var(--base-color-danger);
+	}
+
+	.finding--resolved & {
+		background-color: var(--base-color-success);
+	}
+}
+
+.finding__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-extra-small);
+	min-width: 0;
+}
+
+.finding__text {
+	color: var(--base-color-text-secondary);
+}
+
+.finding__paths {
+	overflow: hidden;
+	font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size: 11px;
+	color: var(--base-color-text-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.folder {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.folder__input {
+	display: none;
+}

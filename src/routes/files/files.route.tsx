@@ -9,7 +9,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { dialogApi } from "@/api/dialog.api";
 import { filesApi } from "@/api/files.api";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
-import { FileViewerPopup } from "@/routes/files/file-viewer.popup";
+import { FileViewerPopup } from "@/routes/files/viewer/file-viewer.popup";
 import { Files } from "@/routes/files/files.parts";
 import {
 	ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
@@ -594,8 +594,11 @@ export const FilesRoute: React.FC = () => {
 			<FileViewerPopup
 				volume={volume}
 				entry={viewing}
+				siblings={shown}
 				isDownloading={isDownloading}
 				onDownload={entry => void download(entry)}
+				onShare={startShare}
+				onNavigate={setViewing}
 				onClose={() => setViewing(null)}
 			/>
 		</main>

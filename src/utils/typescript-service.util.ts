@@ -1,4 +1,4 @@
-import { TypeCompletions, TypeDiagnostic, TypeInfo, TypeRequest, TypeResponse } from "@/interfaces/typescript.interface";
+import { TypeCompletions, TypeDiagnostic, TypeInfo, TypeProblem, TypeRequest, TypeResponse } from "@/interfaces/typescript.interface";
 
 let worker: Worker | null = null;
 let nextId = 0;
@@ -25,5 +25,6 @@ export const typescriptService = {
 	sync: (files: Record<string, string>): Promise<null> => send({ kind: "sync", files }),
 	diagnostics: (path: string, text: string): Promise<TypeDiagnostic[] | null> => send({ kind: "diagnostics", path, text }),
 	completions: (path: string, text: string, position: number): Promise<TypeCompletions | null> => send({ kind: "completions", path, text, position }),
-	info: (path: string, text: string, position: number): Promise<TypeInfo | null> => send({ kind: "info", path, text, position })
+	info: (path: string, text: string, position: number): Promise<TypeInfo | null> => send({ kind: "info", path, text, position }),
+	problems: (): Promise<TypeProblem[] | null> => send({ kind: "problems" })
 }

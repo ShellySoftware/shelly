@@ -3,7 +3,7 @@ import { previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import {
-	fileCreateFolderMock, fileEmptyTrashMock, fileListMock, fileRemoveMock, fileRenameMock, fileRestoreMock, fileShareMock, fileShareCountMock, fileCloseSharesMock, fileTrashMock, fileUploadMock,
+	fileCreateFolderMock, fileEmptyTrashMock, fileListMock, filePreviewMock, fileRemoveMock, fileRenameMock, fileRestoreMock, fileShareMock, fileShareCountMock, fileCloseSharesMock, fileTrashMock, fileUploadMock,
 	fileVolumesMock
 } from "@/mock/files.mock";
 import { whileNativeDialog } from "@/utils/native-dialog.util";
@@ -28,7 +28,7 @@ export const filesApi = {
 	),
 	previewOpen: (volume: string, path: string): Promise<string | null> => previewOr(
 		() => command<string>("files_preview_open", { volume, path }),
-		() => null,
+		() => filePreviewMock(volume, path),
 		300
 	),
 	previewClose: (url: string): void => void command("files_preview_close", { url }).catch(() => undefined),

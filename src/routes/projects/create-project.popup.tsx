@@ -7,16 +7,20 @@ import { ArrowLeft2Icon, ArrowRight2Icon, LoginIcon, SendIcon } from "@/assets/i
 import projectsStyles from "./projects.module.scss";
 import { editorApi } from "@/api/editor.api";
 import { githubApi } from "@/api/github.api";
+import { importApi } from "@/api/import.api";
 import { projectsApi } from "@/api/projects.api";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { GithubRepository } from "@/interfaces/github.interface";
+import { ImportFix, ImportFolder, ImportReport } from "@/interfaces/import.interface";
 import { ProjectTemplate } from "@/interfaces/projects.interface";
 import {
 	AutoHeightWidget, ButtonIconWidget, ButtonWidget, CrossfadeWidget, LoaderSpinnerWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TooltipWidget
 } from "@/widget";
 import { toApiError } from "@/api/http.api";
 import { errorMessage } from "@/utils/api-error.util";
+import { FolderTooBigError, readFolder } from "@/utils/import-folder.util";
 import { slugOf } from "@/utils/slug.util";
+import { defaultFixes, ImportReportPart, unfixedBlockers } from "./import-report.part";
 
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 const ID_LENGTH = 32;
@@ -53,9 +57,14 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [name, setName] = useState("");
 	const [id, setId] = useState<string | null>(null);
 	const [template, setTemplate] = useState<ProjectTemplate>("blank");
-	const [mode, setMode] = useState<"template" | "repository">("template");
+	const [mode, setMode] = useState<"template" | "repository" | "folder">("template");
 	const [source, setSource] = useState("");
-	const [cloneId, setCloneId] = useState("");
+	const [folder, setFolder] = useState<ImportFolder | null>(null);
+	const [isReading, setIsReading] = useState(false);
+	const [report, setReport] = useState<ImportReport | null>(null);
+	const [fixes, setFixes] = useState<ImportFix[]>([]);
+	const [importId, setImportId] = useState("");
+	const folderRef = useRef<HTMLInputElement>(null);
 	const [repositories, setRepositories] = useState<GithubRepository[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
@@ -87,8 +96,11 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	}, [isOpen]);
 	const shownId = id ?? slugOf(name);
 	const idProblem = shownId && !ID_PATTERN.test(shownId) ? t("projects.create.id-invalid") : undefined;
-	const cloneIdProblem = cloneId && !ID_PATTERN.test(cloneId) ? t("projects.create.id-invalid") : undefined;
-	const isReady = mode === "repository" ? source.trim().length > 2 && !cloneIdProblem : !!name.trim() && ID_PATTERN.test(shownId);
+	const importIdProblem = importId && !ID_PATTERN.test(importId) ? t("projects.create.id-invalid") : undefined;
+	const isImport = mode !== "template";
+	const isReady = report
+		? ID_PATTERN.test(importId) && unfixedBlockers(report, fixes).length === 0
+		: mode === "repository" ? source.trim().length > 2 : mode === "folder" ? !!folder && !isReading : !!name.trim() && ID_PATTERN.test(shownId);
 
 	useEffect(() => {
 		if (!isOpen || mode !== "repository" || repositories) return;
@@ -102,26 +114,62 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setTemplate("blank");
 		setMode("template");
 		setSource("");
-		setCloneId("");
+		setFolder(null);
+		setReport(null);
+		setFixes([]);
+		setImportId("");
 		setRepositories(null);
 		setError(null);
 		const frame = requestAnimationFrame(() => nameRef.current?.focus());
 		return () => cancelAnimationFrame(frame);
 	}, [isOpen]);
 
+	const forgetReport = () => {
+		setError(null);
+		setReport(null);
+	}
+
+	const pickFolder = async (list: FileList | null) => {
+		if (!list || list.length === 0) return;
+		forgetReport();
+		setIsReading(true);
+		try {
+			setFolder(await readFolder(list));
+		} catch (caught) {
+			setFolder(null);
+			setError(caught instanceof FolderTooBigError ? t("projects.create.folder-too-big") : errorMessage(caught));
+		} finally {
+			setIsReading(false);
+			if (folderRef.current) folderRef.current.value = "";
+		}
+	}
+
+	const check = async () => {
+		const found = mode === "repository" ? await importApi.checkRepository(source.trim()) : await importApi.checkFolder(folder as ImportFolder);
+		setReport(found);
+		setFixes(defaultFixes(found));
+		setImportId(found.id);
+	}
+
 	const create = async () => {
 		if (!isReady || isCreating) return;
 		setIsCreating(true);
 		setError(null);
 		try {
-			const created = mode === "repository" ? await githubApi.importRepository(source.trim(), cloneId || undefined) : await projectsApi.create(shownId, name.trim(), template);
+			if (isImport && !report) {
+				await check();
+				return;
+			}
+			const created = mode === "repository"
+				? await importApi.importRepository(source.trim(), importId, fixes)
+				: mode === "folder" ? await importApi.importFolder(folder as ImportFolder, importId, fixes) : await projectsApi.create(shownId, name.trim(), template);
 			onClose();
 			navigate(`/projects/${created.id}/code`);
 			void editorApi.open(created.id).catch(() => undefined);
 		} catch (caught) {
 			const failure = toApiError(caught);
-			if (mode === "repository" && failure.code === "already-exists" && typeof failure.details.id === "string") {
-				setCloneId(nextFreeId(failure.details.id));
+			if (isImport && failure.code === "already-exists" && typeof failure.details.id === "string") {
+				setImportId(nextFreeId(failure.details.id));
 				setError(t("projects.create.clone-taken", { id: failure.details.id }));
 				return;
 			}
@@ -135,22 +183,22 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		<PopupWidget
 			isOpen={isOpen}
 			title={t("projects.create.title")}
-			subtitle={t(mode === "repository" ? "projects.create.subtitle-repository" : "projects.create.subtitle")}
+			subtitle={t(report ? "projects.create.subtitle-report" : `projects.create.subtitle-${mode}`)}
 			closeLabel={t("projects.create.close")}
 			footer={(
 				<>
 					<ButtonWidget
 						variant="secondary"
 						borderRadius="12px"
-						text={t("projects.create.cancel")}
-						onClick={onClose}
+						text={t(report ? "projects.create.back" : "projects.create.cancel")}
+						onClick={report ? forgetReport : onClose}
 					/>
 					<ButtonWidget
 						variant="primary"
 						borderRadius="12px"
 						type="submit"
 						form="create-project-form"
-						text={t(mode === "repository" ? "projects.create.clone" : "projects.create.submit")}
+						text={t(report ? "projects.create.import" : isImport ? "projects.create.check" : "projects.create.submit")}
 						isLoading={isCreating}
 						isDisabled={!isReady}
 					/>
@@ -168,16 +216,67 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 			>
 				<SegmentedControlWidget
 					label={t("projects.create.mode")}
-					options={[{ value: "template", label: t("projects.create.modes.template") }, { value: "repository", label: t("projects.create.modes.repository") }]}
+					options={[
+						{ value: "template", label: t("projects.create.modes.template") },
+						{ value: "repository", label: t("projects.create.modes.repository") },
+						{ value: "folder", label: t("projects.create.modes.folder") }
+					]}
 					value={mode}
 					onChange={value => {
-						setError(null);
+						forgetReport();
 						setMode(value);
 					}}
 				/>
 				<AutoHeightWidget>
-					<CrossfadeWidget swapKey={mode}>
-						{mode === "repository" ? (
+					<CrossfadeWidget swapKey={report ? "report" : mode}>
+						{report ? (
+							<ImportReportPart
+								report={report}
+								fixes={fixes}
+								id={importId}
+								idProblem={importIdProblem}
+								onFixes={setFixes}
+								onId={value => {
+									setError(null);
+									setImportId(value);
+								}}
+							/>
+						) : mode === "folder" ? (
+							<div className={projectsStyles.folder}>
+								<input
+									ref={folderRef}
+									type="file"
+									multiple
+									tabIndex={-1}
+									className={projectsStyles.folder__input}
+									onChange={event => void pickFolder(event.target.files)}
+									{...{ webkitdirectory: "" }}
+								/>
+								<ButtonWidget
+									variant="secondary"
+									borderRadius="12px"
+									text={t(folder ? "projects.create.folder-change" : "projects.create.folder-pick")}
+									isLoading={isReading}
+									onClick={() => folderRef.current?.click()}
+								/>
+								{folder && (
+									<StyledTextWidget
+										size="s12"
+										weight="w500"
+										className={projectsStyles.create__hint}
+									>
+										{t("projects.create.folder-picked", { name: folder.hint, count: folder.files.length })}
+									</StyledTextWidget>
+								)}
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={projectsStyles.create__hint}
+								>
+									{t("projects.create.folder-hint")}
+								</StyledTextWidget>
+							</div>
+						) : mode === "repository" ? (
 							<div className={projectsStyles.clone}>
 								<InputFloatingWidget
 									type="text"
@@ -186,7 +285,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 									placeholder={t("projects.create.source")}
 									value={source}
 									onChange={event => {
-										setError(null);
+										forgetReport();
 										setSource(event.target.value);
 									}}
 								/>
@@ -197,28 +296,6 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 								>
 									{t("projects.create.source-hint")}
 								</StyledTextWidget>
-								<div className={projectsStyles.create__field}>
-									<InputFloatingWidget
-										type="text"
-										name="project-clone-id"
-										maxLength={32}
-										placeholder={t("projects.create.clone-id")}
-										value={cloneId}
-										isError={!!cloneIdProblem}
-										errorMessage={cloneIdProblem}
-										onChange={event => {
-											setError(null);
-											setCloneId(event.target.value.toLowerCase());
-										}}
-									/>
-									<StyledTextWidget
-										size="s12"
-										weight="w400"
-										className={projectsStyles.create__hint}
-									>
-										{t("projects.create.clone-id-hint")}
-									</StyledTextWidget>
-								</div>
 								<RevealWidget isOpen={repositories === null}>
 									<div className={projectsStyles.clone__loading}>
 										<LoaderSpinnerWidget
@@ -244,7 +321,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 														if (document.activeElement instanceof HTMLInputElement && document.activeElement.name === "project-source") event.preventDefault();
 													}}
 													onClick={() => {
-														setError(null);
+														forgetReport();
 														setSource(repository.fullName);
 													}}
 												>

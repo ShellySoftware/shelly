@@ -80,6 +80,11 @@
 	}
 }
 
+.rows__group {
+	padding: var(--spacing-medium) 0;
+	border-bottom: 1px solid var(--base-color-border-faint);
+}
+
 .more > .row {
 	padding: var(--spacing-medium) 0 0;
 }

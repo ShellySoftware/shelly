@@ -299,9 +299,160 @@
 		"download-title": "Save the file",
 		"viewer": {
 			"close": "Close",
-			"unavailable": "Viewing works in the Shelly app — in this preview there is no server.",
-			"failed": "This file could not be shown. Download it to open it on this computer.",
-			"cut": "Only the first {{size}} are shown — download the file to see all of it."
+			"unavailable": "Preview works in the Shelly app — there is no server in this preview.",
+			"failed": "This file could not be shown. Download it to open it on your computer.",
+			"too-big": "This file is too big to view in the app. Download it to open it on your computer.",
+			"cut": "Only the first {{size}} are shown — download the file to see all of it.",
+			"converting": "Preparing the picture…",
+			"previous": "Previous file",
+			"next": "Next file",
+			"position": "{{index}} of {{count}}",
+			"zoom-in": "Zoom in",
+			"zoom-out": "Zoom out",
+			"fit": "Fit",
+			"rotate": "Rotate",
+			"mode": "View",
+			"play": "Play",
+			"pause": "Pause",
+			"mute": "Mute",
+			"unmute": "Unmute",
+			"image": {
+				"info": "Details",
+				"size": "Size",
+				"taken": "Taken",
+				"camera": "Camera",
+				"lens": "Lens",
+				"exposure": "Exposure and ISO",
+				"place": "Coordinates",
+				"no-exif": "The file has no shooting data."
+			},
+			"video": {
+				"position": "Position",
+				"back": "Back 10 seconds",
+				"forward": "Forward 10 seconds",
+				"subtitles": "Subtitles",
+				"no-subtitles": "No subtitles",
+				"subtitles-found": "Subtitles next to it: {{names}}",
+				"speed": "Speed",
+				"pip": "Picture in picture",
+				"fullscreen": "Full screen",
+				"unsupported": "This video does not play in the app: its codec is not supported. Download it to watch it in a player."
+			},
+			"audio": {
+				"cover": "Cover",
+				"track": "Track {{track}}",
+				"quality": "{{bits}}-bit / {{rate}} kHz",
+				"previous": "Previous track",
+				"next": "Next track",
+				"volume": "Volume",
+				"folder": "In this folder",
+				"from-file": "Cover and tags from the file",
+				"unsupported": "This audio does not play in the app. Download it to listen in a player."
+			},
+			"text": {
+				"lines_one": "{{count}} line",
+				"lines_other": "{{count}} lines",
+				"wrap": "Wrap lines",
+				"copy": "Copy all",
+				"preview": "Preview",
+				"source": "Text",
+				"links": "Links open in the browser"
+			},
+			"json": {
+				"tree": "Tree",
+				"search": "Find a key or value",
+				"copy-path": "Copy the path",
+				"invalid": "JSON error: {{error}}",
+				"items_one": "{{count}} item",
+				"items_other": "{{count}} items",
+				"keys_one": "{{count}} key",
+				"keys_other": "{{count}} keys",
+				"more": "Show {{count}} more"
+			},
+			"table": {
+				"table": "Table",
+				"rows_one": "{{count}} row",
+				"rows_other": "{{count}} rows",
+				"rows-cut_one": "the first {{count}} row",
+				"rows-cut_other": "the first {{count}} rows",
+				"columns_one": "{{count}} column",
+				"columns_other": "{{count}} columns",
+				"delimiter": "delimiter «{{delimiter}}»"
+			},
+			"pdf": {
+				"page": "Page {{page}}",
+				"page-label": "Page",
+				"of": "of {{count}}",
+				"pages": "Pages",
+				"fit-width": "Fit width",
+				"search": "Find in the document",
+				"hits_one": "Found on {{count}} page: {{pages}}",
+				"hits_other": "Found on {{count}} pages: {{pages}}",
+				"no-hits": "Nothing found"
+			},
+			"office": {
+				"failed": "This document could not be shown. Download it to open it in Word, Excel or LibreOffice.",
+				"pages_one": "{{count}} page",
+				"pages_other": "{{count}} pages",
+				"sheets_one": "{{count}} sheet · formulas are not recalculated",
+				"sheets_other": "{{count}} sheets · formulas are not recalculated",
+				"sheet-cut": "The first {{rows}} rows and {{columns}} columns are shown · formulas are not recalculated",
+				"empty-sheet": "The sheet is empty.",
+				"slide": "Slide {{index}} of {{count}}",
+				"simplified": "simplified view, no animations",
+				"no-slides": "The presentation has no slides.",
+				"notes": "Notes:"
+			},
+			"book": {
+				"smaller": "Smaller",
+				"bigger": "Bigger",
+				"theme": "Page theme",
+				"light": "White",
+				"sepia": "Sepia",
+				"dark": "Dark",
+				"contents": "Contents",
+				"previous": "Previous chapter",
+				"next": "Next chapter",
+				"chapter": "Chapter {{index}} of {{count}}",
+				"progress": "{{progress}}% read"
+			},
+			"archive": {
+				"name": "Name",
+				"size": "Size",
+				"modified": "Modified",
+				"files_one": "{{count}} file",
+				"files_other": "{{count}} files",
+				"unpacked": "{{size}} unpacked",
+				"encrypted": "some files are encrypted",
+				"reading": "Reading the archive… {{progress}}%",
+				"failed": "The archive could not be read. Download it to open it on your computer.",
+				"empty": "The archive is empty.",
+				"single": "This is one compressed file, not an archive with folders. Download it to unpack it."
+			},
+			"font": {
+				"weight": "Weight",
+				"sample": "The quick brown fox jumps over the lazy dog",
+				"sample-label": "Sample text"
+			},
+			"model": {
+				"wireframe": "Wireframe",
+				"reset": "Reset the view",
+				"help": "Drag to rotate · wheel to zoom · right button to move",
+				"triangles_one": "{{count}} triangle",
+				"triangles_other": "{{count}} triangles",
+				"materials_one": "{{count}} material",
+				"materials_other": "{{count}} materials",
+				"failed": "The model could not be opened. For glTF only files with embedded textures (.glb) work."
+			},
+			"unknown": {
+				"title": "Shelly cannot show this format",
+				"text": "Download the file and open it in an app that works with it. If it is text, it can be shown as it is.",
+				"binary": "This is not text. Download the file and open it in an app that works with it.",
+				"as-text": "Show as text",
+				"size": "Size",
+				"modified": "Modified",
+				"path": "Path"
+			}
 		}
 	},
 	"storage": {
@@ -681,7 +832,6 @@
 		},
 		"create": {
 			"title": "New project",
-			"subtitle": "Shelly makes the starting files; the editor opens right after.",
 			"name": "Name",
 			"id": "Id",
 			"id-hint": "Its address will be /apps/{{id}}. The id cannot be changed later.",
@@ -719,15 +869,25 @@
 			"mode": "Where the project comes from",
 			"modes": {
 				"template": "Template",
-				"repository": "Repository"
+				"repository": "Repository",
+				"folder": "Folder"
 			},
 			"source": "Repository link or owner/repo",
-			"source-hint": "A public repository is cloned by link without signing in: GitHub, GitLab and others. For private ones, sign in to GitHub in settings. The repository needs a shelly.config.ts.",
-			"clone": "Clone",
-			"clone-id": "Id on the server (optional)",
-			"clone-id-hint": "Leave empty to use the id from shelly.config.ts. Set your own to clone the same repository twice; the file in the repository stays as it is.",
-			"clone-taken": "A project with id {{id}} already exists. Shelly suggested another id, check it and clone again.",
-			"subtitle-repository": "Shelly clones the repository, builds and starts the project, then opens the editor."
+			"source-hint": "A public repository is cloned by link without signing in: GitHub, GitLab and others. For private ones, sign in to GitHub in settings.",
+			"clone-taken": "A project with the id {{id}} already exists. Shelly put in another id, check it and import again.",
+			"subtitle-repository": "Shelly clones the repository and checks whether it will run. Problems show up before the import.",
+			"subtitle-template": "Shelly makes the starting files, then the editor opens.",
+			"subtitle-folder": "Choose the project folder. Shelly checks whether it will run and shows the problems before the import.",
+			"subtitle-report": "Here is what Shelly found. The checked items are fixed automatically, the rest is up to you.",
+			"check": "Check",
+			"import": "Import",
+			"back": "Back",
+			"folder-pick": "Choose a folder",
+			"folder-change": "Choose another folder",
+			"folder-picked_one": "{{name}} · {{count}} file",
+			"folder-picked_other": "{{name}} · {{count}} files",
+			"folder-hint": "node_modules, dist, .git and build caches are not uploaded. Shelly leaves out files over 10 MB and files with names it cannot keep.",
+			"folder-too-big": "The folder is too big: over 5000 files or 60 MB without node_modules and dist. Remove what is not needed or import it from a repository."
 		},
 		"delete": {
 			"button": "Delete the project",
@@ -876,6 +1036,96 @@
 					"error": "error"
 				}
 			}
+		},
+		"import": {
+			"files_one": "{{count}} file",
+			"files_other": "{{count}} files",
+			"more_one": "and {{count}} more",
+			"more_other": "and {{count}} more",
+			"id-hint": "The address will be /apps/{{id}}. If the id is taken, Shelly puts in another one.",
+			"clean": "All good: the project runs as it is.",
+			"blocked": "The project will not run without the fixes marked red.",
+			"findings": {
+				"no-files": {
+					"title": "Empty",
+					"text": "There are no files in the source."
+				},
+				"skipped-files": {
+					"title": "These files stay out of the project",
+					"text": "They are over 10 MB, or their names have characters other than Latin letters, digits, dot, dash and underscore."
+				},
+				"ui-at-root": {
+					"title": "The site sits at the root",
+					"text": "In Shelly the project page lives in the ui folder. Everything except README, LICENSE and .gitignore moves there."
+				},
+				"no-config": {
+					"title": "No shelly.config.ts",
+					"text": "Shelly makes a project description with the id {{id}}, no permissions and no settings, and picks the page build from ui/package.json."
+				},
+				"config-invalid": {
+					"title": "shelly.config.ts has an error",
+					"text": "{{text}}"
+				},
+				"no-sdk": {
+					"title": "package.json is not ready",
+					"text": "The server code needs the @shelly/sdk dependency and \"type\": \"module\" to run. Shelly adds them."
+				},
+				"no-entry": {
+					"title": "No src/main.ts",
+					"text": "The server starts from src/main.ts. Shelly makes an empty one that writes to the log.",
+					"text-entry": "The server starts from src/main.ts. Shelly makes it and loads {{entry}} from it."
+				},
+				"server-framework": {
+					"title": "The server uses {{packages}}",
+					"text": "In Shelly the server is written on @shelly/sdk: http, database, jobs. Code on Nest, Express or an ORM has to be rewritten — this cannot be fixed automatically."
+				},
+				"database": {
+					"title": "Its own database: {{packages}}",
+					"text": "A project has its own SQLite database — database from @shelly/sdk. Shelly does not run MySQL, Postgres or other database servers for a project."
+				},
+				"path-alias": {
+					"title": "Aliases in imports",
+					"text": "Paths like @/… are understood only by a bundler, and the server in Shelly runs without a build. Shelly replaces them with relative paths."
+				},
+				"import-extension": {
+					"title": "Imports without .ts",
+					"text": "Node runs TypeScript without a build and looks for the exact file name. Shelly adds .ts to relative imports."
+				},
+				"type-import": {
+					"title": "Types imported as values",
+					"text": "Without a build Node does not know an interface is only a type and fails on start. Shelly marks those imports as import type."
+				},
+				"unsupported-syntax": {
+					"title": "Code that will not run without a build",
+					"text": "Found: {{kinds}}. Node only strips types, so this has to be rewritten by hand."
+				},
+				"build-script": {
+					"title": "Its own build command",
+					"text": "The build «{{script}}» in ui/package.json does more than vite build. Shelly sets ui.build so this script runs on deploy."
+				},
+				"absolute-paths": {
+					"title": "Absolute links in pages",
+					"text": "Links like /style.css work on the site's own port or domain, but not inside the Shelly app. Shelly makes them relative."
+				}
+			},
+			"fixes": {
+				"skip-files": "Leave these files out",
+				"move-to-ui": "Move into ui",
+				"add-config": "Make shelly.config.ts",
+				"add-sdk": "Fix package.json",
+				"add-entry": "Make src/main.ts",
+				"resolve-aliases": "Replace the aliases",
+				"add-extensions": "Add .ts",
+				"type-imports": "Mark as import type",
+				"use-build-script": "Set ui.build",
+				"relative-paths": "Make the links relative"
+			},
+			"kinds": {
+				"enum": "enum",
+				"namespace": "namespace",
+				"parameter-properties": "parameter properties in constructors",
+				"decorators": "decorators"
+			}
 		}
 	},
 	"editor": {
@@ -956,6 +1206,7 @@
 		"bottom": {
 			"label": "Bottom panel",
 			"terminal": "Terminal",
+			"problems": "Problems",
 			"logs": "Logs"
 		},
 		"terminal": {
@@ -1112,6 +1363,20 @@
 			"pushed": "Pushed to GitHub.",
 			"pulled": "Pulled and deployed.",
 			"up-to-date": "No new changes."
+		},
+		"type-problems": {
+			"empty": "TypeScript found no errors in the project.",
+			"file_one": "{{count}} problem",
+			"file_other": "{{count}} problems",
+			"limit": "Showing the first {{count}}.",
+			"error": "Error",
+			"warning": "Warning",
+			"info": "Hint",
+			"menu": "Problem actions",
+			"copy": "Copy",
+			"copy-message": "Copy the message only",
+			"copy-file": "Copy the file's problems",
+			"copy-all": "Copy all problems"
 		}
 	},
 	"devices": {
@@ -1576,6 +1841,7 @@
 		"repository-private": "The repository is private or needs a sign-in. For GitHub, sign in in Shelly settings.",
 		"repository-missing": "The repository was not found. Check the link.",
 		"not-a-project": "This is not a Shelly project: the repository has no shelly.config.ts.",
+		"import-blocked": "The project will not run without the fixes marked red. Turn them on or fix the project.",
 		"terminal-busy": "A command is already running in this project's terminal."
 	},
 	"device": {

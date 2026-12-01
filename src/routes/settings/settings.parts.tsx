@@ -299,7 +299,8 @@ const Server: React.FC<{
 	const [checkError, setCheckError] = useState<string | null>(null);
 	const appVersion = useAppVersion();
 	const appInstall = useAppInstall();
-	const loadCore = () => void updatesApi.core().then(setCore).catch(() => undefined);
+	const [isCoreLoaded, setIsCoreLoaded] = useState(false);
+	const loadCore = () => void updatesApi.core().then(setCore).catch(() => undefined).finally(() => setIsCoreLoaded(true));
 	const isUpdatingCore = core?.state === "downloading" || core?.state === "installing";
 
 	useEffect(() => {
@@ -384,58 +385,72 @@ const Server: React.FC<{
 							/>
 						</span>
 					</Row>
-					<Row
-						title={t("settings.server.address")}
-						text={server.address}
-					/>
-					<Row
-						title={t("settings.server.version", { version: server.version })}
-						text={<SwapWidget swapKey={coreKey}>{coreText}</SwapWidget>}
-					>
-						<RevealWidget
-							isOpen={!!core?.available && core.canInstall && !isUpdatingCore}
-							isHorizontal
-						>
-							<ButtonWidget
-								variant="primary"
-								size="small"
-								borderRadius="12px"
-								text={t("updates.core.update")}
-								onClick={() => setIsConfirmingUpdate(true)}
+					<SkeletonRevealWidget
+						ready={isCoreLoaded && appVersion !== null}
+						className={clsx(
+							settingsStyles.rows,
+							settingsStyles.rows__group
+						)}
+						skeleton={(
+							<SkeletonRowsWidget
+								rows={3}
+								lines={2}
 							/>
-						</RevealWidget>
-						<ButtonWidget
-							variant="secondary"
-							size="small"
-							borderRadius="12px"
-							text={t("settings.server.check")}
-							isLoading={isChecking}
-							isDisabled={isUpdatingCore}
-							onClick={() => void check().catch(() => undefined)}
-						/>
-					</Row>
-					<Row
-						title={t("settings.server.app", { version: appVersion ?? "" })}
-						text={(
-							<SwapWidget swapKey={appInstall.error ? "error" : app?.available ? "available" : app ? "latest" : "auto"}>
-								{appInstall.error ?? (app?.available ? t("settings.server.available", { version: app.available.version }) : app ? t("settings.server.latest") : t("settings.server.app-auto"))}
-							</SwapWidget>
 						)}
 					>
-						<RevealWidget
-							isOpen={!!app?.available}
-							isHorizontal
+						<Row
+							title={t("settings.server.address")}
+							text={server.address}
+						/>
+						<Row
+							title={t("settings.server.version", { version: server.version })}
+							text={<SwapWidget swapKey={coreKey}>{coreText}</SwapWidget>}
 						>
+							<RevealWidget
+								isOpen={!!core?.available && core.canInstall && !isUpdatingCore}
+								isHorizontal
+							>
+								<ButtonWidget
+									variant="primary"
+									size="small"
+									borderRadius="12px"
+									text={t("updates.core.update")}
+									onClick={() => setIsConfirmingUpdate(true)}
+								/>
+							</RevealWidget>
 							<ButtonWidget
-								variant="primary"
+								variant="secondary"
 								size="small"
 								borderRadius="12px"
-								text={t("updates.app.update")}
-								isLoading={appInstall.isInstalling}
-								onClick={() => app?.available && void appInstall.install(app.available.version)}
+								text={t("settings.server.check")}
+								isLoading={isChecking}
+								isDisabled={isUpdatingCore}
+								onClick={() => void check().catch(() => undefined)}
 							/>
-						</RevealWidget>
-					</Row>
+						</Row>
+						<Row
+							title={t("settings.server.app", { version: appVersion ?? "" })}
+							text={(
+								<SwapWidget swapKey={appInstall.error ? "error" : app?.available ? "available" : app ? "latest" : "auto"}>
+									{appInstall.error ?? (app?.available ? t("settings.server.available", { version: app.available.version }) : app ? t("settings.server.latest") : t("settings.server.app-auto"))}
+								</SwapWidget>
+							)}
+						>
+							<RevealWidget
+								isOpen={!!app?.available}
+								isHorizontal
+							>
+								<ButtonWidget
+									variant="primary"
+									size="small"
+									borderRadius="12px"
+									text={t("updates.app.update")}
+									isLoading={appInstall.isInstalling}
+									onClick={() => app?.available && void appInstall.install(app.available.version)}
+								/>
+							</RevealWidget>
+						</Row>
+					</SkeletonRevealWidget>
 					<Row
 						title={t("settings.server.restart")}
 						text={t("settings.server.restart-text")}

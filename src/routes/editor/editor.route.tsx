@@ -15,11 +15,13 @@ import { projectsApi } from "@/api/projects.api";
 import { subscribe } from "@/api/tauri.api";
 import { sdkApi } from "@/api/sdk.api";
 import { FileEncoding, Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
+import { TypeProblem } from "@/interfaces/typescript.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
 import { EditorFinder, FinderMode } from "@/routes/editor/editor-finder.part";
 import { DiffTarget, diffOfTab, diffTabOf, EditorDiff } from "@/routes/editor/editor-diff.part";
 import { EditorGit } from "@/routes/editor/editor-git.part";
+import { EditorProblems } from "@/routes/editor/editor-problems.part";
 import { gitOverviewStore, useGitOverview } from "@/hooks/git-overview.use";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
@@ -116,7 +118,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const [isDeployed, setIsDeployed] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [side, setSide] = useState<"docs" | "ai" | "git">("docs");
-	const [bottom, setBottom] = useState<"terminal" | "logs">("terminal");
+	const [bottom, setBottom] = useState<"terminal" | "logs" | "problems">("terminal");
+	const [typeProblems, setTypeProblems] = useState<TypeProblem[]>([]);
 	const [finder, setFinder] = useState<FinderMode | null>(null);
 	const [lastFinder, setLastFinder] = useState<FinderMode>("files");
 	const [isCacheChecked, setIsCacheChecked] = useState(false);
@@ -162,15 +165,21 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 
 	useEffect(() => {
 		if (!project) return;
+		let isCurrent = true;
 		const timer = setTimeout(() => {
 			const texts: Record<string, string> = Object.fromEntries(project.files.filter(item => !item.encoding).map(item => [item.path, item.content]));
 			for (const [changed, content] of Object.entries(draft)) {
 				if (content === null || draftEncodings[changed]) delete texts[changed];
 				else texts[changed] = content;
 			}
-			void typescriptService.sync(texts);
+			void typescriptService.sync(texts).then(() => typescriptService.problems()).then(found => {
+				if (isCurrent) setTypeProblems(found ?? []);
+			});
 		}, 400);
-		return () => clearTimeout(timer);
+		return () => {
+			isCurrent = false;
+			clearTimeout(timer);
+		}
 	}, [project, draft, draftEncodings]);
 	const isRevealed = useRevealOnce("editor", id, !!project);
 
@@ -275,7 +284,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 			from: Math.min(item.from, text.length),
 			to: Math.min(Math.max(item.to, item.from), text.length),
 			severity: item.severity,
-			message: item.message
+			message: item.message,
+			source: `TS${item.code}`
 		})),
 		completions: (text, position) => typescriptService.completions(filePath, text, position),
 		info: (text, position) => typescriptService.info(filePath, text, position)
@@ -535,7 +545,11 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							<SegmentedControlWidget
 								label={t("editor.bottom.label")}
 								size="small"
-								options={[{ value: "terminal", label: t("editor.bottom.terminal") }, { value: "logs", label: t("editor.bottom.logs") }]}
+								options={[
+									{ value: "terminal", label: t("editor.bottom.terminal") },
+									{ value: "problems", label: t("editor.bottom.problems"), badge: typeProblems.length },
+									{ value: "logs", label: t("editor.bottom.logs") }
+								]}
 								value={bottom}
 								onChange={setBottom}
 							/>
@@ -558,6 +572,15 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 								onGitUsed={() => void gitOverviewStore.refresh(project.id)}
 							/>
 						</div>
+						{bottom === "problems" && (
+							<EditorProblems
+								problems={typeProblems}
+								onOpen={(opened, line) => {
+									openFile(opened);
+									setReveal(current => ({ line, key: (current?.key ?? 0) + 1 }));
+								}}
+							/>
+						)}
 						{bottom === "logs" && <Editor.Logs logs={project.logs} />}
 					</section>
 				</div>

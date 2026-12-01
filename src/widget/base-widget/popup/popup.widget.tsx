@@ -18,10 +18,11 @@ export const PopupWidget = React.memo<{
 	children: React.ReactNode;
 	footer?: React.ReactNode;
 	footerNote?: React.ReactNode;
-	size?: "default" | "wide";
+	size?: "default" | "wide" | "viewer";
 	tone?: "default" | "danger";
+	actions?: React.ReactNode;
 	onClose: () => void;
-}>(({ isOpen, title, subtitle, closeLabel, children, footer, footerNote, size = "default", tone = "default", onClose }) => {
+}>(({ isOpen, title, subtitle, closeLabel, children, footer, footerNote, size = "default", tone = "default", actions, onClose }) => {
 	const pressedOnBackdrop = useRef(false);
 	const cardRef = useRef<HTMLDivElement>(null);
 
@@ -55,6 +56,7 @@ export const PopupWidget = React.memo<{
 							popupStyles["popup-widget__card"],
 							{
 								[popupStyles["popup-widget__card--wide"]]: size === "wide",
+								[popupStyles["popup-widget__card--viewer"]]: size === "viewer",
 								[popupStyles["popup-widget__card--danger"]]: tone === "danger"
 							}
 						)}
@@ -83,20 +85,27 @@ export const PopupWidget = React.memo<{
 									</StyledTextWidget>
 								)}
 							</div>
-							<ButtonIconWidget
-								icon={CloseIcon}
-								label={closeLabel}
-								size={20}
-								onClick={onClose}
-							/>
+							<div className={popupStyles["popup-widget__actions"]}>
+								{actions}
+								<ButtonIconWidget
+									icon={CloseIcon}
+									label={closeLabel}
+									size={20}
+									onClick={onClose}
+								/>
+							</div>
 						</div>
-						<ScrollbarWidget
-							maxHeight="none"
-							isGutterReserved
-							className={popupStyles["popup-widget__body"]}
-						>
-							{children}
-						</ScrollbarWidget>
+						{size === "viewer" ? (
+							<div className={popupStyles["popup-widget__stage"]}>{children}</div>
+						) : (
+							<ScrollbarWidget
+								maxHeight="none"
+								isGutterReserved
+								className={popupStyles["popup-widget__body"]}
+							>
+								{children}
+							</ScrollbarWidget>
+						)}
 						{footer && <div className={popupStyles["popup-widget__footer"]}>{footer}</div>}
 						{footerNote && <div className={popupStyles["popup-widget__footer-note"]}>{footerNote}</div>}
 					</motion.div>
