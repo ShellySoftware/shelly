@@ -388,11 +388,15 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "live.send",
-		signature: "live.send(channel: string, data: unknown): void",
-		summary: { en: "Sends data to every open page of the project. The page gets it with live.on. Simpler than a socket when the page only has to show fresh data.", ru: "Отправляет данные всем открытым страницам проекта. Страница получает их через live.on. Проще вебсокета, когда странице нужно только показывать свежие данные." },
-		parameters: [{ name: "channel", text: { en: "A name the page listens to, like tracks.", ru: "Имя, которое слушает страница, например tracks." } }, { name: "data", text: { en: "Anything that can be turned into JSON.", ru: "Всё, что превращается в JSON." } }],
+		signature: "live.send(channel: string, data: unknown, options?: { isPublic?: boolean }): void",
+		summary: { en: "Sends data to every open page of the project. The page gets it with live.on or useLive. A page that opens later gets the last data of each channel at once. Simpler than a socket when the page only has to show fresh data.", ru: "Отправляет данные всем открытым страницам проекта. Страница получает их через live.on или useLive. Страница, открытая позже, сразу получает последние данные каждого канала. Проще вебсокета, когда странице нужно только показывать свежие данные." },
+		parameters: [
+			{ name: "channel", text: { en: "A name the page listens to, like tracks: letters, digits and : . _ -, up to 64 characters.", ru: "Имя, которое слушает страница, например tracks: буквы, цифры и : . _ -, до 64 символов." } },
+			{ name: "data", text: { en: "Anything that can be turned into JSON, up to 1 MB.", ru: "Всё, что превращается в JSON, до 1 МБ." } },
+			{ name: "options.isPublic", text: { en: "Also send it to visitors of the public site. Without it only the owner's pages in Shelly get the data.", ru: "Отправлять и посетителям публичного сайта. Без него данные получают только страницы владельца в Shelly." } }
+		],
 		permission: null,
-		example: "live.send(\"tracks\", await library.list(\"/\"));"
+		example: "live.send(\"tracks\", await library.list(\"/\"));\nlive.send(\"visitors\", count, { isPublic: true });"
 	},
 	{
 		name: "store.get",
@@ -543,7 +547,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:http.socket", "@shelly/sdk:volume.watch", "@shelly/sdk:live.send", "@shelly/sdk/ui:live.on", "@shelly/sdk/react:useLive", "@shelly/sdk/vue:useLive"]);
+const PLANNED = new Set(["@shelly/sdk:http.socket", "@shelly/sdk:volume.watch"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
