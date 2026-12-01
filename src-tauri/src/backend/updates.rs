@@ -10,8 +10,11 @@ use tauri_plugin_updater::UpdaterExt;
 use crate::backend::api::ApiError;
 
 pub const PROGRESS_EVENT: &str = "app-update:progress";
-const RELEASES_URL: &str = "https://api.github.com/repos/ShellySoftware/shelly-releases/releases?per_page=30";
-const RELEASE_PUBLIC_KEY: &str = "";
+const RELEASES_URL: &str = "https://api.github.com/repos/ShellySoftware/shelly/releases?per_page=100";
+const RELEASE_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyRjI0QzE5Nzk5RkIxRTkKUldUcHNaOTVHVXp5MGhTdEsyUnFsR3VsaEJ3YkJVc25OWUN4R2Rudk1qV3lzVHdtM0Fhd21JVncK";
+const CORE_TAG_PREFIX: &str = "core-v";
+const CORE_ARCHIVE_LIMIT: u64 = 300 * 1024 * 1024;
+const CORE_TIMEOUT: Duration = Duration::from_secs(60 * 10);
 const MANIFEST: &str = "shelly-release.json";
 const APP_FEED: &str = "latest.json";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
@@ -40,13 +43,13 @@ struct Manifest {
     app: Option<ReleasePart>
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct Asset {
     name: String,
     browser_download_url: String
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct Release {
     tag_name: String,
     #[serde(default)]
@@ -130,15 +133,23 @@ async fn fetch<T: for<'de> Deserialize<'de>>(url: &str) -> Result<T, ApiError> {
     response.json::<T>().await.map_err(|_| unavailable())
 }
 
-async fn releases() -> Result<Vec<Release>, ApiError> {
+async fn published() -> Result<Vec<Release>, ApiError> {
     let list: Vec<Release> = fetch(&source().url).await?;
-    Ok(list.into_iter().filter(|release| !release.draft && !release.prerelease && parts(&release.tag_name).is_some()).collect())
+    Ok(list.into_iter().filter(|release| !release.draft && !release.prerelease).collect())
 }
 
-async fn manifest_of(release: &Release) -> Option<Manifest> {
+async fn releases() -> Result<Vec<Release>, ApiError> {
+    Ok(published().await?.into_iter().filter(|release| parts(&release.tag_name).is_some()).collect())
+}
+
+fn core_version(tag: &str) -> Option<&str> {
+    tag.strip_prefix(CORE_TAG_PREFIX).filter(|version| parts(version).is_some())
+}
+
+async fn manifest_of(release: &Release, version: &str) -> Option<Manifest> {
     let asset = release.assets.iter().find(|asset| asset.name == MANIFEST)?;
     let manifest: Manifest = fetch(&asset.browser_download_url).await.ok()?;
-    (parts(&manifest.version) == parts(&release.tag_name)).then_some(manifest)
+    (parts(&manifest.version) == parts(version)).then_some(manifest)
 }
 
 pub async fn check(server_version: Option<String>) -> Result<UpdatesInfo, ApiError> {
@@ -147,13 +158,13 @@ pub async fn check(server_version: Option<String>) -> Result<UpdatesInfo, ApiErr
     if source.public_key.is_empty() {
         return Ok(UpdatesInfo { current, is_configured: false, available: None, app_requires_core: None, server_requires_app: None });
     }
-    let mut list = releases().await?;
+    let all = published().await?;
+    let mut list: Vec<Release> = all.iter().filter(|release| parts(&release.tag_name).is_some()).cloned().collect();
     list.sort_by(|left, right| parts(&right.tag_name).cmp(&parts(&left.tag_name)));
     let wanted: Vec<&Release> = list.iter()
         .filter(|release| is_newer(&release.tag_name, &current))
         .take(NEWER_LIMIT)
         .chain(list.iter().filter(|release| parts(&release.tag_name) == parts(&current)))
-        .chain(list.iter().filter(|release| server_version.as_deref().is_some_and(|server| parts(&release.tag_name) == parts(server))))
         .collect();
     let mut manifests: HashMap<[u64; 3], Manifest> = HashMap::new();
     for release in wanted {
@@ -161,7 +172,7 @@ pub async fn check(server_version: Option<String>) -> Result<UpdatesInfo, ApiErr
         if manifests.contains_key(&key) {
             continue;
         }
-        if let Some(manifest) = manifest_of(release).await {
+        if let Some(manifest) = manifest_of(release, &release.tag_name).await {
             manifests.insert(key, manifest);
         }
     }
@@ -174,7 +185,11 @@ pub async fn check(server_version: Option<String>) -> Result<UpdatesInfo, ApiErr
         requires_core: newest.app.as_ref().and_then(|part| part.requires.clone())
     });
     let app_requires_core = parts(&current).and_then(|key| manifests.get(&key)).and_then(|manifest| manifest.app.as_ref()).and_then(|part| part.requires.clone());
-    let server_requires_app = server_version.as_deref().and_then(parts).and_then(|key| manifests.get(&key)).and_then(|manifest| manifest.core.as_ref()).and_then(|part| part.requires.clone());
+    let server_release = server_version.as_deref().and_then(|server| all.iter().find(|release| core_version(&release.tag_name).and_then(parts) == parts(server)));
+    let server_requires_app = match server_release {
+        Some(release) => manifest_of(release, core_version(&release.tag_name).unwrap_or_default()).await.and_then(|manifest| manifest.core).and_then(|part| part.requires),
+        None => None
+    };
     Ok(UpdatesInfo { current, is_configured: true, available, app_requires_core, server_requires_app })
 }
 
@@ -214,6 +229,70 @@ pub async fn install(app: &AppHandle, version: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
+pub struct CoreRelease {
+    pub version: String,
+    pub archive: Vec<u8>
+}
+
+fn decoded(value: &str) -> Option<String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(value.trim()).ok()?;
+    String::from_utf8(bytes).ok()
+}
+
+pub fn is_signed(archive: &[u8], signature: &str, public_key: &str) -> bool {
+    let key = decoded(public_key).and_then(|text| minisign_verify::PublicKey::decode(&text).ok());
+    let signature = decoded(signature).and_then(|text| minisign_verify::Signature::decode(&text).ok());
+    match (key, signature) {
+        (Some(key), Some(signature)) => key.verify(archive, &signature, false).is_ok(),
+        _ => false
+    }
+}
+
+async fn download(url: &str) -> Result<Vec<u8>, ApiError> {
+    let failed = || ApiError::new(0, "core-download");
+    let response = client().get(url).timeout(CORE_TIMEOUT).header("accept", "application/octet-stream").send().await.map_err(|_| failed())?;
+    if !response.status().is_success() || response.content_length().is_some_and(|length| length > CORE_ARCHIVE_LIMIT) {
+        return Err(failed());
+    }
+    let bytes = response.bytes().await.map_err(|_| failed())?;
+    if bytes.len() as u64 > CORE_ARCHIVE_LIMIT {
+        return Err(failed());
+    }
+    Ok(bytes.to_vec())
+}
+
+pub async fn latest_core() -> Result<CoreRelease, ApiError> {
+    let failed = || ApiError::new(0, "core-download");
+    let source = source();
+    let current = env!("CARGO_PKG_VERSION");
+    let mut cores: Vec<(&str, &Release)> = Vec::new();
+    let all = published().await.map_err(|_| failed())?;
+    for release in &all {
+        if let Some(version) = core_version(&release.tag_name) {
+            cores.push((version, release));
+        }
+    }
+    cores.sort_by(|left, right| parts(right.0).cmp(&parts(left.0)));
+    for (version, release) in cores {
+        let Some(manifest) = manifest_of(release, version).await else { continue };
+        let requires = manifest.core.as_ref().and_then(|part| part.requires.clone());
+        if requires.as_deref().is_some_and(|needed| is_newer(needed, current)) {
+            continue;
+        }
+        let name = format!("shelly-core-{version}.tar.gz");
+        let archive = release.assets.iter().find(|asset| asset.name == name).ok_or_else(failed)?;
+        let signature = release.assets.iter().find(|asset| asset.name == format!("{name}.sig")).ok_or_else(failed)?;
+        let signature = client().get(&signature.browser_download_url).send().await.map_err(|_| failed())?.text().await.map_err(|_| failed())?;
+        let bytes = download(&archive.browser_download_url).await?;
+        if !is_signed(&bytes, &signature, &source.public_key) {
+            return Err(ApiError::new(0, "update-signature"));
+        }
+        return Ok(CoreRelease { version: version.to_string(), archive: bytes });
+    }
+    Err(ApiError::new(0, "no-core-release"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,6 +305,15 @@ mod tests {
     }
 
     #[test]
+    fn checks_core_signatures() {
+        let key = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhGRjczM0UzNTc5MDUwODUKUldTRlVKQlg0elAzajlBYTN6OGdMZnhjeElPRklMNDY5V0dQWS80aVFaRDdvclhIV1JGcFZ6UVUK";
+        let signature = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTRlVKQlg0elAzangxbHhnMWJjdmMxd0hmcWg4ODRDcUlqOXZSTnNCU3NuVklEOHlkbXV2UGNqc1FBbU5CYk1Ba1l0WithVFdLVWNxb09qdU12UTFUbnVMRkVIVlUyRlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTA5OTE1CWZpbGU6c2FtcGxlLnR4dAo0TlVHN0t2ZHZxUDlxL01JQk5iTHJjdWU1ek1zSE5vOWl1WWVmTUNyODllR1Q0MzRnVkI2M0MyVk5BRFd2c2xEN0VCWjB2SWRrS3Y4dVhiMmV0eDFDUT09Cg==";
+        assert!(is_signed(b"shelly core", signature, key));
+        assert!(!is_signed(b"shelly corE", signature, key));
+        assert!(!is_signed(b"shelly core", signature, RELEASE_PUBLIC_KEY));
+    }
+
+    #[test]
     fn compares_versions() {
         assert!(is_newer("v0.2.0", "0.1.9"));
         assert!(is_newer("1.0.0", "0.99.99"));
@@ -234,5 +322,8 @@ mod tests {
         assert_eq!(parts("v1.2.3"), Some([1, 2, 3]));
         assert_eq!(parts("1.2"), None);
         assert_eq!(parts("1.2.3.4"), None);
+        assert_eq!(core_version("core-v0.4.1"), Some("0.4.1"));
+        assert_eq!(core_version("v0.4.1"), None);
+        assert_eq!(parts("core-v0.4.1"), None);
     }
 }

@@ -15,7 +15,7 @@ const numberOf = (value: unknown): number | null => (typeof value === "number" &
 
 const exposureOf = (seconds: number): string => (seconds >= 1 ? `${seconds}"` : `1/${Math.round(1 / seconds)}`);
 
-const factsOf = async (source: string | ArrayBuffer, language: string, t: (key: string) => string): Promise<Fact[]> => {
+const factsOf = async (source: string | ArrayBuffer, language: string, t: (key: string, options?: Record<string, unknown>) => string): Promise<Fact[]> => {
 	const exifr = await import("exifr");
 	const found = await exifr.parse(source, { gps: true, tiff: true, exif: true, xmp: false, icc: false, iptc: false }).catch(() => null) as Record<string, unknown> | null;
 	if (!found) return [];
@@ -26,7 +26,7 @@ const factsOf = async (source: string | ArrayBuffer, language: string, t: (key: 
 	if (camera) facts.push({ label: t("files.viewer.image.camera"), value: camera });
 	const focal = numberOf(found.FocalLength);
 	const aperture = numberOf(found.FNumber);
-	const lens = [typeof found.LensModel === "string" ? found.LensModel : "", focal ? `${Math.round(focal)} мм` : "", aperture ? `f/${aperture}` : ""].filter(Boolean).join(" · ");
+	const lens = [typeof found.LensModel === "string" ? found.LensModel : "", focal ? t("files.viewer.image.focal", { value: Math.round(focal) }) : "", aperture ? `f/${aperture}` : ""].filter(Boolean).join(" · ");
 	if (lens) facts.push({ label: t("files.viewer.image.lens"), value: lens });
 	const exposure = numberOf(found.ExposureTime);
 	const iso = numberOf(found.ISO);
@@ -85,7 +85,7 @@ const Picture: React.FC<{ src: string; entry: ViewerProps["entry"]; exifSource: 
 	}
 
 	const exifFacts = facts ?? [];
-	const baseFacts: Fact[] = natural ? [{ label: t("files.viewer.image.size"), value: `${natural.width} × ${natural.height} · ${(natural.width * natural.height / 1_000_000).toFixed(1)} Мп` }] : [];
+	const baseFacts: Fact[] = natural ? [{ label: t("files.viewer.image.size"), value: `${natural.width} × ${natural.height} · ${t("files.viewer.image.megapixels", { value: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(natural.width * natural.height / 1_000_000) })}` }] : [];
 
 	if (isFailed) return <ViewerMessage text={t("files.viewer.failed")} />;
 

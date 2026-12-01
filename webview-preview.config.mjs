@@ -47,7 +47,7 @@ export default {
 					await sleep(500);
 					throw { status: 0, code: "confirm-host", details: { fingerprint: "SHA256:j36hcqbjeSBCD2pY3t9tD6g+MwmGJFg/x7EQw1pFERI" } }
 				}
-				const steps = [["upload"], ["start"], ["system", "Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]"], ["docker", "Executing docker install script, commit: 6d9743e"], ["node", "Installing the NodeSource Node.js 22.x repo..."], ["settings"], ["core", "added 642 packages in 38s"]];
+				const steps = [["download"], ["upload"], ["start"], ["system", "Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]"], ["docker", "Executing docker install script, commit: 6d9743e"], ["node", "Installing the NodeSource Node.js 22.x repo..."], ["settings"], ["core", "added 642 packages in 38s"]];
 				const until = window.__previewInstallStop ?? steps.length;
 				for (const [step, line] of steps.slice(0, until)) {
 					window.__webviewPreview.emit("install:progress", { step });

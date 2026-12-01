@@ -324,7 +324,9 @@
 				"lens": "Lens",
 				"exposure": "Exposure and ISO",
 				"place": "Coordinates",
-				"no-exif": "The file has no shooting data."
+				"no-exif": "The file has no shooting data.",
+				"focal": "{{value}} mm",
+				"megapixels": "{{value}} MP"
 			},
 			"video": {
 				"position": "Position",
@@ -1819,7 +1821,8 @@
 		"sudo-denied": "This user has no administrator rights (sudo) or the password did not fit.",
 		"no-sudo": "There is no sudo on the computer. Sign in as root or install sudo.",
 		"install-failed": "The install failed.",
-		"no-core-bundle": "This build of the app has no Shelly core inside, it cannot install from here.",
+		"core-download": "The Shelly core could not be downloaded from GitHub. Check the internet on this computer and try again.",
+		"no-core-release": "There is no Shelly core release for this version of the app yet. Update the app.",
 		"installing": "An install is already running.",
 		"update-unsupported": "This server cannot be updated from the app: it was not started by install.sh or not on Linux.",
 		"update-unavailable": "The update could not be fetched. Check the internet and try later.",
@@ -1899,6 +1902,7 @@
 		"retry": "Try again",
 		"edit": "Change details",
 		"steps": {
+			"download": "Downloading the Shelly core",
 			"connect": "Connecting over SSH",
 			"upload": "Copying Shelly to the computer",
 			"start": "Checking the system and rights",

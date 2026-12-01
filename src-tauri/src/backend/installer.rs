@@ -10,7 +10,6 @@ use std::time::Duration;
 
 use crate::backend::api::ApiError;
 
-const CORE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/core.tar.gz"));
 const SSH_PORT: u16 = 22;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const KEEPALIVE: Duration = Duration::from_secs(20);
@@ -169,22 +168,26 @@ fn install_command(target: &Target) -> String {
 }
 
 pub async fn install(progress: &(dyn Fn(Value) + Sync), target: Target) -> Result<Installed, ApiError> {
-    if CORE.len() < 1024 {
-        return Err(error("no-core-bundle", json!({})));
-    }
     if IS_INSTALLING.swap(true, Ordering::SeqCst) {
         return Err(error("installing", json!({})));
     }
-    let result = install_inner(progress, &target).await;
+    progress(json!({ "step": "download" }));
+    let result = match crate::backend::updates::latest_core().await {
+        Ok(core) => {
+            progress(json!({ "line": format!("Shelly core {}", core.version) }));
+            install_inner(progress, &target, &core.archive).await
+        }
+        Err(failure) => Err(failure)
+    };
     IS_INSTALLING.store(false, Ordering::SeqCst);
     result
 }
 
-async fn install_inner(emit: &(dyn Fn(Value) + Sync), target: &Target) -> Result<Installed, ApiError> {
+async fn install_inner(emit: &(dyn Fn(Value) + Sync), target: &Target, core: &[u8]) -> Result<Installed, ApiError> {
     let handle = open(target).await?;
     emit(json!({ "step": "upload" }));
     let lost = |_| error("ssh-lost", json!({}));
-    let uploaded = run(&handle, UPLOAD, CORE, |_| {}).await.map_err(lost)?;
+    let uploaded = run(&handle, UPLOAD, core, |_| {}).await.map_err(lost)?;
     if uploaded.status != Some(0) {
         return Err(error("install-failed", json!({ "log": Vec::from(uploaded.lines) })));
     }
