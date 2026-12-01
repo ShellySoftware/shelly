@@ -56,8 +56,10 @@ if (typeof window !== "undefined" && "__webviewPreview" in window) {
 	}).catch(() => undefined);
 }
 
+let previewOpens = 0;
+
 export const filePreviewMock = (volume: string, path: string): string | null => (
-	volume === "tank/files" && path.startsWith(`${SAMPLES}/`) ? `/__preview-samples/${encodeURIComponent(path.slice(SAMPLES.length + 1))}` : null
+	volume === "tank/files" && path.startsWith(`${SAMPLES}/`) ? `/__preview-samples/${encodeURIComponent(path.slice(SAMPLES.length + 1))}?open=${++previewOpens}` : null
 );
 
 const base = (path: string): string => path.slice(path.lastIndexOf("/") + 1);

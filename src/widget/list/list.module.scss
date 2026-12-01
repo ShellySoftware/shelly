@@ -55,6 +55,10 @@
 	}
 }
 
+.list-item-widget__icon:has(> img) {
+	background-color: transparent;
+}
+
 .list-item-widget__image {
 	display: block;
 	width: 100%;

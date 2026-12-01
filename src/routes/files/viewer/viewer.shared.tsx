@@ -13,6 +13,7 @@ export interface ViewerProps {
 	volume: string;
 	siblings: FileEntry[];
 	onOpen: (entry: FileEntry) => void;
+	onReopen: () => void;
 }
 
 export class ViewerTooBigError extends Error {}

@@ -7,9 +7,11 @@ import { BackIcon, ForwardIcon, FullscreenIcon, MuteIcon, PauseIcon, PictureInPi
 import { filesApi } from "@/api/files.api";
 import { FileEntry } from "@/interfaces/files.interface";
 import { extensionOf } from "@/utils/file-preview.util";
+import { ButtonWidget } from "@/widget";
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.5, 0.75];
 const SUBTITLE_BYTES = 2 * 1024 * 1024;
+const RETRIES = 1;
 
 export const clockOf = (seconds: number): string => {
 	if (!Number.isFinite(seconds)) return "0:00";
@@ -60,7 +62,7 @@ const writePosition = (key: string, seconds: number | null) => {
 	}
 }
 
-export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, siblings }) => {
+export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, siblings, onReopen }) => {
 	const { t, i18n } = useTranslation();
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -68,14 +70,42 @@ export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, sibling
 	const [resumeAt] = useState(() => readPosition(key));
 	const [isMuted, setIsMuted] = useState(false);
 	const [speed, setSpeed] = useState(1);
-	const [isFailed, setIsFailed] = useState(false);
+	const [failure, setFailure] = useState<"unsupported" | "interrupted" | null>(null);
+	const hasStartedRef = useRef(false);
+	const retriesRef = useRef(0);
+	const timeRef = useRef(0);
+	const continueAtRef = useRef<number | null>(null);
+	const staleUrlRef = useRef<string | null>(null);
+	const reopen = () => {
+		staleUrlRef.current = url;
+		continueAtRef.current = timeRef.current;
+		onReopen();
+	}
 	const { time, duration, buffered, isPlaying } = useMediaState(videoRef, url, {
 		onReady: element => {
-			if (resumeAt > 10 && resumeAt < element.duration - 10) element.currentTime = resumeAt;
+			const continueAt = continueAtRef.current;
+			continueAtRef.current = null;
+			if (!hasStartedRef.current && resumeAt > 10 && resumeAt < element.duration - 10) element.currentTime = resumeAt;
+			else if (continueAt !== null && continueAt > 0 && continueAt < element.duration) element.currentTime = continueAt;
+			hasStartedRef.current = true;
 		},
 		onEnded: () => writePosition(key, null),
-		onError: () => setIsFailed(true)
+		onError: () => {
+			const source = videoRef.current?.currentSrc;
+			if (url === staleUrlRef.current || (source && source !== new URL(url, window.location.href).href)) return;
+			if (!hasStartedRef.current) {
+				setFailure("unsupported");
+				return;
+			}
+			if (retriesRef.current < RETRIES) {
+				retriesRef.current += 1;
+				reopen();
+				return;
+			}
+			setFailure("interrupted");
+		}
 	});
+	if (time > 0) timeRef.current = time;
 	const savedAt = Math.floor(time / 5);
 
 	useEffect(() => {
@@ -142,7 +172,23 @@ export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, sibling
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, []);
 
-	if (isFailed) return <ViewerMessage text={t("files.viewer.video.unsupported")} />;
+	if (failure === "unsupported") return <ViewerMessage text={t("files.viewer.video.unsupported")} />;
+	if (failure === "interrupted") {
+		return (
+			<ViewerMessage text={t("files.viewer.video.interrupted")}>
+				<ButtonWidget
+					variant="secondary"
+					borderRadius="12px"
+					text={t("files.viewer.video.retry")}
+					onClick={() => {
+						retriesRef.current = 0;
+						setFailure(null);
+						reopen();
+					}}
+				/>
+			</ViewerMessage>
+		);
+	}
 
 	return (
 		<>

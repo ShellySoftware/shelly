@@ -329,6 +329,10 @@
 		color: var(--base-color-on-accent);
 		background-color: var(--base-color-accent);
 	}
+
+	&:has(> img) {
+		background-color: transparent;
+	}
 }
 
 .search__body {

@@ -111,6 +111,10 @@
 	color: var(--base-color-on-pill);
 	background-color: var(--base-color-pill);
 	border-radius: 8px;
+
+	&:has(> img) {
+		background-color: transparent;
+	}
 }
 
 .logo {
@@ -675,6 +679,10 @@
 	color: var(--base-color-on-pill);
 	background-color: var(--base-color-pill);
 	border-radius: var(--border-radius-12px);
+
+	&:has(> img) {
+		background-color: transparent;
+	}
 }
 
 .badge__body {

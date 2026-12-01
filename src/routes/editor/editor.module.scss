@@ -41,6 +41,10 @@
 	color: var(--base-color-on-pill);
 	background-color: var(--base-color-pill);
 	border-radius: 10px;
+
+	&:has(> img) {
+		background-color: transparent;
+	}
 }
 
 .bar__actions {

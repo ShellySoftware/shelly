@@ -340,7 +340,9 @@
 				"speed": "Speed",
 				"pip": "Picture in picture",
 				"fullscreen": "Full screen",
-				"unsupported": "This video does not play in the app: its codec is not supported. Download it to watch it in a player."
+				"unsupported": "This video does not play in the app: its format or codec is not supported. Download it to watch it in a player.",
+				"interrupted": "The video stopped playing — the stream broke off, for example when the graphics driver reset. It may play if you try again.",
+				"retry": "Try again"
 			},
 			"audio": {
 				"cover": "Cover",

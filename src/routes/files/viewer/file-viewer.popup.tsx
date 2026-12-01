@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
 import { ViewerLoading, ViewerMessage, ViewerProps, ViewerSlots, ViewerTool } from "./viewer.shared";
@@ -71,6 +71,8 @@ export const FileViewerPopup: React.FC<{
 }> = ({ volume, entry, siblings, isDownloading, onDownload, onShare, onNavigate, onClose }) => {
 	const { t, i18n } = useTranslation();
 	const [opened, setOpened] = useState<Opened>({ status: "loading" });
+	const [attempt, setAttempt] = useState(0);
+	const openedPathRef = useRef<string | null>(null);
 	const [tools, setTools] = useState<HTMLElement | null>(null);
 	const [hint, setHint] = useState<HTMLElement | null>(null);
 	const kind = entry ? previewKind(entry.name) : "unknown";
@@ -84,7 +86,9 @@ export const FileViewerPopup: React.FC<{
 		if (!entry) return;
 		let isActive = true;
 		let url: string | null = null;
-		setOpened({ status: "loading" });
+		const isReopen = openedPathRef.current === `${volume}:${entry.path}`;
+		openedPathRef.current = `${volume}:${entry.path}`;
+		if (!isReopen) setOpened({ status: "loading" });
 		void filesApi.previewOpen(volume, entry.path).catch(() => null).then(found => {
 			if (!isActive) {
 				if (found) filesApi.previewClose(found);
@@ -97,7 +101,7 @@ export const FileViewerPopup: React.FC<{
 			isActive = false;
 			if (url) filesApi.previewClose(url);
 		}
-	}, [volume, entry?.path]);
+	}, [volume, entry?.path, attempt]);
 
 	useEffect(() => {
 		if (!entry) return;
@@ -180,6 +184,7 @@ export const FileViewerPopup: React.FC<{
 									volume={volume}
 									siblings={files}
 									onOpen={onNavigate}
+									onReopen={() => setAttempt(current => current + 1)}
 								/>
 							</Suspense>
 						</ViewerBoundary>
