@@ -690,6 +690,18 @@
 			},
 			"warning": "Everything on the chosen disks will be erased.",
 			"submit": "Create the pool"
+		},
+		"volumes": {
+			"title": "Volumes",
+			"used-free": "{{used}} used · no limit",
+			"used-of": "{{used}} of {{quota}} used · {{percent}}",
+			"limit": "Limit",
+			"note": "A limit keeps one volume — and the projects that write to it — from taking the whole pool. Without a limit a volume can grow up to the pool's free space.",
+			"limit-title": "Volume limit",
+			"limit-text": "{{used}} is used now. The limit cannot be smaller than that.",
+			"limit-gb": "Limit, GB",
+			"save-limit": "Save",
+			"remove-limit": "Remove the limit"
 		}
 	},
 	"projects": {
@@ -858,7 +870,14 @@
 			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working.",
 			"public-elsewhere": "Turned on together with the public site on the Interface tab.",
 			"to-interface": "Go to the Interface",
-			"empty": "The project asks for nothing — it has no access to volumes, the internet, notifications and the rest."
+			"empty": "The project asks for nothing — it has no access to volumes, the internet, notifications and the rest.",
+			"request": {
+				"title": "The project asks for permissions",
+				"text": "Without a permission the project still runs, just without that ability. You can turn each one on or off any time on the Permissions tab.",
+				"later": "Not now",
+				"allow_one": "Allow {{count}}",
+				"allow_other": "Allow {{count}}"
+			}
 		},
 		"create": {
 			"title": "New project",
@@ -1662,7 +1681,8 @@
 			"server": "Server settings",
 			"remote": "The remote storage could not be reached. Check the connection and the access keys.",
 			"storage": "Storage",
-			"project-failed-log": "The project crashed on start. Look at the last lines of its log below."
+			"project-failed-log": "The project crashed on start. Look at the last lines of its log below.",
+			"out-of-memory": "The project ran out of memory (256 MB) and Shelly restarted it. If it keeps happening, the code probably leaks memory or holds too much data at once."
 		},
 		"group": {
 			"range": "from {{from}} to {{to}}"
@@ -2013,7 +2033,9 @@
 		"repository-missing": "The repository was not found. Check the link.",
 		"not-a-project": "This is not a Shelly project: the repository has no shelly.config.ts.",
 		"import-blocked": "The project will not run without the fixes marked red. Turn them on or fix the project.",
-		"terminal-busy": "A command is already running in this project's terminal."
+		"terminal-busy": "A command is already running in this project's terminal.",
+		"no-pool": "The server has no ZFS pool.",
+		"quota-below-used": "The limit is smaller than what the volume already holds."
 	},
 	"device": {
 		"browser": "Browser"

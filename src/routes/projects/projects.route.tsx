@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import projectsStyles from "./projects.module.scss";
 import { primeCache, useCachedState } from "@/hooks/cached-state.use";
 import { markRevealed, useRevealOnce } from "@/hooks/reveal.use";
@@ -9,6 +9,7 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { editorApi } from "@/api/editor.api";
 import { projectsApi } from "@/api/projects.api";
+import { askablePermissions, PermissionsRequestPopup } from "@/routes/projects/parts/permissions-request.popup";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectLimits, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { Projects } from "@/routes/projects/projects.parts";
@@ -25,6 +26,8 @@ const TABS: ProjectTab[] = ["interface", "code", "map", "settings", "api", "doma
 export const ProjectsRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
+	const location = useLocation();
+	const [permissionRequest, setPermissionRequest] = useState<ProjectPermission[] | null>(null);
 	const { id: idParam, tab: tabParam } = useParams();
 	const tab = TABS.find(item => item === tabParam) ?? "settings";
 	const [data, setData] = useCachedState<ProjectsData>("projects");
@@ -79,6 +82,13 @@ export const ProjectsRoute: React.FC = () => {
 		if (!isCheckingUnknown || !idParam) return;
 		void load().catch(() => undefined).finally(() => setReloadedFor(idParam));
 	}, [isCheckingUnknown, idParam, load]);
+
+	useEffect(() => {
+		const asked = (location.state as { askPermissions?: string } | null)?.askPermissions;
+		if (!asked || !project || project.id !== asked) return;
+		setPermissionRequest(askablePermissions(project.permissions));
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.state, project?.id]);
 
 	useEffect(() => {
 		setIsSaved(false);
@@ -646,6 +656,14 @@ export const ProjectsRoute: React.FC = () => {
 			<CreateProjectPopup
 				isOpen={isCreating}
 				onClose={() => setIsCreating(false)}
+			/>
+			<PermissionsRequestPopup
+				projectId={project && permissionRequest && permissionRequest.length > 0 ? project.id : null}
+				permissions={permissionRequest ?? []}
+				onDone={granted => {
+					setPermissionRequest(null);
+					if (granted.length > 0) update(current => ({ permissions: current.permissions.map(permission => (granted.includes(permission.key) ? { ...permission, isGranted: true } : permission)) }));
+				}}
 			/>
 		</main>
 	);

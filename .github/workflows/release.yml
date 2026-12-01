@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
@@ -59,9 +59,17 @@ jobs:
       - name: Dependencies
         working-directory: shelly
         run: npm ci
+      - name: A token for the releases of ShellySoftware/shelly
+        id: releases
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.SHELLY_RELEASES_APP_ID }}
+          private-key: ${{ secrets.SHELLY_RELEASES_APP_KEY }}
+          owner: ShellySoftware
+          repositories: shelly
       - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.releases.outputs.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
@@ -78,9 +86,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: A token for the releases of ShellySoftware/shelly
+        id: releases
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.SHELLY_RELEASES_APP_ID }}
+          private-key: ${{ secrets.SHELLY_RELEASES_APP_KEY }}
+          owner: ShellySoftware
+          repositories: shelly
       - name: Attach the release notes and publish
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.releases.outputs.token }}
         run: |
           node -e "
             const release = require('./release.json');

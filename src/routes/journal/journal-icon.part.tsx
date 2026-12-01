@@ -71,6 +71,7 @@ const EVENTS: Record<string, EventLook> = {
 	"project-started": look(BoxIcon, "check", "success"),
 	"project-stopped": look(BoxIcon, "minus", "neutral"),
 	"project-failed": look(BoxIcon, "cross", "danger"),
+	"project-crashed": look(BoxIcon, "cross", "danger"),
 	"project-domain-added": look(GlobeIcon, "plus", "success"),
 	"project-domain-removed": look(GlobeIcon, "minus", "warning"),
 	"project-site-opened": look(GlobeIcon, "up", "warning"),

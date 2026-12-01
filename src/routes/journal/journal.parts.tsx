@@ -50,6 +50,9 @@ const hintOf = (entry: JournalEntry, t: Translate): Hint | null => {
 		return { text: t("journal.hints.variable", { name: variable }), action: { label: t("journal.hints.project-settings"), to: `/projects/${encodeURIComponent(context.project)}` } }
 	}
 	if (entry.event === "project-failed") return { text: t(IS_AI_READY ? "journal.hints.project-failed" : "journal.hints.project-failed-log") }
+	if (entry.event === "project-crashed") return context.error === "out-of-memory"
+		? { text: t("journal.hints.out-of-memory"), action: context.project ? { label: t("journal.details.open-project"), to: `/projects/${encodeURIComponent(context.project)}` } : undefined }
+		: { text: t("journal.hints.project-failed-log") }
 	if (context.alerts?.includes("many-failures")) return { text: t("journal.hints.failures"), action: { label: t("journal.hints.password"), to: "/settings/security" } }
 	if (context.alerts && context.alerts.length > 0) return { text: t("journal.hints.new-sign-in"), action: { label: t("journal.hints.sessions"), to: "/settings/sessions" } }
 	if (entry.event === "update-failed" || entry.event === "update-rolled-back") return { text: t("journal.hints.update"), action: { label: t("journal.hints.server"), to: "/settings/server" } }

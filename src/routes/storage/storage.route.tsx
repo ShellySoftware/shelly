@@ -7,17 +7,23 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { storageApi } from "@/api/storage.api";
-import { Disk, PoolForm, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot } from "@/interfaces/storage.interface";
+import { Disk, PoolForm, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot, StorageVolume } from "@/interfaces/storage.interface";
 import { defaultLayout, layoutsFor, Storage } from "@/routes/storage/storage.parts";
 import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
+
+const GIGABYTE = 1000 ** 3;
 
 const EMPTY_REMOTE: RemoteStorageForm = { name: "", provider: "r2", location: "", bucket: "", accessKeyId: "", secretAccessKey: "" }
 
 export const StorageRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const [data, setData] = useCachedState<StorageData>("storage");
+	const [quotaFor, setQuotaFor] = useState<StorageVolume | null>(null);
+	const [quotaText, setQuotaText] = useState("");
+	const [quotaError, setQuotaError] = useState<string | null>(null);
+	const [isSavingQuota, setIsSavingQuota] = useState(false);
 	const [details, setDetails] = useState<Disk | null>(null);
 	const [isAdding, setIsAdding] = useState(false);
 	const [addWith, setAddWith] = useState<string | null>(null);
@@ -103,6 +109,30 @@ export const StorageRoute: React.FC = () => {
 			setIsScrubbing(false);
 		}
 	}
+
+	const openQuota = (volume: StorageVolume) => {
+		setQuotaFor(volume);
+		setQuotaError(null);
+		setQuotaText(volume.quotaBytes === null ? "" : String(Math.round(volume.quotaBytes / GIGABYTE)));
+	}
+
+	const saveQuota = async (quotaBytes: number | null) => {
+		if (!quotaFor) return;
+		setIsSavingQuota(true);
+		setQuotaError(null);
+		try {
+			const saved = await storageApi.setQuota(quotaFor.name, quotaBytes);
+			setData(current => current && { ...current, volumes: current.volumes.map(item => (item.name === saved.name ? saved : item)) });
+			setQuotaFor(null);
+		} catch (caught) {
+			setQuotaError(errorMessage(caught));
+		} finally {
+			setIsSavingQuota(false);
+		}
+	}
+
+	const quotaGigabytes = Number(quotaText);
+	const isQuotaValid = /^\d+$/.test(quotaText.trim()) && quotaGigabytes >= 1;
 
 	const createSnapshot = async () => {
 		setIsCreating(true);
@@ -245,6 +275,12 @@ export const StorageRoute: React.FC = () => {
 								canCreatePool={data.canCreatePool}
 								onCreate={openPoolForm}
 							/>}
+							{data.mode === "zfs" && data.volumes.length > 0 && (
+								<Storage.Volumes
+									volumes={data.volumes}
+									onQuota={openQuota}
+								/>
+							)}
 							{data.mode === "zfs" && (
 								<Storage.Snapshots
 									snapshots={data.snapshots}
@@ -706,6 +742,53 @@ export const StorageRoute: React.FC = () => {
 						)}
 					</div>
 				)}
+			</PopupWidget>
+			<PopupWidget
+				isOpen={!!quotaFor}
+				title={t("storage.volumes.limit-title")}
+				subtitle={quotaFor?.name}
+				closeLabel={t("storage.close")}
+				footer={(
+					<>
+						{quotaFor?.quotaBytes !== null && (
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("storage.volumes.remove-limit")}
+								isDisabled={isSavingQuota}
+								onClick={() => void saveQuota(null)}
+							/>
+						)}
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("storage.volumes.save-limit")}
+							isLoading={isSavingQuota}
+							isDisabled={!isQuotaValid}
+							onClick={() => void saveQuota(quotaGigabytes * GIGABYTE)}
+						/>
+					</>
+				)}
+				onClose={() => setQuotaFor(null)}
+			>
+				<div className={storageStyles.form}>
+					<StyledTextWidget
+						size="s14"
+						weight="w400"
+						className={storageStyles.note}
+					>
+						{quotaFor ? t("storage.volumes.limit-text", { used: formatBytes(quotaFor.usedBytes, i18n.language) }) : ""}
+					</StyledTextWidget>
+					<InputFloatingWidget
+						type="number"
+						name="volume-quota"
+						inputMode="numeric"
+						placeholder={t("storage.volumes.limit-gb")}
+						value={quotaText}
+						onChange={event => setQuotaText(event.target.value)}
+					/>
+					{quotaError && <NoticeWidget tone="danger">{quotaError}</NoticeWidget>}
+				</div>
 			</PopupWidget>
 		</main>
 	);

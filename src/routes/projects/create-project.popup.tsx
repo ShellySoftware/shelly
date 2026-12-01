@@ -164,7 +164,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 				? await importApi.importRepository(source.trim(), importId, fixes)
 				: mode === "folder" ? await importApi.importFolder(folder as ImportFolder, importId, fixes) : await projectsApi.create(shownId, name.trim(), template);
 			onClose();
-			navigate(`/projects/${created.id}/code`);
+			navigate(`/projects/${created.id}/code`, { state: { askPermissions: created.id } });
 			void editorApi.open(created.id).catch(() => undefined);
 		} catch (caught) {
 			const failure = toApiError(caught);

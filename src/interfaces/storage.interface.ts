@@ -81,10 +81,17 @@ export interface Space {
 	totalBytes: number;
 }
 
+export interface StorageVolume {
+	name: string;
+	usedBytes: number;
+	quotaBytes: number | null;
+}
+
 export interface Storage {
 	mode: StorageMode;
 	space: Space;
 	pool: Pool | null;
+	volumes: StorageVolume[];
 	vdevs: Vdev[];
 	freeDisks: Disk[];
 	snapshots: Snapshot[];

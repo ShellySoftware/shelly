@@ -6,7 +6,8 @@ import { CloudIcon, DiskIcon, PlusIcon, RestoreIcon } from "@/assets/icons/custo
 import storageStyles from "./storage.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import {
-	Disk as DiskData, Storage as StorageData, DiskHealth, Pool as PoolData, PoolForm, PoolLayout, PoolState, RemoteProvider, RemoteStorage, RemoteStorageForm, Snapshot, Space as SpaceData
+	Disk as DiskData, Storage as StorageData, DiskHealth, Pool as PoolData, PoolForm, PoolLayout, PoolState, RemoteProvider, RemoteStorage, RemoteStorageForm, Snapshot, Space as SpaceData,
+	StorageVolume
 } from "@/interfaces/storage.interface";
 import {
 	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget,
@@ -514,6 +515,47 @@ const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate
 
 Snapshots.displayName = "Storage.Snapshots";
 
+const Volumes: React.FC<{ volumes: StorageVolume[]; onQuota: (volume: StorageVolume) => void }> = ({ volumes, onQuota }) => {
+	const { t, i18n } = useTranslation();
+
+	return (
+		<CardWidget title={t("storage.volumes.title")}>
+			<ListWidget>
+				{volumes.map(volume => (
+					<ListItemWidget
+						key={volume.name}
+						isOpen
+						icon={DiskIcon}
+						iconTone="dark"
+						title={volume.name}
+						text={volume.quotaBytes === null
+							? t("storage.volumes.used-free", { used: formatBytes(volume.usedBytes, i18n.language) })
+							: t("storage.volumes.used-of", { used: formatBytes(volume.usedBytes, i18n.language), quota: formatBytes(volume.quotaBytes, i18n.language), percent: formatPercent(volume.usedBytes / volume.quotaBytes, i18n.language) })}
+						side={(
+							<ButtonWidget
+								variant="secondary"
+								size="small"
+								borderRadius="12px"
+								text={t("storage.volumes.limit")}
+								onClick={() => onQuota(volume)}
+							/>
+						)}
+					/>
+				))}
+			</ListWidget>
+			<StyledTextWidget
+				size="s12"
+				weight="w400"
+				className={storageStyles.note}
+			>
+				{t("storage.volumes.note")}
+			</StyledTextWidget>
+		</CardWidget>
+	);
+}
+
+Volumes.displayName = "Storage.Volumes";
+
 const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDisconnect: (remote: RemoteStorage) => void }> = ({
 	remotes, onConnect, onDisconnect
 }) => {
@@ -721,4 +763,4 @@ const RemoteForm: React.FC<{
 
 RemoteForm.displayName = "Storage.RemoteForm";
 
-export const Storage = { Banner, Fact, Disk, Pool, PoolCreate, Space, Snapshots, Remotes, Skeleton, RemoteForm }
+export const Storage = { Banner, Fact, Disk, Pool, PoolCreate, Space, Snapshots, Volumes, Remotes, Skeleton, RemoteForm }

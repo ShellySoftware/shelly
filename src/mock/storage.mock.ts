@@ -84,11 +84,17 @@ export const storageMock = (now = Date.now()): Storage => {
 	if (layout === "plain" || layout === "fresh") {
 		const isFresh = layout === "fresh";
 		const freeDisks = isFresh ? [SDA(), SDB(), disk("sdc", "WD Red Plus 4 TB", "/dev/sdc", "WX12…9A1", 36, 8401)] : [];
-		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, vdevs: [], freeDisks, snapshots: [], remotes, canCreatePool: isFresh }
+		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, volumes: [], vdevs: [], freeDisks, snapshots: [], remotes, canCreatePool: isFresh }
 	}
 	return {
 		mode: "zfs",
 		space: { usedBytes: 2.58 * TERABYTE, totalBytes: 4 * TERABYTE },
+		volumes: [
+			{ name: "tank/files", usedBytes: 1.9 * TERABYTE, quotaBytes: null },
+			{ name: "tank/photos", usedBytes: 520 * GIGABYTE, quotaBytes: 800 * GIGABYTE },
+			{ name: "tank/music", usedBytes: 160 * GIGABYTE, quotaBytes: null },
+			{ name: "tank/apps", usedBytes: 4 * GIGABYTE, quotaBytes: 50 * GIGABYTE }
+		],
 		pool: {
 			name: "tank",
 			state: vdevs.some(vdev => vdev.disks.some(item => item.state === "faulted" || item.state === "offline")) ? "degraded" : "online",

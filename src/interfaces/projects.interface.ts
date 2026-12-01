@@ -37,6 +37,7 @@ export interface ProjectFileChange {
 export interface ProjectDeploy {
 	version: string;
 	startedAt: number;
+	newPermissions?: string[];
 }
 
 export interface ProjectEndpoint {

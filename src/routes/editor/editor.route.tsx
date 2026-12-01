@@ -15,7 +15,8 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
 import { subscribe } from "@/api/tauri.api";
 import { sdkApi } from "@/api/sdk.api";
-import { FileEncoding, Project, ProjectFile, ProjectFileChange } from "@/interfaces/projects.interface";
+import { FileEncoding, Project, ProjectFile, ProjectFileChange, ProjectPermission } from "@/interfaces/projects.interface";
+import { askablePermissions, PermissionsRequestPopup } from "@/routes/projects/parts/permissions-request.popup";
 import { TypeProblem } from "@/interfaces/typescript.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { Editor } from "@/routes/editor/editor.parts";
@@ -119,6 +120,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const [isDeployed, setIsDeployed] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [side, setSide] = useState<"docs" | "ai" | "git">("docs");
+	const [permissionRequest, setPermissionRequest] = useState<ProjectPermission[] | null>(null);
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [askPrompt, setAskPrompt] = useState<string | null>(null);
 
@@ -332,6 +334,10 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		try {
 			const deployed = await projectsApi.deploy(project.id, project.version, changes);
 			setProject({ ...project, ...deployed, isRunning: true, files });
+			if (deployed.newPermissions && deployed.newPermissions.length > 0) {
+				const asked = deployed.newPermissions;
+				void projectsApi.get(project.id).then(found => setPermissionRequest(askablePermissions(found.permissions, asked))).catch(() => undefined);
+			}
 			setDraft({});
 			setDraftEncodings({});
 			setRevision(current => current + 1);
@@ -713,6 +719,11 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 					openFile(opened);
 					if (line !== null) setReveal(current => ({ line, key: (current?.key ?? 0) + 1 }));
 				}}
+			/>
+			<PermissionsRequestPopup
+				projectId={permissionRequest && permissionRequest.length > 0 ? project.id : null}
+				permissions={permissionRequest ?? []}
+				onDone={() => setPermissionRequest(null)}
 			/>
 		</main>
 	);

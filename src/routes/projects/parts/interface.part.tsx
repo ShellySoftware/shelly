@@ -11,6 +11,9 @@ import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
 import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
 
+const TOAST_LENGTH = 200;
+const TOAST_MS = 4000;
+
 const PUBLIC_EXAMPLE = `import { defineProject, allow } from "@shelly/sdk";
 
 export default defineProject({
@@ -36,6 +39,7 @@ export const Interface: React.FC<{
 	const theme = useAppliedTheme();
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
 	const page = projectInterface(project);
+	const [toast, setToast] = useState<{ text: string; tone: "neutral" | "success" | "warning"; key: number } | null>(null);
 	const opened = address?.project === project.id ? address : null;
 	const source = opened?.url ? `${opened.url}?${new URLSearchParams({ theme, language })}` : null;
 	const fallback = opened && !opened.url ? page : null;
@@ -61,6 +65,24 @@ export const Interface: React.FC<{
 	useEffect(() => {
 		frameRef.current?.contentWindow?.postMessage({ type: "shelly:app", theme, language }, "*");
 	}, [theme, language]);
+
+	useEffect(() => {
+		const onMessage = (event: MessageEvent) => {
+			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
+			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown } | null;
+			if (data?.type !== "shelly:toast" || typeof data.text !== "string" || !data.text.trim()) return;
+			const tone = data.tone === "success" || data.tone === "warning" ? data.tone : "neutral";
+			setToast({ text: data.text.trim().slice(0, TOAST_LENGTH), tone, key: Date.now() });
+		}
+		window.addEventListener("message", onMessage);
+		return () => window.removeEventListener("message", onMessage);
+	}, []);
+
+	useEffect(() => {
+		if (!toast) return;
+		const timer = setTimeout(() => setToast(null), TOAST_MS);
+		return () => clearTimeout(timer);
+	}, [toast]);
 
 	return (
 		<CardWidget
@@ -228,6 +250,19 @@ export const Interface: React.FC<{
 						/>
 					</div>
 				</div>
+			</RevealWidget>
+			<RevealWidget isOpen={!!toast}>
+				{toast && (
+					<div
+						role="status"
+						className={clsx(
+							projectsStyles.toast,
+							projectsStyles[`toast--${toast.tone}`]
+						)}
+					>
+						{toast.text}
+					</div>
+				)}
 			</RevealWidget>
 			{(page !== null || project.site.isPublic) && <Note>{t(project.site.isPublic ? "projects.site.note" : "projects.interface.note")}</Note>}
 		</CardWidget>
