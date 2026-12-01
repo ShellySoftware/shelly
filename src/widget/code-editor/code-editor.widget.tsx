@@ -417,7 +417,7 @@ export const CodeEditorWidget: React.FC<{
 				isReadOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false), DIFF_THEME] : [],
 				isWrapped ? EditorView.lineWrapping : [],
 				javascriptLanguage.data.of({ autocomplete }),
-				/\.toml$/.test(path) ? EditorState.languageData.of(() => [{ autocomplete }]) : [],
+				/\.(toml|pyi?)$/.test(path) ? EditorState.languageData.of(() => [{ autocomplete }]) : [],
 				linter(async view => ((await typesRef.current?.diagnostics(view.state.doc.toString())) ?? []).map(item => ({ ...item, renderMessage: () => messageOf(item.message) })), { delay: 500 }),
 				lintGutter(),
 				hoverTooltip(async (view, position) => {

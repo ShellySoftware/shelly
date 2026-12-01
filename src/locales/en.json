@@ -894,6 +894,7 @@
 			"random": "Make up an id",
 			"random-hint": "Make up a random id",
 			"template": "What to start from",
+			"language": "Server language",
 			"templates": {
 				"blank": {
 					"title": "Blank",
@@ -914,6 +915,14 @@
 				"vue": {
 					"title": "Vue",
 					"text": "A page on Vue with composables from @shelly/sdk/vue"
+				},
+				"python": {
+					"title": "Blank",
+					"text": "The files a Python project needs and one route to build on"
+				},
+				"python-telegram": {
+					"title": "Telegram bot",
+					"text": "Answers messages in Python — only the token is left to paste"
 				}
 			},
 			"previous": "Previous templates",

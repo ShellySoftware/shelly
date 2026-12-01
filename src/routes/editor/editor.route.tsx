@@ -36,6 +36,7 @@ import { localCache } from "@/utils/local-cache.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { codeProblems, FILE_LIMIT_BYTES, fileBytes, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
 import { CONFIG_FILE, tomlCompletions, tomlDiagnostics } from "@/utils/shelly-toml.util";
+import { isPython, pythonDiagnostics } from "@/utils/ruff.util";
 
 const FILES_WIDTH_KEY = "shelly.editor-files-width";
 const FILES_WIDTH = 220;
@@ -51,7 +52,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const { id } = useParams();
 	const [project, setProject] = useState<Project | null>(null);
 	const [isMissing, setIsMissing] = useState(false);
-	const [docs, setDocs] = useState<SdkDoc[]>([]);
+	const [sdkDocs, setDocs] = useState<SdkDoc[]>([]);
 	const [tabs, setTabs] = useStoredState<string[]>(`shelly.editor.${id}.tabs`, [], isStringList);
 	const [path, setPath] = useStoredState<string>(`shelly.editor.${id}.active`, "", isString);
 	const isFirstOpenRef = useRef(true);
@@ -239,6 +240,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		setReveal(current => ({ line: place.line, key: (current?.key ?? 0) + 1 }));
 	}), [id, openFile]);
 
+	const isPythonProject = project?.language === "python";
+	const docs = useMemo(() => (isPythonProject ? sdkDocs.map(doc => (doc.python ? { ...doc, signature: doc.python.signature, example: doc.python.example } : doc)) : sdkDocs), [sdkDocs, isPythonProject]);
 	const settingKeys = project?.schema.map(field => field.key).join(",") ?? "";
 	const pageSettingKeys = project?.schema.filter(field => field.kind !== "secret").map(field => field.key).join(",") ?? "";
 	const scopes = useMemo(() => new Map(SDK_SCOPES.map(scope => {
@@ -306,6 +309,10 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 
 	const typesOf = (filePath: string): CodeEditorTypes | undefined => (filePath === CONFIG_FILE ? {
 		diagnostics: async text => tomlDiagnostics(text),
+		completions: async () => null,
+		info: async () => null
+	} : isPython(filePath) ? {
+		diagnostics: pythonDiagnostics,
 		completions: async () => null,
 		info: async () => null
 	} : isTypeChecked(filePath) ? {

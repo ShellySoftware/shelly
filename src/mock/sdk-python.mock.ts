@@ -1,0 +1,144 @@
+interface PythonDoc {
+	signature: string;
+	example: string;
+}
+
+const route = (method: "get" | "post" | "put" | "delete"): PythonDoc => ({
+	signature: `@http.${method}(path: str)\ndef handler(request: Request) -> Any`,
+	example: `@http.${method}("/tracks")\ndef tracks(request):\n    return library.list(request.query.get("path", "/"))`
+});
+
+const level = (name: "info" | "warn" | "error"): PythonDoc => ({
+	signature: `log.${name}(text: str) -> None`,
+	example: `log.${name}("rescan finished")`
+});
+
+const volume = (name: string, signature: string, example: string): [string, PythonDoc] => [`volume.${name}`, { signature: `volume.${name}${signature}`, example }];
+
+const device = (name: string, signature: string, example: string): [string, PythonDoc] => [`device.${name}`, { signature: `device.${name}${signature}`, example }];
+
+export const PYTHON_DOCS: Record<string, PythonDoc> = {
+	"http.get": route("get"),
+	"http.post": route("post"),
+	"http.put": route("put"),
+	"http.delete": route("delete"),
+	"http.socket": {
+		signature: "@http.socket(path: str)\ndef handler(socket: Socket) -> None",
+		example: "room = set()\n\n\n@http.socket(\"/chat\")\ndef chat(socket):\n    room.add(socket)\n\n    @socket.on(\"say\")\n    def say(text):\n        for other in room:\n            other.send(\"said\", text)\n\n    socket.on_close(lambda: room.discard(socket))"
+	},
+	"http.error": {
+		signature: "http.error(status: int, text: str | None = None) -> HttpError",
+		example: "if note is None:\n    raise http.error(404, \"no such note\")"
+	},
+	"http.file": {
+		signature: "http.file(volume: Volume, path: str) -> FileAnswer",
+		example: "@http.get(\"/cover/:name\")\ndef cover(request):\n    return http.file(library, f\"covers/{request.params['name']}\")"
+	},
+	"http.respond": {
+		signature: "http.respond(status: int = 200, headers: dict | None = None, cookies: dict | None = None, body: Any = None) -> Answer",
+		example: "return http.respond(status=201, cookies={\"session\": {\"value\": token, \"max_age\": 3600}}, body={\"ok\": True})"
+	},
+	"request": {
+		signature: "request.method, request.path, request.params, request.query, request.body, request.raw_body, request.headers, request.cookies, request.ip, request.is_owner",
+		example: "@http.post(\"/notes/:id\")\ndef update(request):\n    text = request.body[\"text\"]\n    return database.run(\"UPDATE notes SET text = ? WHERE id = ?\", text, int(request.params[\"id\"]))"
+	},
+	"settings": {
+		signature: "settings: Mapping[str, Any]",
+		example: "library = storage.volume(settings[\"volume\"])"
+	},
+	"project": {
+		signature: "project.id: str, project.version: str, project.address: str",
+		example: "log.info(f\"{project.id} {project.version} started\")"
+	},
+	"storage.volume": {
+		signature: "storage.volume(name: str) -> Volume",
+		example: "files = storage.volume(settings[\"volume\"])\nentries = files.list(\"/\")"
+	},
+	"storage.remote": {
+		signature: "storage.remote(name: str) -> Bucket",
+		example: "archive = storage.remote(\"archive\")\narchive.write(\"backups/2026-11.zip\", data)\nfiles = archive.list(\"backups\")"
+	},
+	...Object.fromEntries([
+		volume("list", "(path: str = \"/\") -> list[dict]", "entries = files.list(\"/photos\")"),
+		volume("read", "(path: str) -> bytes", "text = files.read(\"notes/todo.txt\").decode(\"utf-8\")"),
+		volume("write", "(path: str, data: bytes | str) -> None", "files.write(\"inbox/photo.jpg\", request.raw_body)"),
+		volume("move", "(source: str, target: str) -> None", "files.move(\"inbox/photo.jpg\", \"2026/11/photo.jpg\")"),
+		volume("remove", "(path: str) -> None", "files.remove(\"inbox/old.jpg\")"),
+		volume("info", "(path: str) -> dict | None", "entry = files.info(\"photos/cat.jpg\")\nif entry:\n    log.info(f\"{entry['size']} bytes\")"),
+		volume("watch", "(path: str, handler: Callable[[dict], Any]) -> Callable[[], None]", "def changed(change):\n    log.info(f\"{change['kind']} {change['path']}\")\n\n\nstop = files.watch(\"/inbox\", changed)"),
+		device("status", "() -> dict", "state = devices.get(\"tv\").status()"),
+		device("play", "(source: str | dict, title: str | None = None) -> None", "devices.get(\"tv\").play({\"volume\": settings[\"volume\"], \"path\": \"movies/trip.mp4\"})"),
+		device("pause", "() -> None", "devices.get(\"tv\").pause()"),
+		device("resume", "() -> None", "devices.get(\"tv\").resume()"),
+		device("stop", "() -> None", "devices.get(\"tv\").stop()"),
+		device("seek", "(seconds: float) -> None", "devices.get(\"tv\").seek(90)"),
+		device("volume", "(level: float) -> None", "devices.get(\"speaker\").volume(0.4)")
+	]),
+	"devices.get": {
+		signature: "devices.get(name: str) -> Device",
+		example: "tv = devices.get(\"tv\")\ntv.play(\"https://example.com/stream.m3u8\")"
+	},
+	"jobs.every": {
+		signature: "@jobs.every(name: str, interval: str)\ndef job() -> Any",
+		example: "@jobs.every(\"clean-trash\", \"1d\")\ndef clean_trash():\n    return files.list(\"/.trash\")"
+	},
+	"jobs.cron": {
+		signature: "@jobs.cron(name: str, expression: str)\ndef job() -> Any",
+		example: "@jobs.cron(\"night-scan\", \"0 3 * * *\")\ndef night_scan():\n    return library.list(\"/\")"
+	},
+	"server.on": {
+		signature: "@server.on(event: \"disk\")\ndef handler(event: dict) -> None",
+		example: "@server.on(\"disk\")\ndef disk(event):\n    notifications.send(f\"Pool {event['pool']}: {event['state']}\")"
+	},
+	"live.send": {
+		signature: "live.send(channel: str, data: Any = None, is_public: bool = False) -> None",
+		example: "live.send(\"queue\", {\"left\": len(queue)})"
+	},
+	"notifications.send": {
+		signature: "notifications.send(text: str) -> None",
+		example: "notifications.send(\"The backup is ready\")"
+	},
+	"database.all": {
+		signature: "database.all(sql: str, *values) -> list[dict]",
+		example: "rows = database.all(\"SELECT * FROM notes WHERE owner = ?\", owner)"
+	},
+	"database.get": {
+		signature: "database.get(sql: str, *values) -> dict | None",
+		example: "note = database.get(\"SELECT * FROM notes WHERE id = ?\", note_id)"
+	},
+	"database.run": {
+		signature: "database.run(sql: str, *values) -> RunResult",
+		example: "result = database.run(\"INSERT INTO notes (text) VALUES (?)\", text)\nreturn {\"id\": result.last_id}"
+	},
+	"database.transaction": {
+		signature: "with database.transaction(): ...",
+		example: "with database.transaction():\n    database.run(\"UPDATE accounts SET money = money - ? WHERE id = ?\", amount, source)\n    database.run(\"UPDATE accounts SET money = money + ? WHERE id = ?\", amount, target)"
+	},
+	"database.migrate": {
+		signature: "database.migrate(folder: str) -> None",
+		example: "database.migrate(\"migrations\")"
+	},
+	"store.get": {
+		signature: "store.get(key: str) -> Any",
+		example: "count = store.get(\"visits\") or 0"
+	},
+	"store.set": {
+		signature: "store.set(key: str, value: Any) -> None",
+		example: "store.set(\"visits\", count + 1)"
+	},
+	"store.remove": {
+		signature: "store.remove(key: str) -> None",
+		example: "store.remove(\"visits\")"
+	},
+	"password.hash": {
+		signature: "password.hash(text: str) -> str",
+		example: "database.run(\"INSERT INTO users (name, hash) VALUES (?, ?)\", name, password.hash(secret))"
+	},
+	"password.check": {
+		signature: "password.check(text: str, stored: str) -> bool",
+		example: "if not password.check(request.body[\"password\"], user[\"hash\"]):\n    raise http.error(401, \"wrong password\")"
+	},
+	"log.info": level("info"),
+	"log.warn": level("warn"),
+	"log.error": level("error")
+}

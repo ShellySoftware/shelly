@@ -24,7 +24,7 @@ import {
 import { errorMessage } from "@/utils/api-error.util";
 import { fileIconOf } from "@/utils/file-icon.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
-import { FILE_LIMIT_BYTES, PROTECTED_FILES, fileFromBytes, fileRows, pathProblem, safeFileName, sdkDocGroups } from "@/utils/project-code.util";
+import { FILE_LIMIT_BYTES, fileFromBytes, fileRows, pathProblem, requiredFilesOf, safeFileName, sdkDocGroups } from "@/utils/project-code.util";
 
 const FileIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, kind }) => {
 	const Icon = fileIconOf(path, kind);
@@ -78,7 +78,8 @@ const Files: React.FC<{
 	const problem = entry?.name.trim() && entered !== entry.from ? pathProblem(entered, paths) : null;
 	const activeFolder = active.includes("/") ? active.slice(0, active.lastIndexOf("/") + 1) : "";
 	const inside = (folder: string) => files.map(file => file.path).filter(path => path.startsWith(`${folder}/`));
-	const isLockedPath = (kind: "file" | "folder", path: string) => (kind === "file" ? PROTECTED_FILES.includes(path) : inside(path).some(item => PROTECTED_FILES.includes(item)));
+	const required = requiredFilesOf(files);
+	const isLockedPath = (kind: "file" | "folder", path: string) => (kind === "file" ? required.includes(path) : inside(path).some(item => required.includes(item)));
 	const isLocked = target.kind !== "root" && isLockedPath(target.kind, target.path);
 
 	useEffect(() => {

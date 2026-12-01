@@ -25,12 +25,16 @@ import { defaultFixes, ImportReportPart, unfixedBlockers } from "./import-report
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 const ID_LENGTH = 32;
 
-const TEMPLATES: { value: ProjectTemplate; icon: IconComponent }[] = [
-	{ value: "blank", icon: BoxIcon },
-	{ value: "accounts", icon: LoginIcon },
-	{ value: "telegram", icon: SendIcon },
-	{ value: "react", icon: ReactIcon },
-	{ value: "vue", icon: VueIcon }
+type TemplateLanguage = "typescript" | "python";
+
+const TEMPLATES: { value: ProjectTemplate; icon: IconComponent; language: TemplateLanguage }[] = [
+	{ value: "blank", icon: BoxIcon, language: "typescript" },
+	{ value: "accounts", icon: LoginIcon, language: "typescript" },
+	{ value: "telegram", icon: SendIcon, language: "typescript" },
+	{ value: "react", icon: ReactIcon, language: "typescript" },
+	{ value: "vue", icon: VueIcon, language: "typescript" },
+	{ value: "python", icon: BoxIcon, language: "python" },
+	{ value: "python-telegram", icon: SendIcon, language: "python" }
 ];
 
 const ADJECTIVES = ["quiet", "bright", "swift", "calm", "brave", "lucky", "sunny", "misty", "silver", "golden", "little", "cozy", "wild", "gentle", "clever", "happy"];
@@ -57,6 +61,8 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [name, setName] = useState("");
 	const [id, setId] = useState<string | null>(null);
 	const [template, setTemplate] = useState<ProjectTemplate>("blank");
+	const [language, setLanguage] = useState<TemplateLanguage>("typescript");
+	const shown = TEMPLATES.filter(item => item.language === language);
 	const [mode, setMode] = useState<"template" | "repository" | "folder">("template");
 	const [source, setSource] = useState("");
 	const [folder, setFolder] = useState<ImportFolder | null>(null);
@@ -112,6 +118,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setName("");
 		setId(null);
 		setTemplate("blank");
+		setLanguage("typescript");
 		setMode("template");
 		setSource("");
 		setFolder(null);
@@ -345,6 +352,20 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 							</div>
 						) : (
 							<div className={projectsStyles.create__template}>
+							<SegmentedControlWidget
+								label={t("projects.create.language")}
+								options={[
+									{ value: "typescript", label: "TypeScript" },
+									{ value: "python", label: "Python" }
+								]}
+								value={language}
+								onChange={value => {
+									setLanguage(value);
+									setTemplate(TEMPLATES.find(item => item.language === value)?.value ?? "blank");
+									stripRef.current?.scrollTo({ left: 0 });
+									requestAnimationFrame(measureEdges);
+								}}
+							/>
 							<div className={projectsStyles.carousel}>
 								<ButtonIconWidget
 									variant="tertiary"
@@ -374,7 +395,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 										list.scrollLeft += event.deltaY;
 									}}
 								>
-									{TEMPLATES.map(({ value, icon: Icon }, index) => (
+									{shown.map(({ value, icon: Icon }, index) => (
 										<button
 											key={value}
 											type="button"
@@ -386,9 +407,9 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 											onKeyDown={event => {
 												if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
 												event.preventDefault();
-												const next = TEMPLATES[(index + (event.key === "ArrowRight" ? 1 : TEMPLATES.length - 1)) % TEMPLATES.length];
+												const next = shown[(index + (event.key === "ArrowRight" ? 1 : shown.length - 1)) % shown.length];
 												setTemplate(next.value);
-												const card = event.currentTarget.parentElement?.children[TEMPLATES.indexOf(next)] as HTMLElement | undefined;
+												const card = event.currentTarget.parentElement?.children[shown.indexOf(next)] as HTMLElement | undefined;
 												card?.focus({ preventScroll: true });
 												card?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
 											}}

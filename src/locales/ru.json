@@ -974,6 +974,7 @@
 			"random": "Придумать id",
 			"random-hint": "Придумать случайный id",
 			"template": "С чего начать",
+			"language": "Язык сервера",
 			"templates": {
 				"blank": {
 					"title": "Пустой",
@@ -994,6 +995,14 @@
 				"vue": {
 					"title": "Vue",
 					"text": "Страница на Vue с composables из @shelly/sdk/vue"
+				},
+				"python": {
+					"title": "Пустой",
+					"text": "Нужные файлы Python-проекта и один маршрут, чтобы строить дальше"
+				},
+				"python-telegram": {
+					"title": "Telegram-бот",
+					"text": "Отвечает на сообщения на Python — останется вставить токен"
 				}
 			},
 			"previous": "Предыдущие шаблоны",

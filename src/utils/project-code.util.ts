@@ -7,7 +7,16 @@ import { CONFIG_FILE, LEGACY_CONFIG_FILE, readShellyToml, UI_FRAMEWORKS } from "
 export { UI_FRAMEWORKS } from "@/utils/shelly-toml.util";
 
 export const INTERFACE_FILE = "ui/index.html";
-export const PROTECTED_FILES = [CONFIG_FILE, "src/main.ts", "package.json"];
+const REQUIRED_FILES = {
+	typescript: [CONFIG_FILE, "src/main.ts", "package.json"],
+	python: [CONFIG_FILE, "src/main.py"]
+}
+
+export const languageOf = (files: ProjectFile[]): "typescript" | "python" => (
+	readShellyToml(files.find(file => file.path === CONFIG_FILE)?.content ?? "")?.language === "python" ? "python" : "typescript"
+);
+
+export const requiredFilesOf = (files: ProjectFile[]): string[] => REQUIRED_FILES[languageOf(files)];
 
 export type CodeProblem = "package-json" | "sdk-dependency" | "config-missing" | "config-legacy" | "config-syntax" | "config-id" | "ui-framework" | "ui-package";
 export type UiFramework = typeof UI_FRAMEWORKS[number];
@@ -90,12 +99,14 @@ export const codeProblems = (id: string, files: ProjectFile[]): CodeProblem[] =>
 	const problems: CodeProblem[] = [];
 	const manifest = files.find(file => file.path === "package.json")?.content ?? "";
 	const config = files.find(file => file.path === CONFIG_FILE)?.content;
-	try {
-		const parsed: unknown = JSON.parse(manifest);
-		const dependencies = typeof parsed === "object" && parsed !== null ? (parsed as { dependencies?: Record<string, unknown> }).dependencies : undefined;
-		if (typeof dependencies?.["@shelly/sdk"] !== "string") problems.push("sdk-dependency");
-	} catch {
-		problems.push("package-json");
+	if (languageOf(files) === "typescript") {
+		try {
+			const parsed: unknown = JSON.parse(manifest);
+			const dependencies = typeof parsed === "object" && parsed !== null ? (parsed as { dependencies?: Record<string, unknown> }).dependencies : undefined;
+			if (typeof dependencies?.["@shelly/sdk"] !== "string") problems.push("sdk-dependency");
+		} catch {
+			problems.push("package-json");
+		}
 	}
 	if (config === undefined) {
 		problems.push(files.some(file => file.path === LEGACY_CONFIG_FILE) ? "config-legacy" : "config-missing");

@@ -107,6 +107,7 @@ const permissionsSourceOf = (permissions: ProjectPermission[]): string => (
 const TOML_LISTS: [PermissionKind, string][] = [["network", "network"], ["volume", "volumes"], ["remote", "remotes"], ["device", "devices"]];
 const TOML_FLAGS: [PermissionKind, string][] = [["public", "public"], ["domain", "domain"], ["jobs", "jobs"], ["notify", "notifications"], ["gpu", "gpu"]];
 const LEGACY_MOCKS = ["music"];
+const PYTHON_MOCKS = ["notes"];
 
 const permissionsToml = (permissions: ProjectPermission[]): string => [
 	"[permissions]",
@@ -129,11 +130,12 @@ const settingsToml = (project: MockProject): string => ["[settings]", ...project
 
 const withSources = (data: { volumes: string[]; projects: MockProject[] }): Projects => ({ ...data, projects: data.projects.map((project): Project => {
 	if (LEGACY_MOCKS.includes(project.id)) return { ...project, language: "typescript", configFile: "shelly.config.ts", iconPath: null, permissionsSource: permissionsSourceOf(project.permissions) }
+	const language = PYTHON_MOCKS.includes(project.id) ? "python" : "typescript";
 	const permissions = permissionsToml(project.permissions);
 	const settings = settingsToml(project);
 	const config = [
 		`id = "${project.id}"`,
-		`language = "typescript"`,
+		`language = "${language}"`,
 		`name = { en = ${JSON.stringify(project.name.en)}, ru = ${JSON.stringify(project.name.ru)} }`,
 		"",
 		permissions,
@@ -141,7 +143,7 @@ const withSources = (data: { volumes: string[]; projects: MockProject[] }): Proj
 	].join("\n");
 	return {
 		...project,
-		language: "typescript",
+		language,
 		configFile: "shelly.toml",
 		iconPath: project.customLogo ? "icon.png" : null,
 		permissionsSource: permissions,
@@ -287,6 +289,36 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[4350, "info", "rescan finished: 1 842 tracks"]
 			]),
 			permissions: [permission("volume", "tank/music"), permission("device", "speaker"), permission("jobs"), permission("domain", null, false)],
+			site: { isPublic: false, areFilesOpen: false, addresses: [] },
+			limits: { livePages: 500, sockets: 1000 }
+		},
+		{
+			id: "notes",
+			icon: "folder",
+			name: { en: "Notes", ru: "Заметки" },
+			description: { en: "Family notes in Python", ru: "Семейные заметки на Python" },
+			isRunning: true,
+			version: "0.1.2",
+			startedAt: now - 2 * HOUR,
+			schema: [],
+			values: {},
+			schemaSource: "",
+			permissionsSource: "",
+			files: [
+				{ path: "shelly.config.ts", content: "" },
+				{ path: "src/main.py", content: "from shelly import database, http, log\n\ndatabase.migrate(\"migrations\")\n\n\n@http.get(\"/notes\")\ndef notes(request):\n    return database.all(\"SELECT * FROM notes ORDER BY id DESC\")\n\n\n@http.post(\"/notes\")\ndef add_note(request):\n    if not request.body or not request.body.get(\"text\"):\n        raise http.error(400, \"the note needs text\")\n    return database.run(\"INSERT INTO notes (text) VALUES (?)\", request.body[\"text\"])\n\n\nlog.info(\"started\")" },
+				{ path: "migrations/001-notes.sql", content: "CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL);" },
+				{ path: "requirements.txt", content: "" }
+			],
+			siteLogo: null,
+			customLogo: null,
+			endpoints: [
+				endpoint("GET", "/apps/notes/notes", false, 3),
+				endpoint("POST", "/apps/notes/notes", false, 1)
+			],
+			domains: [],
+			logs: logs(now, [[120, "info", "started"]]),
+			permissions: [],
 			site: { isPublic: false, areFilesOpen: false, addresses: [] },
 			limits: { livePages: 500, sockets: 1000 }
 		}

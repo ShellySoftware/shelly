@@ -17,7 +17,7 @@ export type SettingField =
 
 export type SettingValue = string | number | boolean | string[];
 export type SettingValues = Record<string, SettingValue>;
-export type ProjectTemplate = "blank" | "accounts" | "telegram" | "react" | "vue";
+export type ProjectTemplate = "blank" | "accounts" | "telegram" | "react" | "vue" | "python" | "python-telegram";
 export type ProjectTab = "interface" | "code" | "map" | "settings" | "api" | "domains" | "logs" | "permissions";
 
 export type FileEncoding = "base64";

@@ -9,7 +9,7 @@ import { ButtonWidget, CardWidget, CrossfadeWidget, NoticeWidget, RevealWidget, 
 import { LEGACY_CONFIG_FILE } from "@/utils/shelly-toml.util";
 import { fileIconOf } from "@/utils/file-icon.util";
 import { formatRelative } from "@/utils/format.util";
-import { PROTECTED_FILES, fileRows } from "@/utils/project-code.util";
+import { fileRows, requiredFilesOf } from "@/utils/project-code.util";
 import { Empty, Note, PERMISSIONS_EXAMPLE, Row, Schema } from "@/routes/projects/parts/common.parts";
 
 const TreeIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, kind }) => {
@@ -29,6 +29,7 @@ export const Code: React.FC<{ project: Project; isConverting: boolean; onOpen: (
 	const { t } = useTranslation();
 	const [closed, setClosed] = useState<string[]>([]);
 	const isLegacy = project.configFile === LEGACY_CONFIG_FILE;
+	const required = requiredFilesOf(project.files);
 	const shownRows = new Set(fileRows(project.files.map(file => file.path), closed).map(row => `${row.kind}:${row.path}`));
 
 	return (
@@ -123,7 +124,7 @@ export const Code: React.FC<{ project: Project; isConverting: boolean; onOpen: (
 								>
 									{t("projects.code.lines", { count: project.files.find(file => file.path === row.path)?.content.split("\n").length ?? 0 })}
 								</StyledTextWidget>
-								{PROTECTED_FILES.includes(row.path) && <TagWidget tone="neutral">{t("projects.code.required")}</TagWidget>}
+								{required.includes(row.path) && <TagWidget tone="neutral">{t("projects.code.required")}</TagWidget>}
 							</div>
 						</RevealWidget>
 					);

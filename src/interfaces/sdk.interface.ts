@@ -17,5 +17,6 @@ export interface SdkDoc {
 	parameters: SdkParameter[];
 	permission: PermissionKind | null;
 	example: string;
+	python: { signature: string; example: string } | null;
 	isPlanned: boolean;
 }
