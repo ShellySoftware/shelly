@@ -43,6 +43,7 @@
 		"react-dom": "^19.0.0",
 		"react-i18next": "^15.7.4",
 		"react-router-dom": "^7.18.4",
+		"smol-toml": "^1.9.1",
 		"three": "0.187.0",
 		"utif2": "4.1.0",
 		"xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"

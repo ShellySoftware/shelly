@@ -865,7 +865,7 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 										weight="w500"
 										className={editorStyles.docs__subheading}
 									>
-										{t(`editor.docs.sections.${section.key}`)}
+										{t(`editor.docs.sections.${group.key === "config" ? `config-${section.key}` : section.key}`)}
 									</StyledTextWidget>
 								)}
 								{section.docs.map(doc => {

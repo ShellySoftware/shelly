@@ -816,7 +816,9 @@
 			"lines_many": "{{count}} строк",
 			"lines_other": "{{count}} строки",
 			"required": "обязательный",
-			"note": "Код правится в отдельном окне редактора: там же логи проекта и документация SDK. Интерфейс проекта — папка ui."
+			"note": "Код правится в отдельном окне редактора: там же логи проекта и документация SDK. Интерфейс проекта — папка ui.",
+			"legacy": "Проект описан в старом shelly.config.ts. Теперь проекты описываются в shelly.toml: Shelly перенесёт всё как есть и выложит проект.",
+			"convert": "Перевести на shelly.toml"
 		},
 		"settings": {
 			"title": "Настройки",
@@ -857,8 +859,8 @@
 			"note": "Проект описывает только поля — подписи, проверки, сохранение и эта форма даются ядром Shelly.",
 			"permissions-note": "Проект просит разрешения в коде — а какие из них он получит, решаете вы здесь. Разрешение, которого нет в коде, выдать нельзя.",
 			"how-title": "Как добавить",
-			"how-settings": "Опишите поля в shelly.config.ts и выложите проект — форму, проверки и сохранение Shelly сделает сам:",
-			"how-permissions": "Попросите нужное в shelly.config.ts и выложите проект — а что он получит, решите здесь:"
+			"how-settings": "Опишите поля в [settings] файла shelly.toml и выложите проект — форму, проверки и сохранение Shelly сделает сам:",
+			"how-permissions": "Попросите нужное в [permissions] файла shelly.toml и выложите проект — а что он получит, решите здесь:"
 		},
 		"api": {
 			"title": "API и вебсокеты",
@@ -876,7 +878,7 @@
 		"domains": {
 			"title": "Домены",
 			"add": "Подключить домен",
-			"needs-permission": "Домен открывает публичный сайт проекта — сначала добавьте allow.public() в shelly.config.ts",
+			"needs-permission": "Домен открывает публичный сайт проекта — сначала добавьте public = true в [permissions] файла shelly.toml",
 			"states": {
 				"active": "работает",
 				"pending": "ждёт DNS"
@@ -1043,8 +1045,8 @@
 			"open": "Открыть",
 			"note": "Страницу без входа может открыть любой в вашей домашней сети, и ему отвечают только те пути API, которые вы сделали публичными. Файлы на томах остаются закрытыми.",
 			"not-declared": "Проект пока не просит публичного доступа.",
-			"declare-hint": "Добавьте allow.public() в разрешения в shelly.config.ts и выложите проект — потом включите сайт здесь:",
-			"copy-example": "Скопировать allow.public()",
+			"declare-hint": "Добавьте public = true в [permissions] файла shelly.toml и выложите проект — потом включите сайт здесь:",
+			"copy-example": "Скопировать пример",
 			"to-editor": "Открыть редактор",
 			"files": "Файлы для посетителей",
 			"files-tag": "файлы открыты",
@@ -1203,11 +1205,15 @@
 					"text": "Страница проекта в Shelly живёт в папке ui. Всё, кроме README, LICENSE и .gitignore, переедет туда."
 				},
 				"no-config": {
-					"title": "Нет shelly.config.ts",
+					"title": "Нет shelly.toml",
 					"text": "Shelly создаст описание проекта с id {{id}}, без разрешений и настроек, а сборку страницы подберёт по ui/package.json."
 				},
+				"old-config": {
+					"title": "Старый shelly.config.ts",
+					"text": "Теперь проекты описываются в shelly.toml. Shelly перенесёт id, разрешения, настройки и сборку страницы как есть и удалит shelly.config.ts."
+				},
 				"config-invalid": {
-					"title": "Ошибка в shelly.config.ts",
+					"title": "Ошибка в описании проекта",
 					"text": "{{text}}"
 				},
 				"no-sdk": {
@@ -1245,7 +1251,7 @@
 				},
 				"build-script": {
 					"title": "Своя команда сборки",
-					"text": "Сборка «{{script}}» в ui/package.json делает больше, чем vite build. Shelly пропишет ui.build, и при выкладке запустится этот скрипт."
+					"text": "Сборка «{{script}}» в ui/package.json делает больше, чем vite build. Shelly пропишет build в [ui] файла shelly.toml, и при выкладке запустится этот скрипт."
 				},
 				"absolute-paths": {
 					"title": "Абсолютные ссылки в страницах",
@@ -1255,13 +1261,14 @@
 			"fixes": {
 				"skip-files": "Не брать эти файлы",
 				"move-to-ui": "Перенести в ui",
-				"add-config": "Создать shelly.config.ts",
+				"add-config": "Создать shelly.toml",
+				"convert-config": "Перевести на shelly.toml",
 				"add-sdk": "Дописать package.json",
 				"add-entry": "Создать src/main.ts",
 				"resolve-aliases": "Заменить алиасы",
 				"add-extensions": "Дописать .ts",
 				"type-imports": "Пометить import type",
-				"use-build-script": "Прописать ui.build",
+				"use-build-script": "Прописать build в [ui]",
 				"relative-paths": "Сделать ссылки относительными"
 			},
 			"kinds": {
@@ -1361,12 +1368,13 @@
 		"problems": {
 			"package-json": "package.json не читается как JSON.",
 			"sdk-dependency": "В package.json должна остаться зависимость \"@shelly/sdk\".",
-			"config-import": "В shelly.config.ts должен остаться импорт defineProject из \"@shelly/sdk\".",
-			"config-define": "shelly.config.ts должен экспортировать по умолчанию defineProject({ … }).",
-			"config-id": "В shelly.config.ts должен остаться id: \"{{id}}\".",
-			"ui-framework": "ui.framework в shelly.config.ts может быть только \"react\" или \"vue\".",
-			"ui-package": "В зависимостях ui/package.json должен быть фреймворк из ui.framework.",
-			"too-large": "Файл {{path}} больше {{limit}}: сервер его не примет."
+			"config-id": "В shelly.toml должен остаться id = \"{{id}}\".",
+			"ui-framework": "framework в [ui] файла shelly.toml может быть только \"react\" или \"vue\".",
+			"ui-package": "В зависимостях ui/package.json должен быть фреймворк из [ui].",
+			"too-large": "Файл {{path}} больше {{limit}}: сервер его не примет.",
+			"config-missing": "Проекту нужен shelly.toml с его id, разрешениями и настройками.",
+			"config-legacy": "Проект описан в старом shelly.config.ts. Переведите его на shelly.toml во вкладке «Код» проекта.",
+			"config-syntax": "В shelly.toml ошибка — строка отмечена в файле."
 		},
 		"missing": "Такого проекта нет.",
 		"bottom": {
@@ -1410,9 +1418,6 @@
 				"useApi": "Запросы к серверу проекта",
 				"useLive": "Живые обновления",
 				"useAppTheme": "Тема и язык",
-				"defineProject": "Проект",
-				"allow": "Разрешения",
-				"setting": "Поля настроек",
 				"settings": "Значения настроек",
 				"storage": "Хранилище",
 				"http": "HTTP и вебсокеты",
@@ -1429,7 +1434,11 @@
 				"socket": "Вебсокет",
 				"useSocket": "Вебсокет",
 				"device": "Устройства",
-				"password": "Пароли"
+				"password": "Пароли",
+				"config-project": "Проект",
+				"config-permissions": "Разрешения",
+				"config-settings": "Поля настроек",
+				"config-ui": "Страница"
 			},
 			"permission": "нужно разрешение: {{permission}}",
 			"permissions": {
@@ -2091,7 +2100,7 @@
 		"file-exists": "Здесь уже есть файл или папка с таким названием.",
 		"not-found": "Такой папки больше нет.",
 		"tunnel-rejected": "Cloudflare не принял токен. Нужно право Account → Cloudflare Tunnel → Edit.",
-		"project-config": "В shelly.config.ts ошибка: {{text}}. Ничего не выложено.",
+		"project-config": "Ошибка в описании проекта: {{text}}. Ничего не выложено.",
 		"project-not-running": "Проект остановлен. Сначала запустите его.",
 		"project-unavailable": "Проект не отвечает. Посмотрите его логи.",
 		"already-exists": "Проект с таким id уже есть.",
@@ -2147,7 +2156,7 @@
 		"github-unavailable": "GitHub не отвечает. Попробуйте позже.",
 		"repository-private": "Репозиторий приватный или требует входа. Для GitHub войдите в настройках Shelly.",
 		"repository-missing": "Репозиторий не найден. Проверьте ссылку.",
-		"not-a-project": "Это не проект Shelly: в репозитории нет shelly.config.ts.",
+		"not-a-project": "Это не проект Shelly: в репозитории нет shelly.toml.",
 		"import-blocked": "Без исправлений, отмеченных красным, проект не запустится. Включите их или поправьте проект.",
 		"terminal-busy": "В терминале этого проекта уже выполняется команда.",
 		"no-pool": "На сервере нет пула ZFS.",

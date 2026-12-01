@@ -27,6 +27,9 @@ export const projectsApi = {
 	deploy: (id: string, version: string, changes: ProjectFileChange[]): Promise<ProjectDeploy> => previewOr(
 		() => request<ProjectDeploy>("POST", `${at(id)}/deploy`, { version, changes }), () => deployMock(version, changes), 1600
 	),
+	convertConfig: (id: string): Promise<ProjectDeploy> => previewOr(
+		() => request<ProjectDeploy>("POST", `${at(id)}/config/convert`), () => deployMock("0.1.0", []), 900
+	),
 	setPermission: (id: string, permission: string, isGranted: boolean): Promise<boolean> => previewOr(
 		() => request<{ isGranted: boolean }>("POST", `${at(id)}/permissions`, { key: permission, isGranted }).then(result => result.isGranted), () => isGranted, 500
 	),

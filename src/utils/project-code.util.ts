@@ -2,12 +2,14 @@ import { CompletionSource } from "@codemirror/autocomplete";
 import { Project, ProjectFile } from "@/interfaces/projects.interface";
 import { SdkDoc, SdkModule } from "@/interfaces/sdk.interface";
 import { pickLocalized } from "@/utils/format.util";
+import { CONFIG_FILE, LEGACY_CONFIG_FILE, readShellyToml, UI_FRAMEWORKS } from "@/utils/shelly-toml.util";
+
+export { UI_FRAMEWORKS } from "@/utils/shelly-toml.util";
 
 export const INTERFACE_FILE = "ui/index.html";
-export const PROTECTED_FILES = ["shelly.config.ts", "src/main.ts", "package.json"];
+export const PROTECTED_FILES = [CONFIG_FILE, "src/main.ts", "package.json"];
 
-export type CodeProblem = "package-json" | "sdk-dependency" | "config-import" | "config-define" | "config-id" | "ui-framework" | "ui-package";
-export const UI_FRAMEWORKS = ["react", "vue"] as const;
+export type CodeProblem = "package-json" | "sdk-dependency" | "config-missing" | "config-legacy" | "config-syntax" | "config-id" | "ui-framework" | "ui-package";
 export type UiFramework = typeof UI_FRAMEWORKS[number];
 export type PathProblem = "invalid" | "exists";
 export const FILE_LIMIT_BYTES = 10_000_000;
@@ -87,7 +89,7 @@ const hasDependency = (manifest: string | undefined, name: string): boolean => {
 export const codeProblems = (id: string, files: ProjectFile[]): CodeProblem[] => {
 	const problems: CodeProblem[] = [];
 	const manifest = files.find(file => file.path === "package.json")?.content ?? "";
-	const config = files.find(file => file.path === "shelly.config.ts")?.content ?? "";
+	const config = files.find(file => file.path === CONFIG_FILE)?.content;
 	try {
 		const parsed: unknown = JSON.parse(manifest);
 		const dependencies = typeof parsed === "object" && parsed !== null ? (parsed as { dependencies?: Record<string, unknown> }).dependencies : undefined;
@@ -95,12 +97,19 @@ export const codeProblems = (id: string, files: ProjectFile[]): CodeProblem[] =>
 	} catch {
 		problems.push("package-json");
 	}
-	if (!/import\s*\{[^}]*\bdefineProject\b[^}]*\}\s*from\s*["']@shelly\/sdk["']/.test(config)) problems.push("config-import");
-	if (!/export\s+default\s+defineProject\s*\(/.test(config)) problems.push("config-define");
-	if (!new RegExp(`\\bid:\\s*["']${id}["']`).test(config)) problems.push("config-id");
-	const framework = /\bui\s*:\s*\{[^}]*\bframework\s*:\s*["']([^"']*)["']/.exec(config)?.[1];
+	if (config === undefined) {
+		problems.push(files.some(file => file.path === LEGACY_CONFIG_FILE) ? "config-legacy" : "config-missing");
+		return problems;
+	}
+	const parsed = readShellyToml(config);
+	if (!parsed) {
+		problems.push("config-syntax");
+		return problems;
+	}
+	if (parsed.id !== id) problems.push("config-id");
+	const framework = parsed.framework;
 	if (framework !== undefined) {
-		if (!UI_FRAMEWORKS.includes(framework as UiFramework)) problems.push("ui-framework");
+		if (typeof framework !== "string" || !UI_FRAMEWORKS.includes(framework as UiFramework)) problems.push("ui-framework");
 		else if (!hasDependency(files.find(file => file.path === "ui/package.json")?.content, framework)) problems.push("ui-package");
 	}
 	return problems;
@@ -141,36 +150,38 @@ export interface SdkDocGroup {
 }
 
 const SDK_GROUPS: { key: SdkDocGroupKey; hint: string; module: SdkModule }[] = [
-	{ key: "config", hint: "shelly.config.ts", module: "@shelly/sdk" },
+	{ key: "config", hint: CONFIG_FILE, module: "shelly.toml" },
 	{ key: "server", hint: "@shelly/sdk", module: "@shelly/sdk" },
 	{ key: "page", hint: "@shelly/sdk/ui", module: "@shelly/sdk/ui" },
 	{ key: "react", hint: "@shelly/sdk/react", module: "@shelly/sdk/react" },
 	{ key: "vue", hint: "@shelly/sdk/vue", module: "@shelly/sdk/vue" }
 ];
 
-const CONFIG_SECTIONS = ["defineProject", "allow", "setting"];
+const CONFIG_ORDER = ["project", "permissions", "settings", "ui"];
 
 const SECTION_ORDER = [
-	"defineProject", "allow", "setting", "settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "gpu", "journal", "database", "store",
+	"settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "gpu", "journal", "database", "store",
 	"devices", "server", "notifications", "project", "app", "log", "useApi", "useLive", "useSocket", "useMedia", "useAppTheme"
 ];
 
-const sectionRank = (key: string): number => {
-	const index = SECTION_ORDER.indexOf(key);
-	return index === -1 ? SECTION_ORDER.length : index;
+const sectionRank = (order: string[], key: string): number => {
+	const index = order.indexOf(key);
+	return index === -1 ? order.length : index;
 }
 
 const sectionOf = (doc: SdkDoc): string => doc.name.split(".")[0];
 
 export const sdkDocGroups = (docs: SdkDoc[]): SdkDocGroup[] => SDK_GROUPS.flatMap(group => {
-	const own = docs.filter(doc => doc.module === group.module && (group.key === "config") === (doc.module === "@shelly/sdk" && CONFIG_SECTIONS.includes(sectionOf(doc))));
-	const keys = [...new Set(own.map(sectionOf))].sort((left, right) => sectionRank(left) - sectionRank(right));
+	const own = docs.filter(doc => doc.module === group.module);
+	const order = group.key === "config" ? CONFIG_ORDER : SECTION_ORDER;
+	const keys = [...new Set(own.map(sectionOf))].sort((left, right) => sectionRank(order, left) - sectionRank(order, right));
 	return own.length > 0 ? [{ key: group.key, hint: group.hint, sections: keys.map(key => ({ key, docs: own.filter(doc => sectionOf(doc) === key) })) }] : [];
 });
 
-export const SDK_SCOPES: SdkModule[][] = [["@shelly/sdk"], ["@shelly/sdk/ui"], ["@shelly/sdk/ui", "@shelly/sdk/react"], ["@shelly/sdk/ui", "@shelly/sdk/vue"]];
+export const SDK_SCOPES: SdkModule[][] = [["@shelly/sdk"], ["@shelly/sdk/ui"], ["@shelly/sdk/ui", "@shelly/sdk/react"], ["@shelly/sdk/ui", "@shelly/sdk/vue"], ["shelly.toml"]];
 
 export const sdkScopeOf = (path: string): SdkModule[] => {
+	if (path === CONFIG_FILE) return SDK_SCOPES[4];
 	if (!path.startsWith("ui/")) return SDK_SCOPES[0];
 	if (/\.(jsx|tsx)$/.test(path)) return SDK_SCOPES[2];
 	if (path.endsWith(".vue")) return SDK_SCOPES[3];

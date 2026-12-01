@@ -1,7 +1,9 @@
 import {
 	DnsRecord, LogLevel, PermissionKind, Project, ProjectDeploy, ProjectDomain,
-	ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects
+	ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects, SettingField
 } from "@/interfaces/projects.interface";
+
+type MockProject = Omit<Project, "language" | "configFile">;
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -102,7 +104,50 @@ const permissionsSourceOf = (permissions: ProjectPermission[]): string => (
 	permissions.length === 0 ? "permissions: []" : `permissions: [\n${permissions.map(item => `  allow.${ALLOW_CALLS[item.kind]}(${item.target ? JSON.stringify(item.target) : ""})`).join(",\n")}\n]`
 );
 
-const withSources = (data: Projects): Projects => ({ ...data, projects: data.projects.map(project => ({ ...project, permissionsSource: permissionsSourceOf(project.permissions) })) });
+const TOML_LISTS: [PermissionKind, string][] = [["network", "network"], ["volume", "volumes"], ["remote", "remotes"], ["device", "devices"]];
+const TOML_FLAGS: [PermissionKind, string][] = [["public", "public"], ["domain", "domain"], ["jobs", "jobs"], ["notify", "notifications"], ["gpu", "gpu"]];
+const LEGACY_MOCKS = ["music"];
+
+const permissionsToml = (permissions: ProjectPermission[]): string => [
+	"[permissions]",
+	...TOML_LISTS.flatMap(([kind, key]) => {
+		const targets = permissions.filter(item => item.kind === kind).map(item => JSON.stringify(item.target ?? ""));
+		return targets.length > 0 ? [`${key} = [${targets.join(", ")}]`] : [];
+	}),
+	...TOML_FLAGS.flatMap(([kind, key]) => (permissions.some(item => item.kind === kind) ? [`${key} = true`] : []))
+].join("\n");
+
+const settingToml = (field: SettingField, value: unknown): string => {
+	switch (field.kind) {
+		case "number": return `{ type = "number", min = ${field.min}, max = ${field.max}, default = ${typeof value === "number" ? value : field.min} }`;
+		case "choice": return `{ type = "choice", options = [${field.options.map(option => JSON.stringify(option.value)).join(", ")}] }`;
+		default: return `{ type = "${field.kind}" }`;
+	}
+}
+
+const settingsToml = (project: MockProject): string => ["[settings]", ...project.schema.map(field => `${field.key} = ${settingToml(field, project.values[field.key])}`)].join("\n");
+
+const withSources = (data: { volumes: string[]; projects: MockProject[] }): Projects => ({ ...data, projects: data.projects.map((project): Project => {
+	if (LEGACY_MOCKS.includes(project.id)) return { ...project, language: "typescript", configFile: "shelly.config.ts", permissionsSource: permissionsSourceOf(project.permissions) }
+	const permissions = permissionsToml(project.permissions);
+	const settings = settingsToml(project);
+	const config = [
+		`id = "${project.id}"`,
+		`language = "typescript"`,
+		`name = { en = ${JSON.stringify(project.name.en)}, ru = ${JSON.stringify(project.name.ru)} }`,
+		"",
+		permissions,
+		...(project.schema.length > 0 ? ["", settings] : [])
+	].join("\n");
+	return {
+		...project,
+		language: "typescript",
+		configFile: "shelly.toml",
+		permissionsSource: permissions,
+		schemaSource: project.schema.length > 0 ? settings : "[settings]",
+		files: project.files.map(file => (file.path === "shelly.config.ts" ? { path: "shelly.toml", content: config } : file))
+	}
+}) });
 
 export const projectsMock = (now = Date.now()): Projects => withSources({
 	volumes: ["tank/files", "tank/photos", "tank/music", "tank/apps"],

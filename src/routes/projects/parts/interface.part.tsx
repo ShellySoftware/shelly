@@ -14,11 +14,8 @@ import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
 const TOAST_LENGTH = 200;
 const TOAST_MS = 4000;
 
-const PUBLIC_EXAMPLE = `import { defineProject, allow } from "@shelly/sdk";
-
-export default defineProject({
-	permissions: [allow.public()]
-});`;
+const PUBLIC_EXAMPLE = `[permissions]
+public = true`;
 
 export const Interface: React.FC<{
 	project: Project;
@@ -235,7 +232,7 @@ export const Interface: React.FC<{
 							size="small"
 							borderRadius="12px"
 							text={t(isExampleCopied ? "projects.site.copied" : "projects.site.copy-example")}
-							onClick={() => void navigator.clipboard.writeText("allow.public()").then(() => {
+							onClick={() => void navigator.clipboard.writeText(PUBLIC_EXAMPLE).then(() => {
 								setIsExampleCopied(true);
 								setTimeout(() => setIsExampleCopied(false), 1500);
 							})}

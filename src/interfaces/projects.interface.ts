@@ -87,6 +87,8 @@ export interface Project {
 	description: Localized;
 	isRunning: boolean;
 	version: string;
+	language: "typescript" | "python";
+	configFile: string;
 	startedAt: number | null;
 	schema: SettingField[];
 	values: SettingValues;

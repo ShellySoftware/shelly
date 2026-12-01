@@ -35,6 +35,7 @@ import { isTypeChecked, typescriptService } from "@/utils/typescript-service.uti
 import { localCache } from "@/utils/local-cache.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { codeProblems, FILE_LIMIT_BYTES, fileBytes, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
+import { CONFIG_FILE, tomlCompletions, tomlDiagnostics } from "@/utils/shelly-toml.util";
 
 const FILES_WIDTH_KEY = "shelly.editor-files-width";
 const FILES_WIDTH = 220;
@@ -243,7 +244,8 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const scopes = useMemo(() => new Map(SDK_SCOPES.map(scope => {
 		const own = docs.filter(doc => scope.includes(doc.module));
 		const keys = scope.includes("@shelly/sdk/ui") ? pageSettingKeys : settingKeys;
-		return [scope.join("+"), { docs: own, completions: sdkCompletions(own, keys ? keys.split(",") : [], i18n.language) }];
+		const completions = scope.includes("shelly.toml") ? tomlCompletions(own, i18n.language) : sdkCompletions(own, keys ? keys.split(",") : [], i18n.language);
+		return [scope.join("+"), { docs: own, completions }];
 	})), [docs, settingKeys, pageSettingKeys, i18n.language]);
 	const scopeOf = (path: string): { docs: SdkDoc[]; completions: CompletionSource } => scopes.get(sdkScopeOf(path).join("+")) as { docs: SdkDoc[]; completions: CompletionSource }
 
@@ -302,7 +304,11 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		setRevision(current => current + 1);
 	}
 
-	const typesOf = (filePath: string): CodeEditorTypes | undefined => (isTypeChecked(filePath) ? {
+	const typesOf = (filePath: string): CodeEditorTypes | undefined => (filePath === CONFIG_FILE ? {
+		diagnostics: async text => tomlDiagnostics(text),
+		completions: async () => null,
+		info: async () => null
+	} : isTypeChecked(filePath) ? {
 		diagnostics: async text => ((await typescriptService.diagnostics(filePath, text)) ?? []).map(item => ({
 			from: Math.min(item.from, text.length),
 			to: Math.min(Math.max(item.to, item.from), text.length),

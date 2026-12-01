@@ -140,15 +140,13 @@ export const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
 Empty.displayName = "Projects.Empty";
 
-export const SETTINGS_EXAMPLE = `settings: {
-  volume: setting.volume(),
-  enabled: setting.toggle()
-}`;
+export const SETTINGS_EXAMPLE = `[settings]
+volume = { type = "volume" }
+enabled = { type = "toggle" }`;
 
-export const PERMISSIONS_EXAMPLE = `permissions: [
-  allow.volume("tank/files"),
-  allow.notifications()
-]`;
+export const PERMISSIONS_EXAMPLE = `[permissions]
+volumes = ["tank/files"]
+notifications = true`;
 
 export const Schema: React.FC<{ source: string; note: string; title?: string }> = ({ source, note, title }) => {
 	const { t } = useTranslation();

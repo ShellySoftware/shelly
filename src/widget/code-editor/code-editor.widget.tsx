@@ -370,6 +370,12 @@ export const CodeEditorWidget: React.FC<{
 		openedRef.current = { path, revision }
 		const known = language(path);
 		const lazy = Array.isArray(known) && known.length === 0 ? lazyLanguage(path) : null;
+		const autocomplete: CompletionSource = async context => {
+			const fromSdk = await completionsRef.current?.(context);
+			if (fromSdk) return fromSdk;
+			const typed = typesRef.current;
+			return typed ? typeCompletions(typed, context) : null;
+		}
 		view.setState(statesRef.current.get(path) ?? EditorState.create({
 			doc: content,
 			extensions: [
@@ -410,14 +416,8 @@ export const CodeEditorWidget: React.FC<{
 				original === undefined ? [] : unifiedMergeView({ original, mergeControls: false, gutter: true }),
 				isReadOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false), DIFF_THEME] : [],
 				isWrapped ? EditorView.lineWrapping : [],
-				javascriptLanguage.data.of({
-					autocomplete: (async context => {
-						const fromSdk = await completionsRef.current?.(context);
-						if (fromSdk) return fromSdk;
-						const typed = typesRef.current;
-						return typed ? typeCompletions(typed, context) : null;
-					}) satisfies CompletionSource
-				}),
+				javascriptLanguage.data.of({ autocomplete }),
+				/\.toml$/.test(path) ? EditorState.languageData.of(() => [{ autocomplete }]) : [],
 				linter(async view => ((await typesRef.current?.diagnostics(view.state.doc.toString())) ?? []).map(item => ({ ...item, renderMessage: () => messageOf(item.message) })), { delay: 500 }),
 				lintGutter(),
 				hoverTooltip(async (view, position) => {

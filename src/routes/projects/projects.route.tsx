@@ -28,6 +28,7 @@ export const ProjectsRoute: React.FC = () => {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const [permissionRequest, setPermissionRequest] = useState<ProjectPermission[] | null>(null);
+	const [isConverting, setIsConverting] = useState(false);
 	const { id: idParam, tab: tabParam } = useParams();
 	const tab = TABS.find(item => item === tabParam) ?? "settings";
 	const [data, setData] = useCachedState<ProjectsData>("projects");
@@ -124,6 +125,17 @@ export const ProjectsRoute: React.FC = () => {
 			apply(await projectsApi.setEndpointPublic(project.id, endpoint.id, isPublic));
 		} catch {
 			apply(endpoint.isPublic);
+		}
+	}
+
+	const convertConfig = async () => {
+		if (!project) return;
+		setIsConverting(true);
+		try {
+			await projectsApi.convertConfig(project.id);
+			setProject(await projectsApi.get(project.id));
+		} finally {
+			setIsConverting(false);
 		}
 	}
 
@@ -382,7 +394,9 @@ export const ProjectsRoute: React.FC = () => {
 									{tab === "code" && (
 										<Projects.Code
 											project={project}
+											isConverting={isConverting}
 											onOpen={() => void editorApi.open(project.id).catch(() => undefined)}
+											onConvert={() => void convertConfig().catch(() => undefined)}
 										/>
 									)}
 									{tab === "map" && (

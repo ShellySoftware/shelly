@@ -5,7 +5,8 @@ import { ChevronDownIcon, ExternalIcon, PlusIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectPermission } from "@/interfaces/projects.interface";
-import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, CardWidget, CrossfadeWidget, NoticeWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget, TooltipWidget } from "@/widget";
+import { LEGACY_CONFIG_FILE } from "@/utils/shelly-toml.util";
 import { fileIconOf } from "@/utils/file-icon.util";
 import { formatRelative } from "@/utils/format.util";
 import { PROTECTED_FILES, fileRows } from "@/utils/project-code.util";
@@ -24,9 +25,10 @@ const TreeIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, k
 
 TreeIcon.displayName = "Projects.TreeIcon";
 
-export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ project, onOpen }) => {
+export const Code: React.FC<{ project: Project; isConverting: boolean; onOpen: () => void; onConvert: () => void }> = ({ project, isConverting, onOpen, onConvert }) => {
 	const { t } = useTranslation();
 	const [closed, setClosed] = useState<string[]>([]);
+	const isLegacy = project.configFile === LEGACY_CONFIG_FILE;
 	const shownRows = new Set(fileRows(project.files.map(file => file.path), closed).map(row => `${row.kind}:${row.path}`));
 
 	return (
@@ -43,6 +45,23 @@ export const Code: React.FC<{ project: Project; onOpen: () => void }> = ({ proje
 				/>
 			)}
 		>
+			<RevealWidget isOpen={isLegacy}>
+				<NoticeWidget
+					tone="warning"
+					action={(
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("projects.code.convert")}
+							isLoading={isConverting}
+							onClick={onConvert}
+						/>
+					)}
+				>
+					{t("projects.code.legacy")}
+				</NoticeWidget>
+			</RevealWidget>
 			<div className={projectsStyles.tree}>
 				{fileRows(project.files.map(file => file.path), []).map(row => {
 					const indent = { paddingLeft: `calc(var(--spacing-small) + ${row.depth} * var(--spacing-extra-large))` }

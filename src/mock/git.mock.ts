@@ -16,7 +16,7 @@ const hashOf = (seed: string): string => {
 const sampleRepo = (project: string): MockRepo => {
 	const now = Date.now();
 	const plan: [string, string[], string, number, GitChange[]][] = [
-		["init", [], "Initial version", 240, [{ path: "shelly.config.ts", kind: "added" }, { path: "src/main.ts", kind: "added" }, { path: "package.json", kind: "added" }]],
+		["init", [], "Initial version", 240, [{ path: "shelly.toml", kind: "added" }, { path: "src/main.ts", kind: "added" }, { path: "package.json", kind: "added" }]],
 		["albums", ["init"], "Sort photos into albums by date", 200, [{ path: "src/jobs/albums.ts", kind: "added" }, { path: "src/lib/dates.ts", kind: "added" }]],
 		["icloud", ["albums"], "Import from iCloud", 170, [{ path: "src/lib/importers/icloud/index.ts", kind: "added" }]],
 		["thumbs", ["albums"], "Make thumbnails in the background", 150, [{ path: "src/jobs/thumbnails.ts", kind: "added" }]],

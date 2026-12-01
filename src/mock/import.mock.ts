@@ -16,7 +16,7 @@ export const importReportMock = (source: string, folder?: ImportFolder): ImportR
 		fileCount: folder?.files.length ?? 48,
 		findings: [
 			...(folder && folder.skipped.length > 0 ? [{ code: "skipped-files" as const, severity: "warning" as const, fix: null, paths: folder.skipped, details: { limit: "10000000" } }] : []),
-			{ code: "no-config", severity: "blocker", fix: "add-config", paths: ["shelly.config.ts"], details: { id: idOf(name) } },
+			{ code: "no-config", severity: "blocker", fix: "add-config", paths: ["shelly.toml"], details: { id: idOf(name) } },
 			{ code: "no-entry", severity: "blocker", fix: "add-entry", paths: ["src/main.ts"], details: { entry: "src/index.ts" } },
 			{ code: "server-framework", severity: "warning", fix: null, paths: ["package.json"], details: { packages: "express" } },
 			{ code: "database", severity: "warning", fix: null, paths: ["package.json"], details: { packages: "mysql2" } },

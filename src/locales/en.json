@@ -740,7 +740,9 @@
 			"lines_one": "{{count}} line",
 			"lines_other": "{{count}} lines",
 			"required": "required",
-			"note": "The code is edited in a separate editor window, next to the project's logs and the SDK documentation. The project's interface is the ui folder."
+			"note": "The code is edited in a separate editor window, next to the project's logs and the SDK documentation. The project's interface is the ui folder.",
+			"legacy": "The project is described in the old shelly.config.ts. Projects are now described in shelly.toml: Shelly moves everything over as it is and deploys the project.",
+			"convert": "Move to shelly.toml"
 		},
 		"settings": {
 			"title": "Settings",
@@ -781,8 +783,8 @@
 			"note": "The project only describes the fields — labels, checks, saving and this form come from the Shelly core.",
 			"permissions-note": "The project asks for permissions in code — you decide here which of them it gets. A permission that is not in the code cannot be given.",
 			"how-title": "How to add",
-			"how-settings": "Describe the fields in shelly.config.ts and deploy — Shelly builds the form, checks and saving itself:",
-			"how-permissions": "Ask for what the project needs in shelly.config.ts and deploy — then you decide here what it gets:"
+			"how-settings": "Describe the fields in [settings] of shelly.toml and deploy — Shelly builds the form, checks and saving itself:",
+			"how-permissions": "Ask for what the project needs in [permissions] of shelly.toml and deploy — then you decide here what it gets:"
 		},
 		"api": {
 			"title": "API and WebSockets",
@@ -798,7 +800,7 @@
 		"domains": {
 			"title": "Domains",
 			"add": "Connect a domain",
-			"needs-permission": "Domains open the project's public site — first add allow.public() to shelly.config.ts",
+			"needs-permission": "Domains open the project's public site — first add public = true to [permissions] in shelly.toml",
 			"states": {
 				"active": "working",
 				"pending": "waiting for DNS"
@@ -961,8 +963,8 @@
 			"open": "Open",
 			"note": "Anyone in your home network can open the page without signing in, and only the API paths you made public answer them. Files on volumes stay closed.",
 			"not-declared": "The project does not ask for public access yet.",
-			"declare-hint": "Add allow.public() to the permissions in shelly.config.ts and deploy — then turn the site on here:",
-			"copy-example": "Copy allow.public()",
+			"declare-hint": "Add public = true to [permissions] in shelly.toml and deploy — then turn the site on here:",
+			"copy-example": "Copy the example",
 			"to-editor": "Open the editor",
 			"files": "Files for visitors",
 			"files-tag": "files are open",
@@ -1111,11 +1113,15 @@
 					"text": "In Shelly the project page lives in the ui folder. Everything except README, LICENSE and .gitignore moves there."
 				},
 				"no-config": {
-					"title": "No shelly.config.ts",
+					"title": "No shelly.toml",
 					"text": "Shelly makes a project description with the id {{id}}, no permissions and no settings, and picks the page build from ui/package.json."
 				},
+				"old-config": {
+					"title": "An old shelly.config.ts",
+					"text": "Projects are now described in shelly.toml. Shelly moves the id, permissions, settings and page build over as they are and removes shelly.config.ts."
+				},
 				"config-invalid": {
-					"title": "shelly.config.ts has an error",
+					"title": "The project description has an error",
 					"text": "{{text}}"
 				},
 				"no-sdk": {
@@ -1153,7 +1159,7 @@
 				},
 				"build-script": {
 					"title": "Its own build command",
-					"text": "The build «{{script}}» in ui/package.json does more than vite build. Shelly sets ui.build so this script runs on deploy."
+					"text": "The build «{{script}}» in ui/package.json does more than vite build. Shelly sets build in [ui] of shelly.toml so this script runs on deploy."
 				},
 				"absolute-paths": {
 					"title": "Absolute links in pages",
@@ -1163,13 +1169,14 @@
 			"fixes": {
 				"skip-files": "Leave these files out",
 				"move-to-ui": "Move into ui",
-				"add-config": "Make shelly.config.ts",
+				"add-config": "Make shelly.toml",
+				"convert-config": "Move to shelly.toml",
 				"add-sdk": "Fix package.json",
 				"add-entry": "Make src/main.ts",
 				"resolve-aliases": "Replace the aliases",
 				"add-extensions": "Add .ts",
 				"type-imports": "Mark as import type",
-				"use-build-script": "Set ui.build",
+				"use-build-script": "Set build in [ui]",
 				"relative-paths": "Make the links relative"
 			},
 			"kinds": {
@@ -1263,12 +1270,13 @@
 		"problems": {
 			"package-json": "package.json is not valid JSON.",
 			"sdk-dependency": "package.json must keep the \"@shelly/sdk\" dependency.",
-			"config-import": "shelly.config.ts must keep the defineProject import from \"@shelly/sdk\".",
-			"config-define": "shelly.config.ts must export defineProject({ … }) by default.",
-			"config-id": "shelly.config.ts must keep id: \"{{id}}\".",
-			"ui-framework": "ui.framework in shelly.config.ts can be only \"react\" or \"vue\".",
-			"ui-package": "ui/package.json must list the framework from ui.framework in its dependencies.",
-			"too-large": "{{path}} is larger than {{limit}}: the server will not accept it."
+			"config-id": "shelly.toml must keep id = \"{{id}}\".",
+			"ui-framework": "framework in [ui] of shelly.toml can be only \"react\" or \"vue\".",
+			"ui-package": "ui/package.json must list the framework from [ui] in its dependencies.",
+			"too-large": "{{path}} is larger than {{limit}}: the server will not accept it.",
+			"config-missing": "The project needs shelly.toml with its id, permissions and settings.",
+			"config-legacy": "The project is described in the old shelly.config.ts. Move it to shelly.toml on the Code tab of the project.",
+			"config-syntax": "shelly.toml has an error — the line is marked in the file."
 		},
 		"missing": "There is no such project.",
 		"bottom": {
@@ -1312,9 +1320,6 @@
 				"useApi": "Requests to the project's server",
 				"useLive": "Live updates",
 				"useAppTheme": "Theme and language",
-				"defineProject": "Project",
-				"allow": "Permissions",
-				"setting": "Settings fields",
 				"settings": "Setting values",
 				"storage": "Storage",
 				"http": "HTTP and sockets",
@@ -1331,7 +1336,11 @@
 				"socket": "WebSocket",
 				"useSocket": "WebSocket",
 				"device": "Devices",
-				"password": "Passwords"
+				"password": "Passwords",
+				"config-project": "Project",
+				"config-permissions": "Permissions",
+				"config-settings": "Settings fields",
+				"config-ui": "Page"
 			},
 			"permission": "needs permission: {{permission}}",
 			"permissions": {
@@ -1975,7 +1984,7 @@
 		"file-exists": "A file or a folder with this name is already here.",
 		"not-found": "This folder no longer exists.",
 		"tunnel-rejected": "Cloudflare did not accept the token. It needs the permission Account → Cloudflare Tunnel → Edit.",
-		"project-config": "shelly.config.ts has a problem: {{text}}. Nothing was deployed.",
+		"project-config": "The project description has a problem: {{text}}. Nothing was deployed.",
 		"project-not-running": "The project is stopped. Start it first.",
 		"project-unavailable": "The project is not answering. Look at its logs.",
 		"already-exists": "A project with this id already exists.",
@@ -2031,7 +2040,7 @@
 		"github-unavailable": "GitHub is not responding. Try again later.",
 		"repository-private": "The repository is private or needs a sign-in. For GitHub, sign in in Shelly settings.",
 		"repository-missing": "The repository was not found. Check the link.",
-		"not-a-project": "This is not a Shelly project: the repository has no shelly.config.ts.",
+		"not-a-project": "This is not a Shelly project: the repository has no shelly.toml.",
 		"import-blocked": "The project will not run without the fixes marked red. Turn them on or fix the project.",
 		"terminal-busy": "A command is already running in this project's terminal.",
 		"no-pool": "The server has no ZFS pool.",

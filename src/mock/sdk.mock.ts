@@ -30,16 +30,27 @@ const log = (level: "info" | "warn" | "error", summary: Localized): Doc => ({
 	example: `log.${level}("rescan finished");`
 });
 
-const allow = (name: string, kind: PermissionKind, target: SdkParameter | null, summary: Localized, example: string): Doc => ({
-	name: `allow.${name}`,
-	signature: `allow.${name}(${target ? `${target.name}: string` : ""}): Permission`,
+const project = (key: string, signature: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
+	module: "shelly.toml",
+	name: `project.${key}`,
+	signature,
 	summary,
-	parameters: target ? [target] : [],
-	permission: kind,
+	parameters,
+	permission: null,
 	example
 });
 
-const MEDIA_VOLUME: SdkParameter = { name: "volume", text: { en: "The volume the file is on. Usually taken from settings; the project needs allow.volume for it.", ru: "Том, на котором лежит файл. Обычно берётся из настроек; проекту нужно allow.volume на него." } }
+const permission = (key: string, kind: PermissionKind, signature: string, summary: Localized, example: string): Doc => ({
+	module: "shelly.toml",
+	name: `permissions.${key}`,
+	signature,
+	summary,
+	parameters: [],
+	permission: kind,
+	example: `[permissions]\n${example}`
+});
+
+const MEDIA_VOLUME: SdkParameter = { name: "volume", text: { en: "The volume the file is on. Usually taken from settings; the project needs that volume in volumes of [permissions].", ru: "Том, на котором лежит файл. Обычно берётся из настроек; этот том должен быть в volumes в [permissions]." } }
 const MEDIA_PATH: SdkParameter = { name: "path", text: { en: "The file path inside the volume, like covers/album.jpg.", ru: "Путь к файлу внутри тома, например covers/album.jpg." } }
 
 const media = (kind: "image" | "video" | "audio", summary: Localized, example: string): Doc => ({
@@ -85,58 +96,63 @@ const api = (method: "get" | "post" | "put" | "delete", args: string, summary: L
 	example
 });
 
-const setting = (name: string, signature: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
-	name: `setting.${name}`,
-	signature: `setting.${name}(${signature}): Setting`,
+const field = (type: string, extra: string, summary: Localized, parameters: SdkParameter[], example: string): Doc => ({
+	module: "shelly.toml",
+	name: `settings.${type}`,
+	signature: `key = { type = "${type}"${extra} }`,
 	summary,
 	parameters,
 	permission: null,
-	example
+	example: `[settings]\n${example}`
+});
+
+const ui = (key: string, signature: string, summary: Localized, example: string): Doc => ({
+	module: "shelly.toml",
+	name: `ui.${key}`,
+	signature,
+	summary,
+	parameters: [],
+	permission: null,
+	example: `[ui]\n${example}`
 });
 
 const JOB_NAME: SdkParameter = { name: "name", text: { en: "A short name, like clean-trash. The Tasks section shows the task under it, and lets you turn it off or run it by hand.", ru: "Короткое имя, например clean-trash. Под ним задача видна в разделе «Задачи», где её можно выключить или запустить вручную." } }
 
 const DOCS: Doc[] = [
-	{
-		name: "defineProject",
-		signature: "defineProject(config: ProjectConfig): ProjectConfig",
-		summary: { en: "Describes the project: id, permissions and the settings schema. The core reads it without starting the project.", ru: "Описывает проект: id, разрешения и схему настроек. Ядро читает описание, не запуская проект." },
-		parameters: [
-			{ name: "config", text: { en: "The id, the permissions the project asks for and its settings.", ru: "Id, разрешения, которые просит проект, и его настройки." } },
-			{ name: "ui", text: {
-				en: "Optional: { framework: \"react\" } or { framework: \"vue\" }. Then the core installs the packages from ui/package.json on deploy, builds the ui folder with Vite and serves ui/dist. A failed build lands in the logs and the old version keeps running. Your own build: { build: \"seo-build\" } runs that script from ui/package.json instead of Vite and serves the folder from output, ui/dist by default. Without ui, ui/index.html is served as it is.",
-				ru: "Необязательно: { framework: \"react\" } или { framework: \"vue\" }. Тогда при выкладке ядро ставит пакеты из ui/package.json, собирает папку ui через Vite и отдаёт ui/dist. Если сборка упала, ошибка попадает в логи, а работать продолжает старая версия. Своя сборка: { build: \"seo-build\" } запускает этот скрипт из ui/package.json вместо Vite и отдаёт папку из output, по умолчанию ui/dist. Без ui страница ui/index.html отдаётся как есть."
-			} }
-		],
-		permission: null,
-		example: "export default defineProject({\n\tid: \"cinema\",\n\tpermissions: [allow.volume(\"tank/videos\")],\n\tsettings: { volume: setting.volume() },\n\tui: { framework: \"react\" }\n});"
-	},
-	allow("volume", "volume", { name: "name", text: { en: "The ZFS volume, like tank/music.", ru: "Том ZFS, например tank/music." } },
-		{ en: "Asks for access to a ZFS volume.", ru: "Просит доступ к тому ZFS." }, "allow.volume(\"tank/music\")"),
-	allow("remote", "remote", { name: "name", text: { en: "The storage name from the Storage section.", ru: "Название хранилища из раздела «Хранилища»." } },
-		{ en: "Asks for access to a connected external storage.", ru: "Просит доступ к подключённому внешнему хранилищу." }, "allow.remote(\"archive\")"),
-	allow("device", "device", { name: "name", text: { en: "The device name from the Devices section.", ru: "Название устройства из раздела «Устройства»." } },
-		{ en: "Asks for access to a TV, Chromecast or speaker added in the Devices section.", ru: "Просит доступ к телевизору, Chromecast или колонке из раздела «Устройства»." }, "allow.device(\"tv\")"),
-	allow("public", "public", null, { en: "Lets the project have paths that work without signing in.", ru: "Разрешает проекту пути, которые работают без входа." }, "allow.public()"),
-	allow("domain", "domain", null, { en: "Lets the project be connected to its own domain.", ru: "Разрешает подключить к проекту собственный домен." }, "allow.domain()"),
-	allow("jobs", "jobs", null, { en: "Lets the project run background tasks.", ru: "Разрешает проекту фоновые задачи." }, "allow.jobs()"),
-	allow("notifications", "notify", null, { en: "Lets the project send notifications to the app.", ru: "Разрешает проекту присылать уведомления в приложение." }, "allow.notifications()"),
-	allow("gpu", "gpu", null, {
+	project("id", "id = \"notes\"", { en: "The project id: 2–32 small latin letters, digits or -. It names the project's folder, address and container, so it cannot change after the project is created.", ru: "Id проекта: 2–32 маленькие латинские буквы, цифры или -. По нему названы папка, адрес и контейнер проекта, поэтому после создания он не меняется." }, [], "id = \"notes\""),
+	project("language", "language = \"typescript\" | \"python\"", { en: "The language of the server code. typescript runs src/main.ts, python runs src/main.py. The page in ui is plain JavaScript, React or Vue either way.", ru: "Язык кода на сервере. typescript запускает src/main.ts, python — src/main.py. Страница в ui в любом случае на обычном JavaScript, React или Vue." }, [], "language = \"typescript\""),
+	project("name", "name = \"Notes\" | { en = \"Notes\", ru = \"Заметки\" }", { en: "The name shown in the app. One text for every language, or a text per language.", ru: "Название в приложении. Один текст для всех языков или свой текст для каждого." }, [], "name = { en = \"Notes\", ru = \"Заметки\" }"),
+	project("description", "description = \"…\" | { en = \"…\", ru = \"…\" }", { en: "A short line about the project, shown under its name.", ru: "Короткая строка о проекте, видна под названием." }, [], "description = { en = \"Family notes\", ru = \"Семейные заметки\" }"),
+	permission("volumes", "volume", "volumes = [\"tank/files\"]", { en: "Asks for access to ZFS volumes. The project sees each one at /shelly/volumes/<pool>/<name> once the owner allows it.", ru: "Просит доступ к томам ZFS. Каждый том появляется у проекта в /shelly/volumes/<пул>/<имя>, когда владелец разрешит." }, "volumes = [\"tank/music\"]"),
+	permission("network", "network", "network = [\"api.example.com\"]", { en: "Lets the project reach addresses on the internet, like api.telegram.org or *.example.com. Every other address stays closed. The owner sees every address on the Permissions tab.", ru: "Разрешает проекту обращаться к адресам в интернете, например api.telegram.org или *.example.com. Все остальные адреса закрыты. Владелец видит каждый адрес на вкладке «Разрешения»." }, "network = [\"api.telegram.org\"]"),
+	permission("remotes", "remote", "remotes = [\"archive\"]", { en: "Asks for access to connected outside storages by their names from the Storage section.", ru: "Просит доступ к подключённым внешним хранилищам по их названиям из раздела «Хранилища»." }, "remotes = [\"archive\"]"),
+	permission("devices", "device", "devices = [\"tv\"]", { en: "Asks for access to TVs, Chromecasts or speakers by their names from the Devices section.", ru: "Просит доступ к телевизорам, Chromecast или колонкам по их названиям из раздела «Устройства»." }, "devices = [\"tv\"]"),
+	permission("public", "public", "public = true", { en: "Lets the project have paths that work without signing in.", ru: "Разрешает проекту пути, которые работают без входа." }, "public = true"),
+	permission("domain", "domain", "domain = true", { en: "Lets the project be connected to its own domain.", ru: "Разрешает подключить к проекту собственный домен." }, "domain = true"),
+	permission("jobs", "jobs", "jobs = true", { en: "Lets the project run background tasks.", ru: "Разрешает проекту фоновые задачи." }, "jobs = true"),
+	permission("notifications", "notify", "notifications = true", { en: "Lets the project send notifications to the app.", ru: "Разрешает проекту присылать уведомления в приложение." }, "notifications = true"),
+	permission("gpu", "gpu", "gpu = true", {
 		en: "Asks for the server's graphics cards for heavy work like upscaling photos and video. The owner chooses which cards the project gets; each card is shared, so the work waits in its queue with other projects.",
 		ru: "Просит видеокарты сервера для тяжёлой работы вроде апскейла фото и видео. Какие карты достанутся проекту, выбирает владелец; каждая карта общая, поэтому работа ждёт в её очереди вместе с другими проектами."
-	}, "allow.gpu()"),
-	setting("volume", "", { en: "A ZFS volume picked in the project settings.", ru: "Том ZFS, который выбирают в настройках проекта." }, [], "volume: setting.volume()"),
-	setting("number", "options: { min: number; max: number; default: number }", { en: "A whole number within limits.", ru: "Целое число в заданных пределах." },
-		[{ name: "options", text: { en: "The smallest and largest value and the starting one.", ru: "Наименьшее, наибольшее и начальное значение." } }], "trashDays: setting.number({ min: 1, max: 365, default: 30 })"),
-	setting("toggle", "", { en: "A switch that is on or off.", ru: "Переключатель: включено или выключено." }, [], "videoPreviews: setting.toggle()"),
-	setting("choice", "options: string[]", { en: "One value out of a list.", ru: "Одно значение из списка." },
-		[{ name: "options", text: { en: "The values to choose from.", ru: "Значения, из которых выбирают." } }], "interval: setting.choice([\"15m\", \"1h\", \"6h\"])"),
-	setting("folders", "", { en: "Folders picked in the project settings.", ru: "Папки, которые выбирают в настройках проекта." }, [], "cloudCopy: setting.folders()"),
-	setting("secret", "", { en: "A token or a key. It is stored encrypted and never shown again in full.", ru: "Токен или ключ. Хранится в зашифрованном виде и целиком больше не показывается." }, [], "token: setting.secret()"),
+	}, "gpu = true"),
+	field("volume", "", { en: "A ZFS volume picked in the project settings.", ru: "Том ZFS, который выбирают в настройках проекта." }, [], "library = { type = \"volume\" }"),
+	field("number", ", min = 1, max = 10, default = 5", { en: "A whole number within limits.", ru: "Целое число в заданных пределах." },
+		[{ name: "min, max, default", text: { en: "The smallest and largest value and the starting one.", ru: "Наименьшее, наибольшее и начальное значение." } }], "trashDays = { type = \"number\", min = 1, max = 365, default = 30 }"),
+	field("toggle", "", { en: "A switch that is on or off.", ru: "Переключатель: включено или выключено." }, [], "videoPreviews = { type = \"toggle\" }"),
+	field("choice", ", options = [\"a\", \"b\"]", { en: "One value out of a list.", ru: "Одно значение из списка." },
+		[{ name: "options", text: { en: "The values to choose from.", ru: "Значения, из которых выбирают." } }], "interval = { type = \"choice\", options = [\"15m\", \"1h\", \"6h\"] }"),
+	field("folders", "", { en: "Folders picked in the project settings.", ru: "Папки, которые выбирают в настройках проекта." }, [], "cloudCopy = { type = \"folders\" }"),
+	field("secret", "", { en: "A token or a key. It is stored encrypted and never shown again in full.", ru: "Токен или ключ. Хранится в зашифрованном виде и целиком больше не показывается." }, [], "token = { type = \"secret\" }"),
+	ui("framework", "framework = \"react\" | \"vue\"", {
+		en: "Then the core installs the packages from ui/package.json on deploy, builds the ui folder with Vite and serves ui/dist. A failed build lands in the logs and the old version keeps running. Without [ui], ui/index.html is served as it is.",
+		ru: "Тогда при выкладке ядро ставит пакеты из ui/package.json, собирает папку ui через Vite и отдаёт ui/dist. Если сборка упала, ошибка попадает в логи, а работать продолжает старая версия. Без [ui] страница ui/index.html отдаётся как есть."
+	}, "framework = \"react\""),
+	ui("build", "build = \"seo-build\"", { en: "Your own build: runs this script from ui/package.json instead of Vite.", ru: "Своя сборка: запускает этот скрипт из ui/package.json вместо Vite." }, "build = \"seo-build\""),
+	ui("output", "output = \"dist\"", { en: "The folder inside ui that your own build makes, ui/dist by default. Works only together with build.", ru: "Папка внутри ui, которую делает своя сборка, по умолчанию ui/dist. Работает только вместе с build." }, "build = \"build\"\noutput = \"out/site\""),
 	{
 		name: "settings",
 		signature: "settings: Record<string, SettingValue>",
-		summary: { en: "The current values of the project's settings. The keys come from the schema in shelly.config.ts.", ru: "Текущие значения настроек проекта. Ключи — из схемы в shelly.config.ts." },
+		summary: { en: "The current values of the project's settings. The keys come from [settings] in shelly.toml.", ru: "Текущие значения настроек проекта. Ключи — из [settings] в shelly.toml." },
 		parameters: [],
 		permission: null,
 		example: "const library = storage.volume(settings.volume);"
@@ -278,8 +294,8 @@ const DOCS: Doc[] = [
 		example: "const tv = devices.get(\"tv\");"
 	},
 	device("play", "source: string | { volume, path, title? } | { url, title? }", "Promise<void>", {
-		en: "Shows a movie, a song or a photo on the device. A file from a volume goes to the device by a one-time link that works only for it; the project needs allow.volume for that volume.",
-		ru: "Показывает на устройстве фильм, песню или фото. Файл с тома уходит устройству по одноразовой ссылке, которая работает только для него; проекту нужно allow.volume на этот том."
+		en: "Shows a movie, a song or a photo on the device. A file from a volume goes to the device by a one-time link that works only for it; the volume must be in volumes of [permissions].",
+		ru: "Показывает на устройстве фильм, песню или фото. Файл с тома уходит устройству по одноразовой ссылке, которая работает только для него; этот том должен быть в volumes в [permissions]."
 	}, [{ name: "source", text: { en: "A volume and a path, or a link. title is what the TV shows.", ru: "Том и путь или ссылка. title — то, что покажет телевизор." } }], "await tv.play({ volume: movies, path: \"Dune.mp4\", title: \"Dune\" });"),
 	device("pause", "", "Promise<void>", { en: "Pauses what is playing.", ru: "Ставит на паузу." }, [], "await tv.pause();"),
 	device("resume", "", "Promise<void>", { en: "Goes on after a pause.", ru: "Продолжает после паузы." }, [], "await tv.resume();"),
@@ -482,8 +498,6 @@ const DOCS: Doc[] = [
 		permission: "volume",
 		example: "<script setup lang=\"ts\">\nimport { useMedia } from \"@shelly/sdk/vue\";\nimport { settings } from \"@shelly/sdk/ui\";\n\nconst props = defineProps<{ path: string }>();\nconst clip = useMedia(\"video\", settings.volume, () => props.path);\n</script>\n\n<template>\n\t<video v-if=\"clip\" :src=\"clip.url\" playsinline class=\"player\" />\n\t<p v-else>Loading…</p>\n</template>"
 	},
-	allow("network", "network", { name: "host", text: { en: "The address the project may reach, like api.telegram.org. Every other address stays closed.", ru: "Адрес, к которому проекту можно обращаться, например api.telegram.org. Все остальные адреса закрыты." } },
-		{ en: "Lets the project reach one address on the internet. The owner sees every such address on the Permissions tab.", ru: "Разрешает проекту обращаться к одному адресу в интернете. Владелец видит каждый такой адрес на вкладке «Разрешения»." }, "allow.network(\"api.telegram.org\")"),
 	method("list", "path: string", "Promise<FileEntry[]>", { en: "Lists the files and folders in a folder: name, path, size, kind and the time of the last change.", ru: "Перечисляет файлы и папки в папке: имя, путь, размер, вид и время последнего изменения." }, [VOLUME_PATH], "const entries = await files.list(\"/photos\");"),
 	method("read", "path: string", "Promise<Uint8Array>", { en: "Reads a whole file. For big files use http.file or media.* on the page instead.", ru: "Читает файл целиком. Большие файлы лучше отдавать через http.file или media.* на странице." }, [VOLUME_PATH], "const text = new TextDecoder().decode(await files.read(\"notes/todo.txt\"));"),
 	method("write", "path: string, data: Uint8Array | string", "Promise<void>", { en: "Writes a file, making the folders on the way. An existing file is replaced.", ru: "Записывает файл и создаёт папки по пути. Существующий файл заменяется." }, [VOLUME_PATH, { name: "data", text: { en: "Bytes or text.", ru: "Байты или текст." } }], "await files.write(\"inbox/photo.jpg\", request.body);"),
@@ -736,7 +750,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:allow.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket"]);
+const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
