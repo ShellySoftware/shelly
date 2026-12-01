@@ -209,6 +209,17 @@ const DOCS: Doc[] = [
 		example: "jobs.cron(\"night-scan\", \"0 3 * * *\", async () => library.scan());"
 	},
 	{
+		name: "jobs.history",
+		signature: "jobs.history(name: string, limit?: number): Promise<{ at: number; durationMs: number; result: \"finished\" | \"failed\"; output: string | null }[]>",
+		summary: {
+			en: "Gives the last runs of a job, newest first: when it started, how long it took, how it ended and what it returned. Handy for a status page or to skip work that was just done.",
+			ru: "Отдаёт последние запуски задачи, новые первыми: когда начался, сколько длился, чем закончился и что вернул. Удобно для страницы состояния или чтобы не повторять только что сделанную работу."
+		},
+		parameters: [JOB_NAME, { name: "limit", text: { en: "How many runs, 20 by default, up to 100.", ru: "Сколько запусков, по умолчанию 20, до 100." } }],
+		permission: "jobs",
+		example: "const [last] = await jobs.history(\"night-scan\", 1);\nif (last?.result === \"failed\") log.warn(\"the last scan failed\");"
+	},
+	{
 		name: "database.all",
 		signature: "database.all<Row>(sql: string, ...values: unknown[]): Promise<Row[]>",
 		summary: { en: "Reads all matching rows from the project's own SQLite database.", ru: "Читает все подходящие строки из собственной базы SQLite проекта." },
@@ -302,6 +313,35 @@ const DOCS: Doc[] = [
 		parameters: [{ name: "text", text: { en: "The notification text.", ru: "Текст уведомления." } }],
 		permission: "notify",
 		example: "await notifications.send(\"6 new photos\");"
+	},
+	{
+		name: "notifications.ask",
+		signature: "notifications.ask<Choice extends string>(text: string, choices: Choice[], options?: { timeout?: string }): Promise<Choice | null>",
+		summary: {
+			en: "Sends a notification with buttons and waits until the owner presses one. Gives back the chosen button, or null when the time runs out. For questions like whether to delete duplicates or to install an update now.",
+			ru: "Присылает уведомление с кнопками и ждёт, пока владелец нажмёт одну. Возвращает выбранную кнопку или null, если время вышло. Для вопросов вроде «удалить дубликаты?» или «поставить обновление сейчас?»."
+		},
+		parameters: [
+			{ name: "text", text: { en: "The question, up to 255 characters.", ru: "Вопрос, до 255 символов." } },
+			{ name: "choices", text: { en: "Two or three button labels.", ru: "Две или три подписи кнопок." } },
+			{ name: "options.timeout", text: { en: "How long to wait, like 30m or 1d; 1d by default.", ru: "Сколько ждать, например 30m или 1d; по умолчанию 1d." } }
+		],
+		permission: "notify",
+		example: "const answer = await notifications.ask(`Delete ${duplicates.length} duplicates?`, [\"Delete\", \"Keep\"]);\nif (answer === \"Delete\") await removeAll(duplicates);"
+	},
+	{
+		name: "journal.record",
+		signature: "journal.record(text: string, details?: string): Promise<void>",
+		summary: {
+			en: "Writes a line to the server journal on behalf of the project, next to sign-ins and backups. The owner sees the project's name as the source and can filter by it. Up to 60 lines an hour.",
+			ru: "Пишет строку в журнал сервера от имени проекта — рядом со входами и бэкапами. Владелец видит имя проекта как источник и может отфильтровать по нему. До 60 строк в час."
+		},
+		parameters: [
+			{ name: "text", text: { en: "What happened, up to 255 characters.", ru: "Что произошло, до 255 символов." } },
+			{ name: "details", text: { en: "A short addition shown under the text, like a file name.", ru: "Короткое дополнение под текстом, например имя файла." } }
+		],
+		permission: null,
+		example: "await journal.record(\"Imported photos\", `${count} files from the phone`);"
 	},
 	{
 		module: "@shelly/sdk/react",
@@ -526,6 +566,18 @@ const DOCS: Doc[] = [
 	},
 	{
 		module: "@shelly/sdk/react",
+		name: "useSocket",
+		signature: "useSocket(path: string | null): { isOpen: boolean; send(event: string, data?: unknown): void; on(event: string, handler: (data: unknown) => void): () => void }",
+		summary: {
+			en: "A React hook over socket(): connects while the component is on the page and closes when it leaves. isOpen redraws the component when the connection opens or drops.",
+			ru: "Хук React поверх socket(): подключается, пока компонент на странице, и закрывает связь, когда он уходит. isOpen перерисовывает компонент, когда связь открывается или рвётся."
+		},
+		parameters: [{ name: "path", text: { en: "The same path as in http.socket; null connects nowhere.", ru: "Тот же путь, что в http.socket; null — никуда не подключаться." } }],
+		permission: null,
+		example: "const chat = useSocket(\"chat/kitchen\");\nuseEffect(() => chat.on(\"said\", add), [chat]);\nreturn <button disabled={!chat.isOpen} onClick={() => chat.send(\"say\", text)}>Send</button>;"
+	},
+	{
+		module: "@shelly/sdk/react",
 		name: "useAppTheme",
 		signature: "useAppTheme(): { theme: \"light\" | \"dark\"; language: \"en\" | \"ru\" }",
 		summary: { en: "The theme and the language of Shelly; the component redraws when they change.", ru: "Тема и язык Shelly; компонент перерисовывается, когда они меняются." },
@@ -553,6 +605,18 @@ const DOCS: Doc[] = [
 	},
 	{
 		module: "@shelly/sdk/vue",
+		name: "useSocket",
+		signature: "useSocket(path: MaybeRefOrGetter<string | null>): { isOpen: Ref<boolean>; send(event: string, data?: unknown): void; on(event: string, handler: (data: unknown) => void): () => void }",
+		summary: {
+			en: "A Vue composable over socket(): follows the path, closes the connection when the component goes away, and keeps isOpen in a ref.",
+			ru: "Composable для Vue поверх socket(): следит за путём, закрывает связь, когда компонент убирается, и держит isOpen в ref."
+		},
+		parameters: [{ name: "path", text: { en: "A string, a ref or a getter; null connects nowhere.", ru: "Строка, ref или геттер; null — никуда не подключаться." } }],
+		permission: null,
+		example: "const chat = useSocket(\"chat/kitchen\");\nchat.on(\"said\", text => messages.value.push(text));"
+	},
+	{
+		module: "@shelly/sdk/vue",
 		name: "useAppTheme",
 		signature: "useAppTheme(): { theme: Ref<\"light\" | \"dark\">; language: Ref<\"en\" | \"ru\"> }",
 		summary: { en: "Refs with the theme and the language of Shelly.", ru: "Ref с темой и языком Shelly." },
@@ -565,7 +629,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set<string>();
+const PLANNED = new Set(["@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";

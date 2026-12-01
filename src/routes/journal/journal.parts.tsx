@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import journalStyles from "./journal.module.scss";
 import { editorApi } from "@/api/editor.api";
+import { IS_AI_READY } from "@/constants/features.constant";
 import { journalApi } from "@/api/journal.api";
 import { JournalEntry, JournalFacet, JournalFilter } from "@/interfaces/journal.interface";
 import { JournalIcon } from "@/routes/journal/journal-icon.part";
@@ -46,7 +47,7 @@ const hintOf = (entry: JournalEntry, t: Translate): Hint | null => {
 	if (variable && context.project) {
 		return { text: t("journal.hints.variable", { name: variable }), action: { label: t("journal.hints.project-settings"), to: `/projects/${encodeURIComponent(context.project)}` } }
 	}
-	if (entry.event === "project-failed") return { text: t("journal.hints.project-failed") }
+	if (entry.event === "project-failed") return { text: t(IS_AI_READY ? "journal.hints.project-failed" : "journal.hints.project-failed-log") }
 	if (context.alerts?.includes("many-failures")) return { text: t("journal.hints.failures"), action: { label: t("journal.hints.password"), to: "/settings/security" } }
 	if (context.alerts && context.alerts.length > 0) return { text: t("journal.hints.new-sign-in"), action: { label: t("journal.hints.sessions"), to: "/settings/sessions" } }
 	if (entry.event === "update-failed" || entry.event === "update-rolled-back") return { text: t("journal.hints.update"), action: { label: t("journal.hints.server"), to: "/settings/server" } }
@@ -418,7 +419,7 @@ const Details: React.FC<{ entry: JournalEntry; onFilter: (filter: JournalFilter)
 			)}
 			{error && <NoticeWidget tone="danger">{error}</NoticeWidget>}
 			<div className={journalStyles.details__actions}>
-				{context.project && entry.isFailed && (
+				{IS_AI_READY && context.project && entry.isFailed && (
 					<ButtonWidget
 						variant="primary"
 						size="small"

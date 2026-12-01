@@ -19,11 +19,13 @@ export interface Schema {
 }
 
 const DATA_KINDS = new Set<MapNodeKind>(["table", "store", "volume", "remote"]);
-const OUTSIDE_KINDS = new Set<MapNodeKind>(["network", "notify"]);
+const OUTSIDE_KINDS = new Set<MapNodeKind>(["network", "notify", "device"]);
+const LOGIC_KINDS = new Set<MapNodeKind>(["endpoint", "job", "trigger"]);
+const LOGIC_ORDER: MapNodeKind[] = ["endpoint", "job", "trigger"];
 
 const logicOrder = (left: MapNode, right: MapNode): number => {
 	if (left.isMissing !== right.isMissing) return left.isMissing ? 1 : -1;
-	if (left.kind !== right.kind) return left.kind === "endpoint" ? -1 : 1;
+	if (left.kind !== right.kind) return LOGIC_ORDER.indexOf(left.kind) - LOGIC_ORDER.indexOf(right.kind);
 	const byFile = (left.file ?? "").localeCompare(right.file ?? "");
 	return byFile !== 0 ? byFile : (left.line ?? 0) - (right.line ?? 0);
 }
@@ -69,7 +71,7 @@ export const schemaOf = (map: ProjectMap): Schema => {
 		if (edge.label) known.labels.push(edge.label);
 		merged.set(key, known);
 	}
-	const logic = map.nodes.filter(node => node.kind === "endpoint" || node.kind === "job").sort(logicOrder);
+	const logic = map.nodes.filter(node => LOGIC_KINDS.has(node.kind)).sort(logicOrder);
 	const groups: SchemaGroup[] = [];
 	for (const node of logic) {
 		const key = node.isMissing ? "missing" : node.file ?? "other";
@@ -79,7 +81,7 @@ export const schemaOf = (map: ProjectMap): Schema => {
 	}
 	const data = [...(database ? [database] : []), ...map.nodes.filter(node => DATA_KINDS.has(node.kind) && node.kind !== "table")];
 	const columns = new Map<string, number>();
-	for (const node of map.nodes) columns.set(node.id, node.kind === "page" || node.kind === "site" ? 0 : node.kind === "endpoint" || node.kind === "job" ? 1 : 2);
+	for (const node of map.nodes) columns.set(node.id, node.kind === "page" || node.kind === "site" ? 0 : LOGIC_KINDS.has(node.kind) ? 1 : 2);
 	columns.set(DATABASE_ID, 2);
 	return {
 		interface: map.nodes.filter(node => node.kind === "page" || node.kind === "site").sort((left, right) => Number(left.kind === "site") - Number(right.kind === "site")),

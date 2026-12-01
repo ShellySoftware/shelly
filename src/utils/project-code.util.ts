@@ -151,8 +151,8 @@ const SDK_GROUPS: { key: SdkDocGroupKey; hint: string; module: SdkModule }[] = [
 const CONFIG_SECTIONS = ["defineProject", "allow", "setting"];
 
 const SECTION_ORDER = [
-	"defineProject", "allow", "setting", "settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "database", "store",
-	"devices", "server", "notifications", "project", "app", "log", "useApi", "useLive", "useMedia", "useAppTheme"
+	"defineProject", "allow", "setting", "settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "journal", "database", "store",
+	"devices", "server", "notifications", "project", "app", "log", "useApi", "useLive", "useSocket", "useMedia", "useAppTheme"
 ];
 
 const sectionRank = (key: string): number => {

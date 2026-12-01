@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { DeleteIcon, FolderIcon, ImageIcon, PaperIcon } from "@/assets/icons/iconly/bold";
 import { CheckIcon, DiskIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
+import { CASTABLE } from "@/routes/devices/remote.part";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
@@ -175,9 +176,10 @@ const List: React.FC<{
 	onOpen: (entry: FileEntry) => void;
 	onDownload: (entries: FileEntry[]) => void;
 	onShare: (entry: FileEntry) => void;
+	onCast: (entry: FileEntry) => void;
 	onRename: (entry: FileEntry) => void;
 	onRemove: (entries: FileEntry[]) => void;
-}> = ({ entries, dropTarget, dragProps, dropProps, selected, onSelect, onOpen, onDownload, onShare, onRename, onRemove }) => {
+}> = ({ entries, dropTarget, dragProps, dropProps, selected, onSelect, onOpen, onDownload, onShare, onCast, onRename, onRemove }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const menuRef = useRef<DropdownMenuHandle>(null);
@@ -319,6 +321,7 @@ const List: React.FC<{
 					{ label: t("files.actions.open"), onClick: () => onOpen(target) },
 					...(target.kind === "file" ? [{ label: t("files.actions.download"), onClick: () => onDownload([target]) }] : []),
 					{ label: t("files.actions.share"), onClick: () => onShare(target) },
+					...(target.kind === "file" && CASTABLE.test(target.name) ? [{ label: t("files.actions.cast"), onClick: () => onCast(target) }] : []),
 					{ label: t("files.actions.rename"), onClick: () => onRename(target) },
 					{ divider: true as const },
 					{ label: t("files.actions.remove"), isDanger: true, onClick: () => onRemove([target]) }

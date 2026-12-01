@@ -265,6 +265,43 @@
 	color: var(--base-color-text-secondary);
 }
 
+.cast {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-small);
+}
+
+.cast__device {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	align-items: flex-start;
+	padding: var(--spacing-medium);
+	font: inherit;
+	font-size: 13px;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+	background-color: var(--base-color-bg-tertiary);
+	border: 1px solid transparent;
+	border-radius: 12px;
+	transition: border-color var(--ease-out-02s), opacity var(--ease-out-02s);
+
+	&:hover:not(:disabled) {
+		border-color: var(--base-color-accent);
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.5;
+	}
+}
+
+.cast__name {
+	font-size: 14px;
+	font-weight: 600;
+}
+
 .empty {
 	display: block;
 	padding: var(--spacing-extra-large) 0;

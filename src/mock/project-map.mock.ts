@@ -36,7 +36,12 @@ export const projectMapMock = (id: string): ProjectMap => {
 		node("volume:tank/photos", "volume", "tank/photos", "src/main.ts", 4, { detail: "settings.volume" }),
 		node("remote:archive", "remote", "archive", "src/jobs.ts", 3),
 		node("notify", "notify", "notifications", "src/jobs.ts", 30),
-		node("network:api.openai.com", "network", "api.openai.com", "src/jobs.ts", 12, { isClosed: true })
+		node("network:api.openai.com", "network", "api.openai.com", "src/jobs.ts", 12, { isClosed: true }),
+		node("endpoint:WS /albums/:id/live", "endpoint", "WS /albums/:id/live", "src/live.ts", 8),
+		node("trigger:watch:volume:tank/photos:/inbox", "trigger", "watch /inbox", "src/live.ts", 20, { detail: "tank/photos" }),
+		node("trigger:on:disk", "trigger", "on disk", "src/live.ts", 31),
+		node("device:tv", "device", "tv", "src/live.ts", 4),
+		node("device:kitchen", "device", "kitchen", "src/live.ts", 5, { isClosed: true })
 	];
 	const edges: MapEdge[] = [
 		{ from: "page:ui/App.tsx", to: "endpoint:GET /albums", kind: "calls", label: null },
@@ -57,9 +62,18 @@ export const projectMapMock = (id: string): ProjectMap => {
 		{ from: "job:thumbnails", to: "network:api.openai.com", kind: "sends", label: null },
 		{ from: "job:backup", to: "volume:tank/photos", kind: "reads", label: null },
 		{ from: "job:backup", to: "remote:archive", kind: "writes", label: null },
-		{ from: "job:backup", to: "notify", kind: "sends", label: null }
+		{ from: "job:backup", to: "notify", kind: "sends", label: null },
+		{ from: "page:ui/Album.tsx", to: "endpoint:WS /albums/:id/live", kind: "calls", label: "socket" },
+		{ from: "endpoint:WS /albums/:id/live", to: "table:photos", kind: "reads", label: "SELECT photos" },
+		{ from: "trigger:watch:volume:tank/photos:/inbox", to: "volume:tank/photos", kind: "reads", label: "watch" },
+		{ from: "trigger:watch:volume:tank/photos:/inbox", to: "table:photos", kind: "writes", label: "INSERT photos" },
+		{ from: "trigger:watch:volume:tank/photos:/inbox", to: "page:ui/App.tsx", kind: "sends", label: "live photos" },
+		{ from: "trigger:on:disk", to: "notify", kind: "sends", label: "send" },
+		{ from: "endpoint:POST /albums", to: "device:tv", kind: "sends", label: "play" },
+		{ from: "trigger:on:disk", to: "device:kitchen", kind: "sends", label: "pause" }
 	];
 	const labelOf = (edge: MapEdge): string => {
+		if (edge.label) return edge.label;
 		const target = edge.to.split(":")[1] ?? edge.to;
 		if (edge.to.startsWith("table:")) return `${edge.kind === "reads" ? "SELECT" : edge.from.startsWith("endpoint:DELETE") ? "DELETE" : "INSERT"} ${target}`;
 		if (edge.kind === "calls") return edge.from === "site" ? "HTTPS" : `api.${edge.to.split(":")[1].split(" ")[0].toLowerCase()}`;

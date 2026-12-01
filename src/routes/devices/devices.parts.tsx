@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CategoryIcon, VolumeUpIcon } from "@/assets/icons/iconly/bold";
 import { MonitorIcon } from "@/assets/icons/custom";
 import devicesStyles from "./devices.module.scss";
+import { Remote } from "@/routes/devices/remote.part";
 import { Device, DeviceKind, FoundDevice, Playback } from "@/interfaces/devices.interface";
 import { ButtonWidget, CardWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, SwapWidget, TagWidget } from "@/widget";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -70,8 +71,9 @@ const List: React.FC<{
 	checks: Record<string, DeviceCheck>;
 	checking: string | null;
 	onCheck: (device: Device) => void;
+	onRemote: (device: Device) => void;
 	onForget: (device: Device) => void;
-}> = ({ devices, checks, checking, onCheck, onForget }) => {
+}> = ({ devices, checks, checking, onCheck, onRemote, onForget }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const deviceEntries = useLeavingList(devices, device => device.name);
@@ -135,6 +137,14 @@ const List: React.FC<{
 								</RevealWidget>
 							</span>
 							<span className={devicesStyles.device__actions}>
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t("devices.list.remote")}
+									isDisabled={!device.isOnline}
+									onClick={() => onRemote(device)}
+								/>
 								<ButtonWidget
 									variant="secondary"
 									size="small"
@@ -315,4 +325,4 @@ const Skeleton: React.FC = () => (
 
 Skeleton.displayName = "Devices.Skeleton";
 
-export const Devices = { Icon, List, Found, Usage, Skeleton }
+export const Devices = { Icon, List, Found, Usage, Remote, Skeleton }

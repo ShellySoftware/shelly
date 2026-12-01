@@ -25,6 +25,7 @@ export const DevicesRoute: React.FC = () => {
 	const [addError, setAddError] = useState<string | null>(null);
 	const [isAdding, setIsAdding] = useState(false);
 	const [forgetting, setForgetting] = useState<Device | null>(null);
+	const [remote, setRemote] = useState<Device | null>(null);
 	const [isForgetting, setIsForgetting] = useState(false);
 	const nameRef = useRef<HTMLInputElement>(null);
 	const load = useCallback(async () => {
@@ -126,6 +127,7 @@ export const DevicesRoute: React.FC = () => {
 							checks={checks}
 							checking={checking}
 							onCheck={device => void check(device)}
+							onRemote={setRemote}
 							onForget={setForgetting}
 						/>
 						<div className={devicesStyles.devices__side}>
@@ -252,6 +254,10 @@ export const DevicesRoute: React.FC = () => {
 					</div>
 				)}
 			</PopupWidget>
+			<Devices.Remote
+				device={remote}
+				onClose={() => setRemote(null)}
+			/>
 		</main>
 	);
 }

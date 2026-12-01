@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useParams } from "react-router-dom";
+import { IS_AI_READY } from "@/constants/features.constant";
 import settingsStyles from "./settings.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
@@ -12,7 +13,7 @@ import { ButtonWidget, CrossfadeWidget, NoticeWidget, PopupWidget, RevealWidget,
 import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
 import { serverName } from "@/utils/server-name.util";
 
-const SECTIONS: SettingsSection[] = ["security", "sessions", "server", "ai", "github", "notifications", "app"];
+const SECTIONS: SettingsSection[] = ["security", "sessions", "server", ...(IS_AI_READY ? ["ai" as const] : []), "github", "notifications", "app"];
 
 export const SettingsRoute: React.FC = () => {
 	const { t } = useTranslation();
@@ -153,7 +154,7 @@ export const SettingsRoute: React.FC = () => {
 								/>
 							)}
 							{section === "server" && <Settings.Backup />}
-							{section === "ai" && <Settings.Ai />}
+							{IS_AI_READY && section === "ai" && <Settings.Ai />}
 							{section === "github" && <Settings.Github />}
 							{section === "notifications" && (
 								<Settings.Notifications

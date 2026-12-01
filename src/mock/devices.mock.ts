@@ -1,4 +1,4 @@
-import { Device, FoundDevice, Playback } from "@/interfaces/devices.interface";
+import { Device, DeviceOperation, FoundDevice, Playback } from "@/interfaces/devices.interface";
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -49,3 +49,27 @@ export const deviceAddMock = (key: string, name: string, now = Date.now()): Devi
 export const deviceCheckMock = (name: string): Playback => (name === "tv"
 	? { state: "playing", title: "Дюна: Часть вторая", position: 3725, duration: 9960, volume: 0.35 }
 	: { state: "idle", title: null, position: null, duration: null, volume: 0.2 });
+
+const playbacks = new Map<string, { playback: Playback; at: number }>();
+
+const playbackOf = (name: string): Playback => {
+	const known = playbacks.get(name) ?? { playback: deviceCheckMock(name), at: Date.now() }
+	const { playback, at } = known;
+	if (playback.state !== "playing" || playback.position === null) return playback;
+	const position = Math.min(playback.duration ?? Number.POSITIVE_INFINITY, playback.position + (Date.now() - at) / 1000);
+	return { ...playback, position }
+}
+
+export const deviceControlMock = (name: string, operation: DeviceOperation, body: Record<string, unknown> = {}): Playback => {
+	const current = playbackOf(name);
+	const next: Playback = operation === "play"
+		? { state: "playing", title: String(body.title ?? body.path ?? "Видео"), position: 0, duration: 5400, volume: current.volume ?? 0.3 }
+		: operation === "pause" ? { ...current, state: "paused" }
+		: operation === "resume" ? { ...current, state: "playing" }
+		: operation === "stop" ? { state: "idle", title: null, position: null, duration: null, volume: current.volume }
+		: operation === "seek" ? { ...current, position: Number(body.seconds) }
+		: operation === "volume" ? { ...current, volume: Number(body.level) }
+		: current;
+	playbacks.set(name, { playback: next, at: Date.now() });
+	return next;
+}

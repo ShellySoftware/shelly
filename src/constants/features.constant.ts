@@ -1,0 +1,1 @@
+export const IS_AI_READY = false;

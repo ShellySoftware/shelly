@@ -8,6 +8,7 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { usePanelWidth, useStoredFlag } from "@/hooks/panel-width.use";
 import { isString, isStringList, useStoredState } from "@/hooks/stored-state.use";
 import { CloseIcon, FormatIcon, PanelRightIcon } from "@/assets/icons/custom";
+import { IS_AI_READY } from "@/constants/features.constant";
 import { FORMAT_SHORTCUT } from "@/constants/shortcut.constant";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
@@ -123,7 +124,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 
 	useEffect(() => {
 		const ask = searchParams.get("ask");
-		if (!ask) return;
+		if (!ask || !IS_AI_READY) return;
 		setSide("ai");
 		setAskPrompt(ask);
 		setSearchParams(current => {
@@ -224,7 +225,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	}, []);
 
 	useEffect(() => subscribe<{ project: string; prompt: string }>("editor:ask", ask => {
-		if (ask.project !== id) return;
+		if (ask.project !== id || !IS_AI_READY) return;
 		setSide("ai");
 		setAskPrompt(ask.prompt);
 	}), [id]);
@@ -615,7 +616,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 								label={t("editor.side.label")}
 								options={[
 									{ value: "docs", label: t("editor.side.docs") },
-									{ value: "ai", label: t("editor.side.ai") },
+									...(IS_AI_READY ? [{ value: "ai" as const, label: t("editor.side.ai") }] : []),
 									{ value: "git", label: t("editor.side.git"), badge: git.overview?.status.changes.length }
 								]}
 								value={side}

@@ -991,7 +991,8 @@
 	}
 
 	.map__node--endpoint &,
-	.map__node--job & {
+	.map__node--job &,
+	.map__node--trigger & {
 		background-color: var(--base-color-accent-soft);
 		color: var(--base-color-accent);
 	}
@@ -1005,7 +1006,8 @@
 	}
 
 	.map__node--network &,
-	.map__node--notify & {
+	.map__node--notify &,
+	.map__node--device & {
 		background-color: var(--base-color-success-soft);
 		color: var(--base-color-success);
 	}

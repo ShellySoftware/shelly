@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CategoryIcon, GlobeIcon, NotificationIcon, PaperIcon, SendIcon, SwapIcon, TimeCircleIcon } from "@/assets/icons/iconly/bold";
-import { BoxIcon, CloudIcon, DiskIcon } from "@/assets/icons/custom";
+import { CategoryIcon, GlobeIcon, NotificationIcon, PaperIcon, SendIcon, ShowIcon, SwapIcon, TimeCircleIcon } from "@/assets/icons/iconly/bold";
+import { BoxIcon, CloudIcon, DiskIcon, MonitorIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
 import { projectsApi } from "@/api/projects.api";
 import { MapEdge, MapEdgeKind, MapNode, MapNodeKind, ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
@@ -34,12 +34,14 @@ const ICONS: Record<MapNodeKind, IconComponent> = {
 	site: GlobeIcon,
 	endpoint: SwapIcon,
 	job: TimeCircleIcon,
+	trigger: ShowIcon,
 	table: CategoryIcon,
 	store: BoxIcon,
 	volume: DiskIcon,
 	remote: CloudIcon,
 	network: SendIcon,
-	notify: NotificationIcon
+	notify: NotificationIcon,
+	device: MonitorIcon
 }
 
 const EDGE_KINDS: MapEdgeKind[] = ["calls", "reads", "writes", "sends"];
@@ -78,7 +80,7 @@ const offsetIn = (element: HTMLElement, scene: HTMLElement): { x: number; y: num
 	}
 	return { x, y }
 }
-const CODE_KINDS = new Set<MapNodeKind>(["endpoint", "table", "store", "volume", "remote", "network", "job"]);
+const CODE_KINDS = new Set<MapNodeKind>(["endpoint", "table", "store", "volume", "remote", "network", "job", "trigger", "device"]);
 
 const chainOf = (edges: MapEdge[], start: string): { nodes: Set<string>; edges: Set<MapEdge> } => {
 	const nodes = new Set([start]);

@@ -9,7 +9,10 @@ import { primeCache, useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { dialogApi } from "@/api/dialog.api";
+import { devicesApi } from "@/api/devices.api";
 import { filesApi } from "@/api/files.api";
+import { Device } from "@/interfaces/devices.interface";
+import { Remote } from "@/routes/devices/remote.part";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import { FileViewerPopup } from "@/routes/files/viewer/file-viewer.popup";
 import { Files, SelectMode } from "@/routes/files/files.parts";
@@ -48,6 +51,11 @@ export const FilesRoute: React.FC = () => {
 	const [nameError, setNameError] = useState<string | null>(null);
 	const [isNaming, setIsNaming] = useState(false);
 	const [sharing, setSharing] = useState<FileEntry | null>(null);
+	const [casting, setCasting] = useState<FileEntry | null>(null);
+	const [castDevices, setCastDevices] = useState<Device[] | null>(null);
+	const [castingTo, setCastingTo] = useState<string | null>(null);
+	const [castError, setCastError] = useState<string | null>(null);
+	const [remote, setRemote] = useState<Device | null>(null);
 	const [shareDays, setShareDays] = useState("7");
 	const [share, setShare] = useState<FileShare | null>(null);
 	const [openShares, setOpenShares] = useState(0);
@@ -360,6 +368,31 @@ export const FilesRoute: React.FC = () => {
 		}
 	}
 
+	const startCast = (entry: FileEntry) => {
+		setCasting(entry);
+		setCastError(null);
+		setCastDevices(null);
+		void devicesApi.list().then(setCastDevices).catch(caught => {
+			setCastDevices([]);
+			setCastError(errorMessage(caught));
+		});
+	}
+
+	const cast = async (device: Device) => {
+		if (!casting) return;
+		setCastingTo(device.name);
+		setCastError(null);
+		try {
+			await devicesApi.control(device.name, "play", { volume, path: casting.path, title: casting.name });
+			setCasting(null);
+			setRemote(device);
+		} catch (caught) {
+			setCastError(errorMessage(caught));
+		} finally {
+			setCastingTo(null);
+		}
+	}
+
 	const startShare = (entry: FileEntry) => {
 		setShare(null);
 		setIsCopied(false);
@@ -582,6 +615,7 @@ export const FilesRoute: React.FC = () => {
 											onOpen={openEntry}
 											onDownload={picked => void downloadMany(picked)}
 											onShare={startShare}
+											onCast={startCast}
 											onRename={startRename}
 											onRemove={picked => void removeMany(picked)}
 										/>
@@ -793,6 +827,53 @@ export const FilesRoute: React.FC = () => {
 					{t("files.trash.confirm-text", { count: trash?.length ?? 0 })}
 				</StyledTextWidget>
 			</PopupWidget>
+			<PopupWidget
+				isOpen={!!casting}
+				title={t("files.cast.title")}
+				subtitle={casting?.name}
+				closeLabel={t("files.close")}
+				onClose={() => setCasting(null)}
+			>
+				<div className={filesStyles.cast}>
+					{castDevices === null && (
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={filesStyles.text}
+						>
+							{t("files.cast.loading")}
+						</StyledTextWidget>
+					)}
+					{castDevices && castDevices.length === 0 && !castError && (
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={filesStyles.text}
+						>
+							{t("files.cast.empty")}
+						</StyledTextWidget>
+					)}
+					{castDevices?.map(device => (
+						<button
+							key={device.name}
+							type="button"
+							disabled={!device.isOnline || castingTo !== null}
+							className={filesStyles.cast__device}
+							onClick={() => void cast(device)}
+						>
+							<span className={filesStyles.cast__name}>{device.title}</span>
+							<span className={filesStyles.text}>
+								{castingTo === device.name ? t("files.cast.starting") : device.isOnline ? device.model : t("files.cast.offline")}
+							</span>
+						</button>
+					))}
+					{castError && <NoticeWidget tone="danger">{castError}</NoticeWidget>}
+				</div>
+			</PopupWidget>
+			<Remote
+				device={remote}
+				onClose={() => setRemote(null)}
+			/>
 			<FileViewerPopup
 				volume={volume}
 				entry={viewing}
