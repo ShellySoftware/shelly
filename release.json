@@ -1,8 +1,8 @@
 {
 	"notes": {
-		"en": "The first public release of the Shelly app.",
-		"ru": "Первый публичный выпуск приложения Shelly."
+		"en": "The app asks for new project permissions after you create, import or deploy a project. Projects can show short messages with app.toast. The Storage page sets volume limits. The journal explains when a project ran out of memory.",
+		"ru": "Приложение спрашивает про новые разрешения проекта после создания, импорта и выкладки. Проекты могут показывать короткие сообщения через app.toast. На странице «Хранилища» можно задать лимит тома. Журнал объясняет, когда проекту не хватило памяти."
 	},
 	"critical": false,
-	"requires": null
+	"requires": "0.0.2"
 }
