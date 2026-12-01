@@ -8,6 +8,7 @@ import { BackIcon, ForwardIcon, PauseIcon, PlayIcon, VolumeIcon } from "@/routes
 import { clockOf } from "@/routes/files/viewer/video.viewer";
 import { NoticeWidget, PopupWidget, StyledTextWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { formatPercent } from "@/utils/format.util";
 
 const POLL_MS = 2000;
 const TICK_MS = 500;
@@ -19,7 +20,7 @@ export const CASTABLE = /\.(mp4|m4v|mov|mkv|webm|avi|ts|mp3|m4a|aac|flac|wav|ogg
 const isActive = (playback: Playback | null): boolean => playback?.state === "playing" || playback?.state === "paused" || playback?.state === "buffering";
 
 export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = ({ device, onClose }) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const name = device?.name ?? null;
 	const [playback, setPlayback] = useState<Playback | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -99,7 +100,7 @@ export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = 
 		<PopupWidget
 			isOpen={!!device}
 			title={t("devices.remote.title")}
-			subtitle={shown?.title}
+			subtitle={shown ? `${shown.name} · ${shown.title}` : undefined}
 			closeLabel={t("devices.remote.close")}
 			onClose={onClose}
 		>
@@ -202,7 +203,7 @@ export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = 
 						style={{ "--played": `${(volume ?? playback?.volume ?? 0) * 100}%` } as React.CSSProperties}
 						onChange={event => setVolume(Number(event.target.value))}
 					/>
-					<span className={remoteStyles.remote__percent}>{Math.round((volume ?? playback?.volume ?? 0) * 100)}%</span>
+					<span className={remoteStyles.remote__percent}>{formatPercent(volume ?? playback?.volume ?? 0, i18n.language)}</span>
 				</label>
 				{error && <NoticeWidget tone="danger">{error}</NoticeWidget>}
 			</div>

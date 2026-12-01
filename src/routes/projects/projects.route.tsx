@@ -328,7 +328,7 @@ export const ProjectsRoute: React.FC = () => {
 						options={TABS.map(value => ({
 							value,
 							label: t(`projects.tabs.${value}`),
-							disabledHint: value === "interface" && !projectInterface(project ?? listed) ? t("projects.tabs.no-interface") : undefined
+							disabledHint: value === "interface" && !projectInterface(project ?? listed) && !(project ?? listed).permissions.some(permission => permission.kind === "public") ? t("projects.tabs.no-interface") : undefined
 						}))}
 						value={tab}
 						onChange={value => navigate(value === "settings" ? `/projects/${listed.id}` : `/projects/${listed.id}/${value}`, { replace: true })}

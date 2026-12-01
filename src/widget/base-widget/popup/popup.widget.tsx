@@ -19,10 +19,11 @@ export const PopupWidget = React.memo<{
 	footer?: React.ReactNode;
 	footerNote?: React.ReactNode;
 	size?: "default" | "wide" | "viewer";
+	position?: "center" | "top";
 	tone?: "default" | "danger";
 	actions?: React.ReactNode;
 	onClose: () => void;
-}>(({ isOpen, title, subtitle, closeLabel, children, footer, footerNote, size = "default", tone = "default", actions, onClose }) => {
+}>(({ isOpen, title, subtitle, closeLabel, children, footer, footerNote, size = "default", position = "center", tone = "default", actions, onClose }) => {
 	const pressedOnBackdrop = useRef(false);
 	const cardRef = useRef<HTMLDivElement>(null);
 
@@ -34,7 +35,12 @@ export const PopupWidget = React.memo<{
 			{isOpen && (
 				<motion.div
 					data-modal-overlay
-					className={popupStyles["popup-widget"]}
+					className={clsx(
+						popupStyles["popup-widget"],
+						{
+							[popupStyles["popup-widget--top"]]: position === "top"
+						}
+					)}
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}

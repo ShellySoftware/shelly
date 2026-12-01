@@ -13,6 +13,8 @@ import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const capitalized = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 const VARIABLE_PATTERN = /\b([A-Z][A-Z0-9_]{2,})\b[^\n]*\b(?:not set|missing|undefined|required)\b/;
 
 const dayKey = (time: number): string => {
@@ -243,7 +245,7 @@ const Related: React.FC<{ entry: JournalEntry; onReveal: (id: number) => void; o
 			{facet && context[facet] && (
 				<div>
 					<ButtonWidget
-						variant="tertiary"
+						variant="secondary"
 						size="small"
 						borderRadius="12px"
 						text={t(`journal.related.all-${facet}`)}
@@ -457,7 +459,7 @@ const Details: React.FC<{ entry: JournalEntry; onFilter: (filter: JournalFilter)
 					/>
 				)}
 				<ButtonWidget
-					variant="tertiary"
+					variant="secondary"
 					size="small"
 					borderRadius="12px"
 					text={isCopied ? t("journal.details.copied") : t("journal.details.copy")}
@@ -689,7 +691,7 @@ const List: React.FC<{
 								weight="w500"
 								className={journalStyles.day}
 							>
-								{key === today ? t("journal.today") : key === yesterday ? t("journal.yesterday") : day.format(head.at)}
+								{key === today ? t("journal.today") : key === yesterday ? t("journal.yesterday") : capitalized(day.format(head.at))}
 							</StyledTextWidget>
 						)}
 						{row.type === "entry" ? (

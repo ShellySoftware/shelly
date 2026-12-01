@@ -51,7 +51,7 @@ export const Status: React.FC<{
 
 	const rows: [string, string][] = [
 		[t("projects.status.state"), t(project.isRunning ? "projects.running" : "projects.stopped")],
-		[t("projects.status.uptime"), project.isRunning && project.startedAt ? formatDays(Date.now() - project.startedAt, i18n.language) : "—"],
+		...(project.isRunning && project.startedAt ? [[t("projects.status.uptime"), formatDays(Date.now() - project.startedAt, i18n.language)] as [string, string]] : []),
 		[t("projects.status.version"), project.version]
 	];
 	if (volume) rows.push([t("projects.status.volume"), volume]);

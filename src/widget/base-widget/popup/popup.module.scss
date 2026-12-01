@@ -22,6 +22,15 @@
 		outline: none;
 	}
 
+	&--top {
+		align-items: flex-start;
+		padding-top: max(var(--spacing-extra-large), 12vh);
+	}
+
+	&--top &__card {
+		max-height: calc(100vh - var(--title-window-height, 0px) - max(var(--spacing-extra-large), 12vh) - var(--spacing-extra-large));
+	}
+
 	&__card--wide {
 		max-width: 640px;
 	}

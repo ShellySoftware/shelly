@@ -835,7 +835,7 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 					<StyledTextWidget
 						size="s12"
 						weight="w400"
-						className={editorStyles.doc__text}
+						className={editorStyles.docs__empty}
 					>
 						{t("editor.docs.empty")}
 					</StyledTextWidget>

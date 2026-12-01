@@ -367,7 +367,7 @@ export const EditorGit: React.FC<{
 							weight="w400"
 							className={editorStyles.git__shortcut}
 						>
-							{t("editor.git.commit-shortcut", { keys: IS_MAC ? "⌘ Enter" : "Ctrl Enter" })}
+							{t("editor.git.commit-shortcut", { keys: IS_MAC ? "⌘+Enter" : "Ctrl+Enter" })}
 						</StyledTextWidget>
 					</form>
 					<StyledTextWidget

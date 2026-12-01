@@ -9,6 +9,29 @@ import { ButtonWidget, PopupWidget } from "@/widget";
 import { formatBytes } from "@/utils/format.util";
 import { PreviewKind, previewKind, typeLabel } from "@/utils/file-preview.util";
 
+class ViewerBoundary extends React.Component<{ text: string; action: string; children: React.ReactNode }, { isBroken: boolean }> {
+	state = { isBroken: false }
+
+	static getDerivedStateFromError() {
+		return { isBroken: true }
+	}
+
+	render() {
+		if (!this.state.isBroken) return this.props.children;
+		return (
+			<ViewerMessage text={this.props.text}>
+				<ButtonWidget
+					variant="secondary"
+					size="small"
+					borderRadius="12px"
+					text={this.props.action}
+					onClick={() => window.location.reload()}
+				/>
+			</ViewerMessage>
+		);
+	}
+}
+
 const VIEWERS: Record<PreviewKind, React.LazyExoticComponent<React.FC<ViewerProps>>> = {
 	image: lazy(() => import("./image.viewer").then(module => ({ default: module.ImageViewer }))),
 	raster: lazy(() => import("./image.viewer").then(module => ({ default: module.RasterViewer }))),
@@ -144,16 +167,22 @@ export const FileViewerPopup: React.FC<{
 					{opened.status === "loading" && <ViewerLoading />}
 					{opened.status === "unavailable" && <ViewerMessage text={t("files.viewer.unavailable")} />}
 					{opened.status === "ready" && entry && (
-						<Suspense fallback={<ViewerLoading />}>
-							<Viewer
-								key={entry.path}
-								url={opened.url}
-								entry={entry}
-								volume={volume}
-								siblings={files}
-								onOpen={onNavigate}
-							/>
-						</Suspense>
+						<ViewerBoundary
+							key={entry.path}
+							text={t("files.viewer.load-failed")}
+							action={t("files.viewer.reload")}
+						>
+							<Suspense fallback={<ViewerLoading />}>
+								<Viewer
+									key={entry.path}
+									url={opened.url}
+									entry={entry}
+									volume={volume}
+									siblings={files}
+									onOpen={onNavigate}
+								/>
+							</Suspense>
+						</ViewerBoundary>
 					)}
 				</div>
 			</ViewerSlots.Provider>

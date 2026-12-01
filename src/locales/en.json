@@ -84,7 +84,7 @@
 		"sign-out": {
 			"label": "Sign out",
 			"title": "Sign out of Shelly?",
-			"text": "You will need the password and a code from the app to come back. Theme and language are now in Settings → App.",
+			"text": "To come back you will need the password and the code from the app.",
 			"cancel": "Cancel"
 		}
 	},
@@ -456,7 +456,9 @@
 				"size": "Size",
 				"modified": "Modified",
 				"path": "Path"
-			}
+			},
+			"load-failed": "The viewer did not load. Reload the window — this happens after the app updates.",
+			"reload": "Reload the window"
 		},
 		"drop": {
 			"hint": "Drop to upload here",
@@ -717,7 +719,8 @@
 			"reload": "Reload",
 			"stopped": "The project is stopped — start it to open the interface.",
 			"note": "The project itself serves this page. It is opened in a separate frame and cannot see the rest of the app.",
-			"browser": "Open in the browser"
+			"browser": "Open in the browser",
+			"none": "The project has no interface page. Below — whether its API is open to the internet."
 		},
 		"code": {
 			"title": "Code",
@@ -838,7 +841,8 @@
 				"domain": "Own domain",
 				"jobs": "Scheduled jobs",
 				"notify": "Notifications",
-				"network": "Internet: {{target}}"
+				"network": "Internet: {{target}}",
+				"gpu": "Graphics card"
 			},
 			"hints": {
 				"volume": "Read and write files in this volume.",
@@ -848,7 +852,8 @@
 				"domain": "Answer on its own domain through Cloudflare Tunnel.",
 				"jobs": "Run its code on a schedule, even when the app is closed.",
 				"notify": "Send notifications to the app.",
-				"network": "Reach this address on the internet. Every other address stays closed."
+				"network": "Reach this address on the internet. Every other address stays closed.",
+				"gpu": "Heavy work on the server's graphics card, like upscaling photos and video."
 			},
 			"note": "The project declares what it needs. Without a permission the feature is simply unavailable to it — the rest keeps working.",
 			"public-elsewhere": "Turned on together with the public site on the Interface tab.",
@@ -858,7 +863,7 @@
 		"create": {
 			"title": "New project",
 			"name": "Name",
-			"id": "Id",
+			"id": "ID",
 			"id-hint": "Its address will be /apps/{{id}}. The id cannot be changed later.",
 			"id-invalid": "2–32 small latin letters, digits or -, starting with a letter",
 			"submit": "Create",
@@ -912,7 +917,8 @@
 			"folder-picked_one": "{{name}} · {{count}} file",
 			"folder-picked_other": "{{name}} · {{count}} files",
 			"folder-hint": "node_modules, dist, .git and build caches are not uploaded. Shelly leaves out files over 10 MB and files with names it cannot keep.",
-			"folder-too-big": "The folder is too big: over 5000 files or 60 MB without node_modules and dist. Remove what is not needed or import it from a repository."
+			"folder-too-big": "The folder is too big: over 5000 files or 60 MB without node_modules and dist. Remove what is not needed or import it from a repository.",
+			"no-repositories": "No repositories of yours here: connect GitHub in Settings → GitHub, or paste a link to any public repository above."
 		},
 		"delete": {
 			"button": "Delete the project",
@@ -1300,7 +1306,13 @@
 				"notifications": "Notifications",
 				"log": "Logs",
 				"media": "Images, video and audio",
-				"useMedia": "Images, video and audio"
+				"useMedia": "Images, video and audio",
+				"gpu": "Graphics card",
+				"journal": "Server journal",
+				"socket": "WebSocket",
+				"useSocket": "WebSocket",
+				"device": "Devices",
+				"password": "Passwords"
 			},
 			"permission": "needs permission: {{permission}}",
 			"permissions": {
@@ -1311,7 +1323,8 @@
 				"domain": "own domain",
 				"jobs": "scheduled jobs",
 				"notify": "notifications",
-				"network": "internet address"
+				"network": "internet address",
+				"gpu": "the graphics card"
 			}
 		},
 		"side": {
@@ -1725,7 +1738,7 @@
 			"updating": "Updating to {{version}}…",
 			"available-critical": "Important update: {{version}}",
 			"app": "Shelly app {{version}}",
-			"app-auto": "App updates are checked at start"
+			"app-auto": "App updates are checked at start."
 		},
 		"backup": {
 			"title": "Backup",
@@ -1915,7 +1928,8 @@
 			"disconnect": "Disconnect",
 			"expired": "The code has expired. Try again.",
 			"denied": "Access was not allowed on GitHub."
-		}
+		},
+		"subtitle-basic": "Sign-in and sessions, the server itself, GitHub, notifications and the look of the app."
 	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",

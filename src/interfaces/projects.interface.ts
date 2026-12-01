@@ -70,7 +70,7 @@ export interface ProjectLog {
 	text: string;
 }
 
-export type PermissionKind = "volume" | "remote" | "device" | "public" | "domain" | "jobs" | "notify" | "network";
+export type PermissionKind = "volume" | "remote" | "device" | "public" | "domain" | "jobs" | "notify" | "network" | "gpu";
 
 export interface ProjectPermission {
 	key: string;

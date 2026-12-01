@@ -151,7 +151,7 @@ const SDK_GROUPS: { key: SdkDocGroupKey; hint: string; module: SdkModule }[] = [
 const CONFIG_SECTIONS = ["defineProject", "allow", "setting"];
 
 const SECTION_ORDER = [
-	"defineProject", "allow", "setting", "settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "journal", "database", "store",
+	"defineProject", "allow", "setting", "settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "gpu", "journal", "database", "store",
 	"devices", "server", "notifications", "project", "app", "log", "useApi", "useLive", "useSocket", "useMedia", "useAppTheme"
 ];
 

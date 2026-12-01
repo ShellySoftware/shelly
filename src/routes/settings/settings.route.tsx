@@ -96,7 +96,7 @@ export const SettingsRoute: React.FC = () => {
 			)}
 			<div className={settingsStyles.settings__hello}>
 				<h1>{t("settings.title")}</h1>
-				<p>{t("settings.subtitle")}</p>
+				<p>{t(IS_AI_READY ? "settings.subtitle" : "settings.subtitle-basic")}</p>
 			</div>
 			<RevealWidget isOpen={status === "error" && !data}>
 				<NoticeWidget

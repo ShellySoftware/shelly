@@ -10,7 +10,7 @@ export interface Segment {
 }
 
 export const SegmentsWidget: React.FC<{ segments: Segment[] }> = ({ segments }) => {
-	const columns = { gridTemplateColumns: segments.map(segment => `minmax(88px, ${segment.weight}fr)`).join(" ") }
+	const columns = { gridTemplateColumns: segments.map(segment => `minmax(56px, ${segment.weight}fr)`).join(" ") }
 
 	return (
 		<div className={segmentsStyles["segments-widget"]}>

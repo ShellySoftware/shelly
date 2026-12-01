@@ -121,6 +121,10 @@ const DOCS: Doc[] = [
 	allow("domain", "domain", null, { en: "Lets the project be connected to its own domain.", ru: "Разрешает подключить к проекту собственный домен." }, "allow.domain()"),
 	allow("jobs", "jobs", null, { en: "Lets the project run background tasks.", ru: "Разрешает проекту фоновые задачи." }, "allow.jobs()"),
 	allow("notifications", "notify", null, { en: "Lets the project send notifications to the app.", ru: "Разрешает проекту присылать уведомления в приложение." }, "allow.notifications()"),
+	allow("gpu", "gpu", null, {
+		en: "Asks for the server's graphics cards for heavy work like upscaling photos and video. The owner chooses which cards the project gets; each card is shared, so the work waits in its queue with other projects.",
+		ru: "Просит видеокарты сервера для тяжёлой работы вроде апскейла фото и видео. Какие карты достанутся проекту, выбирает владелец; каждая карта общая, поэтому работа ждёт в её очереди вместе с другими проектами."
+	}, "allow.gpu()"),
 	setting("volume", "", { en: "A ZFS volume picked in the project settings.", ru: "Том ZFS, который выбирают в настройках проекта." }, [], "volume: setting.volume()"),
 	setting("number", "options: { min: number; max: number; default: number }", { en: "A whole number within limits.", ru: "Целое число в заданных пределах." },
 		[{ name: "options", text: { en: "The smallest and largest value and the starting one.", ru: "Наименьшее, наибольшее и начальное значение." } }], "trashDays: setting.number({ min: 1, max: 365, default: 30 })"),
@@ -328,6 +332,109 @@ const DOCS: Doc[] = [
 		],
 		permission: "notify",
 		example: "const answer = await notifications.ask(`Delete ${duplicates.length} duplicates?`, [\"Delete\", \"Keep\"]);\nif (answer === \"Delete\") await removeAll(duplicates);"
+	},
+	{
+		name: "gpu.cards",
+		signature: "gpu.cards(): Promise<{ id: string; name: string; vendor: \"nvidia\" | \"amd\" | \"intel\"; memory: number; isBusy: boolean }[]>",
+		summary: {
+			en: "Lists the graphics cards the owner lets the project use: a server may have several, like the graphics in the processor and a separate card. An empty list means no card or no permission.",
+			ru: "Перечисляет видеокарты, которые владелец разрешил проекту: на сервере их может быть несколько, например графика в процессоре и отдельная карта. Пустой список — карты нет или нет разрешения."
+		},
+		parameters: [],
+		permission: "gpu",
+		example: "const cards = await gpu.cards();\nif (cards.length === 0) log.warn(\"no graphics card, upscaling is off\");\nconst biggest = cards.sort((a, b) => b.memory - a.memory)[0];"
+	},
+	{
+		name: "gpu.upscale",
+		signature: "gpu.upscale(source: { volume: Volume | string; path: string }, options?: { scale?: 2 | 4; to?: string; card?: string; cards?: \"all\" | string[]; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>",
+		summary: {
+			en: "Makes a photo or a video larger and sharper on graphics cards (Real-ESRGAN, video through ffmpeg). The result is a new file next to the original. Each card has its own queue, and Shelly picks a free one with the most video memory. With cards, a long video is cut into pieces of a minute or two, the pieces go to several cards at once (a faster card gets more of them) and are joined back with the original sound; a failed piece is redone on another card. A long video takes minutes, so call it from a job.",
+			ru: "Увеличивает фото или видео и делает их чётче на видеокартах (Real-ESRGAN, видео — через ffmpeg). Результат — новый файл рядом с оригиналом. У каждой карты своя очередь, и Shelly берёт свободную с наибольшей видеопамятью. С cards длинное видео режется на куски по минуте-две, куски идут на несколько карт сразу (быстрой достаётся больше) и склеиваются обратно с исходным звуком; упавший кусок переделывается на другой карте. Длинное видео занимает минуты, поэтому вызывайте из задачи."
+		},
+		parameters: [
+			{ name: "source", text: { en: "The file on a volume the project may use.", ru: "Файл на томе, к которому у проекта есть доступ." } },
+			{ name: "options.scale", text: { en: "2 or 4 times; 2 by default.", ru: "Во сколько раз, 2 или 4; по умолчанию 2." } },
+			{ name: "options.to", text: { en: "Where to save, like upscaled/photo.png; next to the original with a suffix by default.", ru: "Куда сохранить, например upscaled/photo.png; по умолчанию рядом с оригиналом с приставкой." } },
+			{ name: "options.card", text: { en: "The id of a card from gpu.cards(), to run on that card only; any free card by default.", ru: "id карты из gpu.cards(), чтобы работать только на ней; по умолчанию — любая свободная." } },
+			{ name: "options.cards", text: { en: "Share the work between cards: \"all\" for every card the project may use, or a list of ids. The owner may limit how many cards one project gets at once.", ru: "Поделить работу между картами: \"all\" — все карты, разрешённые проекту, или список id. Владелец может ограничить, сколько карт один проект получает одновременно." } },
+			{ name: "options.onProgress", text: { en: "Gets the share done, from 0 to 1.", ru: "Получает долю готового, от 0 до 1." } }
+		],
+		permission: "gpu",
+		example: "jobs.every(\"upscale-inbox\", \"15m\", async () => {\n\tfor (const file of await photos.list(\"inbox\")) {\n\t\tawait gpu.upscale({ volume: photos, path: file.path }, { scale: 4, to: `upscaled/${file.name}` });\n\t}\n});\n\nawait gpu.upscale({ volume: movies, path: \"Dune.mkv\" }, { scale: 2, cards: \"all\", onProgress: part => log.info(`${Math.round(part * 100)}%`) });"
+	},
+	{
+		name: "gpu.transcode",
+		signature: "gpu.transcode(source: { volume: Volume | string; path: string }, options: { to: string; codec?: \"h264\" | \"hevc\" | \"av1\"; height?: number; quality?: \"small\" | \"balanced\" | \"best\"; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; sizeBytes: number }>",
+		summary: {
+			en: "Re-encodes a video on a graphics card: to play an old TV can not handle, to make a phone copy, or to shrink an archive two or three times with HEVC or AV1. The graphics built into Intel processors (Quick Sync) does this almost without loading the server.",
+			ru: "Перекодирует видео на видеокарте: чтобы фильм пошёл на старом телевизоре, чтобы сделать копию для телефона или чтобы сжать архив в 2–3 раза в HEVC или AV1. Встроенная графика процессоров Intel (Quick Sync) делает это почти без нагрузки на сервер."
+		},
+		parameters: [
+			{ name: "source", text: { en: "The video on a volume the project may use.", ru: "Видео на томе, к которому у проекта есть доступ." } },
+			{ name: "options.to", text: { en: "Where to save the new file.", ru: "Куда сохранить новый файл." } },
+			{ name: "options.codec", text: { en: "h264 plays everywhere, hevc and av1 are smaller; hevc by default.", ru: "h264 играет везде, hevc и av1 меньше; по умолчанию hevc." } },
+			{ name: "options.height", text: { en: "Lower the picture, like 1080 or 720; the original by default.", ru: "Уменьшить картинку, например до 1080 или 720; по умолчанию — как в оригинале." } }
+		],
+		permission: "gpu",
+		example: "await gpu.transcode({ volume: movies, path: \"Holiday.mov\" }, { to: \"Holiday.mp4\", codec: \"av1\", quality: \"small\" });"
+	},
+	{
+		name: "gpu.transcribe",
+		signature: "gpu.transcribe(source: { volume: Volume | string; path: string }, options?: { language?: string; subtitles?: string; translateTo?: string }): Promise<{ text: string; language: string; segments: { start: number; end: number; text: string }[] }>",
+		summary: {
+			en: "Turns speech in an audio or a video into text with Whisper on a graphics card, without sending anything outside: subtitles for films and home videos, text of voice messages, search by words inside recordings.",
+			ru: "Превращает речь в аудио или видео в текст с помощью Whisper на видеокарте, ничего не отправляя наружу: субтитры для фильмов и домашних видео, текст голосовых сообщений, поиск по словам внутри записей."
+		},
+		parameters: [
+			{ name: "source", text: { en: "An audio or a video file.", ru: "Аудио- или видеофайл." } },
+			{ name: "options.language", text: { en: "Like ru or en; found by itself by default.", ru: "Например ru или en; по умолчанию определяется сам." } },
+			{ name: "options.subtitles", text: { en: "Also save subtitles to this .srt or .vtt file.", ru: "Ещё сохранить субтитры в этот файл .srt или .vtt." } },
+			{ name: "options.translateTo", text: { en: "Translate the text to this language.", ru: "Перевести текст на этот язык." } }
+		],
+		permission: "gpu",
+		example: "const { text } = await gpu.transcribe({ volume: inbox, path: \"voice.ogg\" });\nawait notifications.send(text.slice(0, 200));"
+	},
+	{
+		name: "gpu.embed",
+		signature: "gpu.embed(input: string | { volume: Volume | string; path: string }): Promise<number[]>",
+		summary: {
+			en: "Turns a text or a picture into a list of numbers (CLIP) so the project can search photos by meaning — \"a dog on the beach\", \"a shop receipt\" — and find near duplicates. Keep the numbers in database and compare them; everything stays on the server.",
+			ru: "Превращает текст или картинку в набор чисел (CLIP), чтобы проект искал фото по смыслу — «собака на пляже», «чек из магазина» — и находил почти одинаковые снимки. Числа храните в database и сравнивайте; всё остаётся на сервере."
+		},
+		parameters: [{ name: "input", text: { en: "A text query or a picture on a volume.", ru: "Текст запроса или картинка на томе." } }],
+		permission: "gpu",
+		example: "const query = await gpu.embed(\"собака на пляже\");\nconst found = photos.filter(photo => similarity(photo.vector, query) > 0.3);"
+	},
+	{
+		name: "gpu.chat",
+		signature: "gpu.chat(messages: { role: \"system\" | \"user\" | \"assistant\"; text: string }[], options?: { model?: string; onToken?: (text: string) => void }): Promise<string>",
+		summary: {
+			en: "Asks a language model that runs on the server's own graphics cards (through Ollama or llama.cpp), so nothing leaves the home. Any open model works — from the Ollama library or a GGUF file from Hugging Face — if the server has the memory for it: before installing, Shelly estimates what the model needs and says whether it fits the video memory, fits only with RAM (slow) or does not fit. A big model can be spread over several cards. Models that exist only behind a provider's API are not run here. The owner installs the models; a project gets the answer word by word through onToken.",
+			ru: "Спрашивает языковую модель, которая работает на видеокартах самого сервера (через Ollama или llama.cpp), поэтому ничего не уходит из дома. Подходит любая открытая модель — из каталога Ollama или GGUF-файл с Hugging Face, — если серверу хватит памяти: перед установкой Shelly оценивает, сколько нужно модели, и говорит, влезет ли она в видеопамять, влезет только с оперативной памятью (медленно) или не влезет. Большую модель можно разложить на несколько карт. Модели, доступные только через API провайдера, здесь не запускаются. Модели ставит владелец; ответ можно получать по словам через onToken."
+		},
+		parameters: [
+			{ name: "messages", text: { en: "The conversation so far.", ru: "Переписка до этого момента." } },
+			{ name: "options.model", text: { en: "A model the owner installed, like qwen3:14b or a GGUF from Hugging Face; the owner's default by default.", ru: "Модель, которую установил владелец, например qwen3:14b или GGUF с Hugging Face; по умолчанию — выбранная владельцем." } },
+			{ name: "options.onToken", text: { en: "Gets the answer piece by piece while it is written.", ru: "Получает ответ по кусочкам, пока он пишется." } }
+		],
+		permission: "gpu",
+		example: "const answer = await gpu.chat([\n\t{ role: \"system\", text: \"Отвечай коротко.\" },\n\t{ role: \"user\", text: question }\n]);"
+	},
+	{
+		name: "gpu.run",
+		signature: "gpu.run(image: string, command: string[], options?: { volumes?: (Volume | string)[]; card?: string; timeout?: string; onOutput?: (line: string) => void }): Promise<{ exitCode: number; output: string }>",
+		summary: {
+			en: "Runs any tool that needs a graphics card in a separate container, under the same queues and permissions: a camera watcher, Stable Diffusion, your own model. Only the volumes listed are visible inside, and the container is removed when the command ends.",
+			ru: "Запускает любой инструмент, которому нужна видеокарта, в отдельном контейнере — под теми же очередями и разрешениями: распознавание на камерах, Stable Diffusion, своя модель. Внутри видны только перечисленные тома, а после команды контейнер удаляется."
+		},
+		parameters: [
+			{ name: "image", text: { en: "A Docker image, like ghcr.io/owner/tool:1.2.", ru: "Образ Docker, например ghcr.io/owner/tool:1.2." } },
+			{ name: "command", text: { en: "The command and its arguments.", ru: "Команда и её аргументы." } },
+			{ name: "options.volumes", text: { en: "Volumes the project may use, mounted at /volumes/<name>.", ru: "Тома, к которым у проекта есть доступ; видны в /volumes/<имя>." } },
+			{ name: "options.timeout", text: { en: "Stop after this long, like 30m; 1h by default.", ru: "Остановить через это время, например 30m; по умолчанию 1h." } }
+		],
+		permission: "gpu",
+		example: "const result = await gpu.run(\"ghcr.io/example/restore-faces:1\", [\"restore\", \"/volumes/tank-photos/old\"], { volumes: [photos] });"
 	},
 	{
 		name: "journal.record",
@@ -629,7 +736,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket"]);
+const PLANNED = new Set(["@shelly/sdk:allow.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";

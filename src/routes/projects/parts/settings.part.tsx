@@ -166,7 +166,7 @@ export const Limits: React.FC<{ limits: ProjectLimits; isRunning: boolean; onSav
 	return (
 		<CardWidget title={t("projects.limits.title")}>
 			<StyledTextWidget
-				size="s14"
+				size="s12"
 				weight="w400"
 				className={projectsStyles.field__hint}
 			>

@@ -95,7 +95,7 @@ export const deployMock = (version: string, changes: ProjectFileChange[], now = 
 }
 
 const ALLOW_CALLS: Record<PermissionKind, string> = {
-	volume: "volume", remote: "remote", device: "device", public: "public", domain: "domain", jobs: "jobs", notify: "notifications", network: "network"
+	volume: "volume", remote: "remote", device: "device", public: "public", domain: "domain", jobs: "jobs", notify: "notifications", network: "network", gpu: "gpu"
 }
 
 const permissionsSourceOf = (permissions: ProjectPermission[]): string => (

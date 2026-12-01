@@ -764,7 +764,7 @@
 
 .map {
 	position: relative;
-	height: 520px;
+	height: clamp(280px, calc(100vh - 360px), 760px);
 	overflow: hidden;
 	border: 1px solid var(--base-color-border-faint);
 	border-radius: var(--border-radius-12px);
@@ -1829,13 +1829,20 @@
 
 .create__template,
 .clone {
+	--reveal-gap: var(--spacing-medium);
+
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-medium);
 }
 
-.clone {
-	gap: var(--spacing-small);
+.clone__empty {
+	display: block;
+	padding: var(--spacing-medium);
+	line-height: 1.45;
+	color: var(--base-color-text-secondary);
+	background-color: var(--base-color-bg-tertiary);
+	border-radius: var(--border-radius-12px);
 }
 
 .clone__list {

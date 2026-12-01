@@ -57,7 +57,7 @@ const Server: React.FC<{ server: string; onChangeServer: () => void; onSwitchSer
 							weight="w400"
 							className={headerStyles.menu__note}
 						>
-							{t("header.server.connected", { server })}
+							{t("header.server.connected", { server: server.replace(/^https?:\/\//, "") })}
 						</StyledTextWidget>
 					)
 				},
@@ -187,6 +187,7 @@ const Search: React.FC = () => {
 			<PopupWidget
 				isOpen={isOpen}
 				title={t("header.search.title")}
+				position="top"
 				closeLabel={t("header.search.close")}
 				onClose={() => setIsOpen(false)}
 			>
@@ -494,7 +495,7 @@ const SignOut: React.FC<{ onSignOut: () => void }> = ({ onSignOut }) => {
 				<StyledTextWidget
 					size="s14"
 					weight="w400"
-					className={headerStyles.menu__note}
+					className={headerStyles.dialog__text}
 				>
 					{t("header.sign-out.text")}
 				</StyledTextWidget>

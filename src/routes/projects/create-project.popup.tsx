@@ -182,6 +182,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	return (
 		<PopupWidget
 			isOpen={isOpen}
+			position="top"
 			title={t("projects.create.title")}
 			subtitle={t(report ? "projects.create.subtitle-report" : `projects.create.subtitle-${mode}`)}
 			closeLabel={t("projects.create.close")}
@@ -303,6 +304,15 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 											borderWidth={2}
 										/>
 									</div>
+								</RevealWidget>
+								<RevealWidget isOpen={!!repositories && repositories.length === 0}>
+									<StyledTextWidget
+										size="s12"
+										weight="w400"
+										className={projectsStyles.clone__empty}
+									>
+										{t("projects.create.no-repositories")}
+									</StyledTextWidget>
 								</RevealWidget>
 								<RevealWidget isOpen={!!repositories && repositories.length > 0}>
 									<ul className={projectsStyles.clone__list}>

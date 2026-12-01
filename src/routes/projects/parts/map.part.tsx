@@ -49,7 +49,7 @@ const MIN_SCALE = 0.4;
 const MAX_SCALE = 2;
 const ZOOM_STEP = 1.2;
 const FIT_PADDING = 48;
-const FIT_MIN_SCALE = 0.7;
+const FIT_MIN_SCALE = 0.5;
 const GRID_SIZE = 24;
 const DRAG_THRESHOLD = 4;
 

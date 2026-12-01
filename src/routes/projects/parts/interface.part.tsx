@@ -66,7 +66,7 @@ export const Interface: React.FC<{
 		<CardWidget
 			title={t("projects.interface.title")}
 			className={projectsStyles.projects__wide}
-			action={(
+			action={page === null ? undefined : (
 				<div className={projectsStyles.frame__actions}>
 					<ButtonWidget
 						variant="secondary"
@@ -115,7 +115,7 @@ export const Interface: React.FC<{
 							/>
 						)}
 					</div>
-				) : <Empty>{t("projects.interface.stopped")}</Empty>}
+				) : <Empty>{t(page === null ? "projects.interface.none" : "projects.interface.stopped")}</Empty>}
 			</CrossfadeWidget>
 			<div
 				className={clsx(
@@ -229,7 +229,7 @@ export const Interface: React.FC<{
 					</div>
 				</div>
 			</RevealWidget>
-			<Note>{t(project.site.isPublic ? "projects.site.note" : "projects.interface.note")}</Note>
+			{(page !== null || project.site.isPublic) && <Note>{t(project.site.isPublic ? "projects.site.note" : "projects.interface.note")}</Note>}
 		</CardWidget>
 	);
 }

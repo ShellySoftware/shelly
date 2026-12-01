@@ -9,8 +9,11 @@
 
 	&__value,
 	&__label {
+		min-width: 0;
+		overflow: hidden;
 		color: var(--base-color-text-secondary);
 		text-align: center;
+		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 

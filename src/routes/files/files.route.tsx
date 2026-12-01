@@ -861,9 +861,9 @@ export const FilesRoute: React.FC = () => {
 							className={filesStyles.cast__device}
 							onClick={() => void cast(device)}
 						>
-							<span className={filesStyles.cast__name}>{device.title}</span>
+							<span className={filesStyles.cast__name}>{device.name}</span>
 							<span className={filesStyles.text}>
-								{castingTo === device.name ? t("files.cast.starting") : device.isOnline ? device.model : t("files.cast.offline")}
+								{castingTo === device.name ? t("files.cast.starting") : [device.title, device.isOnline ? device.model : t("devices.states.offline")].join(" · ")}
 							</span>
 						</button>
 					))}

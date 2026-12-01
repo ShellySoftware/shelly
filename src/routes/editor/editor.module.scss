@@ -1071,6 +1071,12 @@
 	gap: var(--spacing-small);
 }
 
+.docs__empty {
+	padding: 0 var(--spacing-medium);
+	line-height: 1.45;
+	color: var(--base-color-text-secondary);
+}
+
 .docs__heading {
 	display: flex;
 	gap: var(--spacing-small);
