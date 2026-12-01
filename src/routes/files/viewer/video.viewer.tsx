@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
-import { fetchText, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
+import { fetchText, useMediaState, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
 import { BackIcon, ForwardIcon, FullscreenIcon, MuteIcon, PauseIcon, PictureInPictureIcon, PlayIcon, VolumeIcon } from "./viewer-icons";
 import { filesApi } from "@/api/files.api";
 import { FileEntry } from "@/interfaces/files.interface";
@@ -66,13 +66,21 @@ export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, sibling
 	const stageRef = useRef<HTMLDivElement>(null);
 	const key = positionKey(volume, entry.path);
 	const [resumeAt] = useState(() => readPosition(key));
-	const [isPlaying, setIsPlaying] = useState(false);
-	const [time, setTime] = useState(0);
-	const [duration, setDuration] = useState(0);
-	const [buffered, setBuffered] = useState(0);
 	const [isMuted, setIsMuted] = useState(false);
 	const [speed, setSpeed] = useState(1);
 	const [isFailed, setIsFailed] = useState(false);
+	const { time, duration, buffered, isPlaying } = useMediaState(videoRef, url, {
+		onReady: element => {
+			if (resumeAt > 10 && resumeAt < element.duration - 10) element.currentTime = resumeAt;
+		},
+		onEnded: () => writePosition(key, null),
+		onError: () => setIsFailed(true)
+	});
+	const savedAt = Math.floor(time / 5);
+
+	useEffect(() => {
+		if (savedAt > 0 && duration > 0) writePosition(key, time > duration - 15 ? null : time);
+	}, [savedAt]);
 	const subtitles = siblings.filter(item => isSubtitleOf(entry.name, item.name));
 	const [subtitle, setSubtitle] = useState<FileEntry | null>(() => subtitles.find(item => subtitleLabel(entry.name, item.name).split(".").includes(i18n.language.slice(0, 2))) ?? subtitles[0] ?? null);
 	const [track, setTrack] = useState<string | null>(null);
@@ -158,23 +166,6 @@ export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, sibling
 					className={viewerStyles.video__element}
 					onClick={toggle}
 					onDoubleClick={() => void stageRef.current?.requestFullscreen().catch(() => undefined)}
-					onPlay={() => setIsPlaying(true)}
-					onPause={() => setIsPlaying(false)}
-					onLoadedMetadata={event => {
-						setDuration(event.currentTarget.duration);
-						if (resumeAt > 10 && resumeAt < event.currentTarget.duration - 10) event.currentTarget.currentTime = resumeAt;
-					}}
-					onTimeUpdate={event => {
-						const element = event.currentTarget;
-						setTime(element.currentTime);
-						if (Math.floor(element.currentTime) % 5 === 0) writePosition(key, element.currentTime > element.duration - 15 ? null : element.currentTime);
-					}}
-					onProgress={event => {
-						const ranges = event.currentTarget.buffered;
-						setBuffered(ranges.length ? ranges.end(ranges.length - 1) : 0);
-					}}
-					onEnded={() => writePosition(key, null)}
-					onError={() => setIsFailed(true)}
 				>
 					{track && (
 						<track

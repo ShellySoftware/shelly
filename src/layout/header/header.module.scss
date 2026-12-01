@@ -225,6 +225,17 @@
 	&--unread {
 		background-color: var(--base-color-bg-tertiary);
 	}
+
+	&--link {
+		cursor: pointer;
+		transition: background-color var(--ease-out-02s);
+
+		&:hover,
+		&:focus-visible {
+			background-color: var(--base-color-bg-tertiary);
+			outline: none;
+		}
+	}
 }
 
 .notification__time {

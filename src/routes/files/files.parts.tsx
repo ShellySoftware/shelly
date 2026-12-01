@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { DeleteIcon, FolderIcon, ImageIcon, PaperIcon } from "@/assets/icons/iconly/bold";
-import { DiskIcon } from "@/assets/icons/custom";
+import { CheckIcon, DiskIcon } from "@/assets/icons/custom";
 import filesStyles from "./files.module.scss";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
@@ -106,7 +106,17 @@ const Places: React.FC<{ volumes: FileVolume[]; volume: string; isTrash: boolean
 
 Places.displayName = "Files.Places";
 
-const Breadcrumbs: React.FC<{ volume: string; path: string; onOpen: (path: string) => void }> = ({ volume, path, onOpen }) => {
+type DropProps = { onDragOver: (event: React.DragEvent) => void; onDragLeave: (event: React.DragEvent) => void; onDrop: (event: React.DragEvent) => void }
+export type SelectMode = "single" | "toggle" | "range"
+type DragProps = { draggable: boolean; onDragStart: (event: React.DragEvent) => void; onDragEnd: () => void }
+
+const Breadcrumbs: React.FC<{
+	volume: string;
+	path: string;
+	dropTarget: string | null;
+	dropProps: (folder: string) => DropProps;
+	onOpen: (path: string) => void;
+}> = ({ volume, path, dropTarget, dropProps, onOpen }) => {
 	const parts = path ? path.split("/") : [];
 
 	return (
@@ -116,9 +126,11 @@ const Breadcrumbs: React.FC<{ volume: string; path: string; onOpen: (path: strin
 				className={clsx(
 					filesStyles.breadcrumbs__item,
 					{
-						[filesStyles["breadcrumbs__item--current"]]: parts.length === 0
+						[filesStyles["breadcrumbs__item--current"]]: parts.length === 0,
+						[filesStyles["breadcrumbs__item--drop"]]: parts.length > 0 && dropTarget === ""
 					}
 				)}
+				{...(parts.length > 0 ? dropProps("") : {})}
 				onClick={() => onOpen("")}
 			>
 				{volume}
@@ -136,9 +148,11 @@ const Breadcrumbs: React.FC<{ volume: string; path: string; onOpen: (path: strin
 						className={clsx(
 							filesStyles.breadcrumbs__item,
 							{
-								[filesStyles["breadcrumbs__item--current"]]: index === parts.length - 1
+								[filesStyles["breadcrumbs__item--current"]]: index === parts.length - 1,
+								[filesStyles["breadcrumbs__item--drop"]]: index < parts.length - 1 && dropTarget === parts.slice(0, index + 1).join("/")
 							}
 						)}
+						{...(index < parts.length - 1 ? dropProps(parts.slice(0, index + 1).join("/")) : {})}
 						onClick={() => onOpen(parts.slice(0, index + 1).join("/"))}
 					>
 						{part}
@@ -153,26 +167,38 @@ Breadcrumbs.displayName = "Files.Breadcrumbs";
 
 const List: React.FC<{
 	entries: FileEntry[];
-	selected: string | null;
-	onSelect: (path: string | null) => void;
+	dropTarget: string | null;
+	dragProps: (entry: FileEntry) => DragProps;
+	dropProps: (folder: string) => DropProps;
+	selected: string[];
+	onSelect: (entry: FileEntry, mode: SelectMode) => void;
 	onOpen: (entry: FileEntry) => void;
-	onDownload: (entry: FileEntry) => void;
+	onDownload: (entries: FileEntry[]) => void;
 	onShare: (entry: FileEntry) => void;
 	onRename: (entry: FileEntry) => void;
-	onRemove: (entry: FileEntry) => void;
-}> = ({ entries, selected, onSelect, onOpen, onDownload, onShare, onRename, onRemove }) => {
+	onRemove: (entries: FileEntry[]) => void;
+}> = ({ entries, dropTarget, dragProps, dropProps, selected, onSelect, onOpen, onDownload, onShare, onRename, onRemove }) => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const menuRef = useRef<DropdownMenuHandle>(null);
 	const [target, setTarget] = useState<FileEntry | null>(null);
 
 	const entryRows = useLeavingList(entries, entry => entry.path);
+	const picked = entries.filter(entry => selected.includes(entry.path));
+	const isBulk = !!target && picked.length > 1 && selected.includes(target.path);
+	const pickedFiles = picked.filter(entry => entry.kind === "file");
 
 	return (
 		<div
 			role="listbox"
 			aria-label={t("files.list.label")}
-			className={filesStyles.list}
+			aria-multiselectable
+			className={clsx(
+				filesStyles.list,
+				{
+					[filesStyles["list--selecting"]]: selected.length > 0
+				}
+			)}
 		>
 			<div className={clsx(
 				filesStyles.row,
@@ -207,21 +233,28 @@ const List: React.FC<{
 					<button
 						type="button"
 						role="option"
-						aria-selected={entry.path === selected}
+						aria-selected={selected.includes(entry.path)}
 						className={clsx(
 							filesStyles.row,
 							{
-								[filesStyles["row--selected"]]: entry.path === selected
+								[filesStyles["row--selected"]]: selected.includes(entry.path),
+								[filesStyles["row--drop"]]: entry.kind === "folder" && dropTarget === entry.path
 							}
 						)}
-						onClick={() => onSelect(entry.path)}
+						{...dragProps(entry)}
+						{...(entry.kind === "folder" ? dropProps(entry.path) : {})}
+						onClick={event => onSelect(entry, event.shiftKey ? "range" : event.ctrlKey || event.metaKey ? "toggle" : "single")}
 						onDoubleClick={() => onOpen(entry)}
 						onKeyDown={event => {
 							if (event.key === "Enter") onOpen(entry);
+							if (event.key === " ") {
+								event.preventDefault();
+								onSelect(entry, "toggle");
+							}
 						}}
 						onContextMenu={event => {
 							event.preventDefault();
-							onSelect(entry.path);
+							if (!selected.includes(entry.path)) onSelect(entry, "single");
 							flushSync(() => setTarget(entry));
 							menuRef.current?.openAt(event.clientX, event.clientY);
 						}}
@@ -240,6 +273,16 @@ const List: React.FC<{
 								name={entry.name}
 								size={16}
 							/>
+							<span
+								className={filesStyles.row__check}
+								onClick={event => {
+									event.stopPropagation();
+									onSelect(entry, "toggle");
+								}}
+								onDoubleClick={event => event.stopPropagation()}
+							>
+								<CheckIcon size={12} />
+							</span>
 						</span>
 						<StyledTextWidget
 							size="s14"
@@ -268,13 +311,17 @@ const List: React.FC<{
 			<DropdownMenuWidget
 				ref={menuRef}
 				label={t("files.menu.label")}
-				items={target ? [
+				items={isBulk ? [
+					...(pickedFiles.length > 0 ? [{ label: t("files.selection.download", { count: pickedFiles.length }), onClick: () => onDownload(pickedFiles) }] : []),
+					{ divider: true as const },
+					{ label: t("files.selection.remove", { count: picked.length }), isDanger: true, onClick: () => onRemove(picked) }
+				] : target ? [
 					{ label: t("files.actions.open"), onClick: () => onOpen(target) },
-					...(target.kind === "file" ? [{ label: t("files.actions.download"), onClick: () => onDownload(target) }] : []),
+					...(target.kind === "file" ? [{ label: t("files.actions.download"), onClick: () => onDownload([target]) }] : []),
 					{ label: t("files.actions.share"), onClick: () => onShare(target) },
 					{ label: t("files.actions.rename"), onClick: () => onRename(target) },
 					{ divider: true as const },
-					{ label: t("files.actions.remove"), isDanger: true, onClick: () => onRemove(target) }
+					{ label: t("files.actions.remove"), isDanger: true, onClick: () => onRemove([target]) }
 				] : []}
 			/>
 		</div>

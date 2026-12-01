@@ -1,6 +1,6 @@
 import { request } from "@/api/http.api";
 import { previewOr } from "@/api/mock.api";
-import { command } from "@/api/tauri.api";
+import { command, commandBytes } from "@/api/tauri.api";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import {
 	fileCreateFolderMock, fileEmptyTrashMock, fileListMock, filePreviewMock, fileRemoveMock, fileRenameMock, fileRestoreMock, fileShareMock, fileShareCountMock, fileCloseSharesMock, fileTrashMock, fileUploadMock,
@@ -9,6 +9,22 @@ import {
 import { whileNativeDialog } from "@/utils/native-dialog.util";
 
 const query = (params: Record<string, string>): string => new URLSearchParams(params).toString();
+const CHUNK_BYTES = 8 * 1024 * 1024;
+const uploadId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+
+const uploadFile = async (volume: string, path: string, file: File): Promise<void> => {
+	const upload = uploadId();
+	try {
+		for (let offset = 0; offset < file.size; offset += CHUNK_BYTES) {
+			const bytes = new Uint8Array(await file.slice(offset, offset + CHUNK_BYTES).arrayBuffer());
+			await commandBytes<void>("files_upload_chunk", bytes, { "x-upload": upload });
+		}
+		await command<void>("files_upload_staged", { volume, path, name: file.name, upload });
+	} catch (caught) {
+		void command("files_upload_discard", { upload }).catch(() => undefined);
+		throw caught;
+	}
+}
 
 export const filesApi = {
 	volumes: (): Promise<FileVolume[]> => previewOr(() => request<FileVolume[]>("GET", "/files/volumes"), () => fileVolumesMock()),
@@ -21,9 +37,19 @@ export const filesApi = {
 		() => fileUploadMock(volume, path, uploads),
 		1200
 	),
+	uploadDropped: (volume: string, path: string, file: File): Promise<void> => previewOr(
+		() => uploadFile(volume, path, file),
+		() => fileUploadMock(volume, path, [{ name: file.name, sizeBytes: file.size }]),
+		400
+	),
 	download: (volume: string, path: string, title: string): Promise<boolean> => previewOr(
 		() => whileNativeDialog(() => command<boolean>("files_download", { volume, path, title })),
 		() => true,
+		900
+	),
+	downloadMany: (volume: string, paths: string[], title: string): Promise<number | null> => previewOr(
+		() => whileNativeDialog(() => command<number | null>("files_download_many", { volume, paths, title })),
+		() => paths.length,
 		900
 	),
 	previewOpen: (volume: string, path: string): Promise<string | null> => previewOr(

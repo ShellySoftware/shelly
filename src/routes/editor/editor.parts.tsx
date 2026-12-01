@@ -934,7 +934,7 @@ const Docs: React.FC<{ docs: SdkDoc[] }> = ({ docs }) => {
 
 Docs.displayName = "Editor.Docs";
 
-const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: ProjectFileChange[]) => () => void }> = ({ project, files, onApply }) => {
+const Ai: React.FC<{ project: string; files: ProjectFile[]; initialPrompt?: string | null; onApply: (changes: ProjectFileChange[]) => () => void }> = ({ project, files, initialPrompt, onApply }) => {
 	const { t, i18n } = useTranslation();
 	const [connection, setConnection] = useState<AiConnection | null | undefined>(undefined);
 	const [provider, setProvider] = useState<AiProvider>("claude");
@@ -952,6 +952,10 @@ const Ai: React.FC<{ project: string; files: ProjectFile[]; onApply: (changes: P
 	useEffect(() => {
 		void aiApi.connection().then(setConnection).catch(() => setConnection(null));
 	}, []);
+
+	useEffect(() => {
+		if (initialPrompt) setPrompt(initialPrompt);
+	}, [initialPrompt]);
 
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: listRef.current.scrollHeight });

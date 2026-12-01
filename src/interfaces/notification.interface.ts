@@ -9,4 +9,5 @@ export interface ShellyNotification {
 	text: Localized;
 	at: number;
 	isRead: boolean;
+	journalId?: number | null;
 }

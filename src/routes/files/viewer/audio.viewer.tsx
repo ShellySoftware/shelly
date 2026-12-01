@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
 import { AudioTags, flacEnd, id3Size, readFlac, readId3, TAG_LIMIT } from "./audio-tags.util";
-import { fetchRange, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
+import { fetchRange, useMediaState, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
 import { clockOf } from "./video.viewer";
 import { MusicIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "./viewer-icons";
 import { extensionOf, previewKind } from "@/utils/file-preview.util";
@@ -47,15 +47,16 @@ export const AudioViewer: React.FC<ViewerProps> = ({ url, entry, siblings, onOpe
 	const [tags, setTags] = useState<AudioTags | null>(null);
 	const [cover, setCover] = useState<string | null>(null);
 	const [peaks, setPeaks] = useState<number[] | null>(null);
-	const [isPlaying, setIsPlaying] = useState(false);
-	const [time, setTime] = useState(0);
-	const [duration, setDuration] = useState(0);
 	const [volume, setVolume] = useState(0.8);
 	const [isFailed, setIsFailed] = useState(false);
 	const tracks = siblings.filter(item => previewKind(item.name) === "audio");
 	const index = tracks.findIndex(item => item.path === entry.path);
 	const next = tracks[index + 1] ?? null;
 	const previous = index > 0 ? tracks[index - 1] : null;
+	const { time, duration, isPlaying } = useMediaState(audioRef, url, {
+		onEnded: () => next && onOpen(next),
+		onError: () => setIsFailed(true)
+	});
 
 	useEffect(() => {
 		let isActive = true;
@@ -105,12 +106,6 @@ export const AudioViewer: React.FC<ViewerProps> = ({ url, entry, siblings, onOpe
 				ref={audioRef}
 				src={url}
 				autoPlay
-				onPlay={() => setIsPlaying(true)}
-				onPause={() => setIsPlaying(false)}
-				onLoadedMetadata={event => setDuration(event.currentTarget.duration)}
-				onTimeUpdate={event => setTime(event.currentTarget.currentTime)}
-				onEnded={() => next && onOpen(next)}
-				onError={() => setIsFailed(true)}
 			/>
 			<div className={viewerStyles.audio__head}>
 				{cover ? (

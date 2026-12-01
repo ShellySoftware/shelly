@@ -285,6 +285,7 @@ Search.displayName = "Header.Search";
 
 const Notifications: React.FC = () => {
 	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
 	const { open, openUpward, menuStyle, ref, menuRef, toggleOpen } = useDropdown({ align: "end", matchWidth: false });
 	const [notifications, setNotifications] = useState<ShellyNotification[]>([]);
 	const unread = notifications.filter(notification => !notification.isRead).length;
@@ -384,9 +385,24 @@ const Notifications: React.FC = () => {
 												headerStyles.notification,
 												{
 													[headerStyles["notification--unread"]]: !notification.isRead,
-												[headerStyles["notification--new"]]: freshNotifications.has(notification.id)
+													[headerStyles["notification--new"]]: freshNotifications.has(notification.id),
+													[headerStyles["notification--link"]]: !!notification.journalId
 												}
 											)}
+											{...(notification.journalId ? {
+												role: "link",
+												tabIndex: 0,
+												title: t("header.notifications.journal"),
+												onClick: () => {
+													toggleOpen();
+													navigate(`/journal?entry=${notification.journalId}`);
+												},
+												onKeyDown: (event: React.KeyboardEvent) => {
+													if (event.key !== "Enter") return;
+													toggleOpen();
+													navigate(`/journal?entry=${notification.journalId}`);
+												}
+											} : {})}
 										>
 											<span
 												aria-hidden

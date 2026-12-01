@@ -1,7 +1,9 @@
+import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { PlusIcon } from "@/assets/icons/custom";
+import { CLEAR_SELECTION_SHORTCUT } from "@/constants/shortcut.constant";
 import filesStyles from "./files.module.scss";
 import { primeCache, useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
@@ -10,24 +12,32 @@ import { dialogApi } from "@/api/dialog.api";
 import { filesApi } from "@/api/files.api";
 import { FileEntry, FileShare, FileUpload, FileVolume, TrashEntry } from "@/interfaces/files.interface";
 import { FileViewerPopup } from "@/routes/files/viewer/file-viewer.popup";
-import { Files } from "@/routes/files/files.parts";
+import { Files, SelectMode } from "@/routes/files/files.parts";
 import {
 	ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSearchWidget, NoticeWidget, PopupWidget, RevealWidget, SelectOptionWidget, SkeletonRevealWidget,
 	StyledTextWidget
 } from "@/widget";
+import { toApiError } from "@/api/http.api";
 import { errorMessage } from "@/utils/api-error.util";
+import { formatBytes } from "@/utils/format.util";
+import { droppedEntries, readDropped } from "@/utils/dropped-files.util";
 
 type Naming = { mode: "folder" } | { mode: "rename"; entry: FileEntry }
 
 const SHARE_DAYS = ["1", "7", "30"];
 const SLOW_LOADING_MS = 300;
 
+const joinPath = (folder: string, name: string): string => (folder ? `${folder}/${name}` : name);
+const parentOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+const canMove = (entry: FileEntry, folder: string): boolean => folder !== parentOf(entry.path) && folder !== entry.path && !folder.startsWith(`${entry.path}/`);
+
 export const FilesRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const [params, setParams] = useSearchParams();
 	const [volumes, setVolumes] = useCachedState<FileVolume[]>("files");
 	const [reloads, setReloads] = useState(0);
-	const [selected, setSelected] = useState<string | null>(null);
+	const [selected, setSelected] = useState<string[]>([]);
+	const anchorRef = useRef<string | null>(null);
 	const [query, setQuery] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [isRemoving, setIsRemoving] = useState(false);
@@ -50,6 +60,9 @@ export const FilesRoute: React.FC = () => {
 	const uploadRef = useRef<HTMLInputElement>(null);
 	const [isDownloading, setIsDownloading] = useState(false);
 	const [viewing, setViewing] = useState<FileEntry | null>(null);
+	const [dropTarget, setDropTarget] = useState<string | null>(null);
+	const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number; name: string } | null>(null);
+	const draggedRef = useRef<FileEntry[] | null>(null);
 	const load = useCallback(async () => {
 		const found = await filesApi.volumes();
 		setVolumes(found);
@@ -93,7 +106,8 @@ export const FilesRoute: React.FC = () => {
 	}, [volume, path, isTrash, reloads]);
 
 	useEffect(() => {
-		setSelected(null);
+		setSelected([]);
+		anchorRef.current = null;
 		setQuery("");
 	}, [volume, path, isTrash]);
 
@@ -115,26 +129,86 @@ export const FilesRoute: React.FC = () => {
 	}
 
 	const reload = () => setReloads(current => current + 1);
+
+	const uploadDropped = async (entries: FileSystemEntry[] | null, fallback: File[], folder: string) => {
+		setError(null);
+		setIsUploading(true);
+		try {
+			const dropped = await readDropped(entries, fallback);
+			for (const created of dropped.folders) {
+				await filesApi.createFolder(volume, joinPath(folder, created)).catch(caught => {
+					if (toApiError(caught).code !== "file-exists") throw caught;
+				});
+			}
+			for (const [index, item] of dropped.files.entries()) {
+				setUploadProgress({ done: index, total: dropped.files.length, name: item.file.name });
+				await filesApi.uploadDropped(volume, joinPath(folder, item.folder), item.file);
+			}
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setUploadProgress(null);
+			setIsUploading(false);
+			reload();
+		}
+	}
+
+	const move = async (moved: FileEntry[], folder: string) => {
+		if (!moved.every(entry => canMove(entry, folder))) return;
+		setError(null);
+		try {
+			for (const entry of moved) await filesApi.rename(volume, entry.path, joinPath(folder, entry.name));
+			setSelected([]);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			reload();
+		}
+	}
+
+	const dragProps = (entry: FileEntry) => ({
+		draggable: true,
+		onDragStart: (event: React.DragEvent) => {
+			draggedRef.current = selected.includes(entry.path) ? shown.filter(item => selected.includes(item.path)) : [entry];
+			event.dataTransfer.effectAllowed = "move";
+			event.dataTransfer.setData("text/plain", entry.name);
+		},
+		onDragEnd: () => {
+			draggedRef.current = null;
+			setDropTarget(null);
+		}
+	});
+
+	const dropProps = (folder: string) => ({
+		onDragOver: (event: React.DragEvent) => {
+			const dragged = draggedRef.current;
+			if (!dragged && !event.dataTransfer.types.includes("Files")) return;
+			if (dragged && !dragged.every(entry => canMove(entry, folder))) return;
+			event.preventDefault();
+			event.stopPropagation();
+			event.dataTransfer.dropEffect = dragged ? "move" : "copy";
+			setDropTarget(folder);
+		},
+		onDragLeave: (event: React.DragEvent) => {
+			if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+			setDropTarget(current => (current === folder ? null : current));
+		},
+		onDrop: (event: React.DragEvent) => {
+			event.preventDefault();
+			event.stopPropagation();
+			setDropTarget(null);
+			const dragged = draggedRef.current;
+			draggedRef.current = null;
+			if (dragged) void move(dragged, folder);
+			else void uploadDropped(droppedEntries(event.dataTransfer), [...event.dataTransfer.files], folder);
+		}
+	});
 	const needle = query.trim().toLowerCase();
 	const shown = (shownEntries ?? []).filter(entry => entry.name.toLowerCase().includes(needle)).sort((first, second) => (
 		first.kind === second.kind ? first.name.localeCompare(second.name, i18n.language) : first.kind === "folder" ? -1 : 1
 	));
 	const entered = name.trim();
 	const isNameValid = !!entered && !/[\\/]/.test(entered) && entered !== "." && entered !== "..";
-
-	const remove = async (entry: FileEntry) => {
-		setIsRemoving(true);
-		setError(null);
-		try {
-			await filesApi.remove(volume, entry.path);
-			setSelected(null);
-			reload();
-		} catch (caught) {
-			setError(errorMessage(caught));
-		} finally {
-			setIsRemoving(false);
-		}
-	}
 
 	const submitName = async () => {
 		if (!naming || !isNameValid || isNaming) return;
@@ -145,7 +219,7 @@ export const FilesRoute: React.FC = () => {
 			if (naming.mode === "folder") await filesApi.createFolder(volume, target);
 			else if (target !== naming.entry.path) await filesApi.rename(volume, naming.entry.path, target);
 			setNaming(null);
-			setSelected(target);
+			setSelected([target]);
 			reload();
 		} catch (caught) {
 			setNameError(errorMessage(caught));
@@ -164,6 +238,68 @@ export const FilesRoute: React.FC = () => {
 		} finally {
 			setIsDownloading(false);
 		}
+	}
+
+	const downloadMany = async (picked: FileEntry[]) => {
+		const files = picked.filter(entry => entry.kind === "file");
+		if (files.length === 0) return;
+		if (files.length === 1) return download(files[0]);
+		setIsDownloading(true);
+		setError(null);
+		try {
+			await filesApi.downloadMany(volume, files.map(entry => entry.path), t("files.selection.download-title"));
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsDownloading(false);
+		}
+	}
+
+	const removeMany = async (picked: FileEntry[]) => {
+		setIsRemoving(true);
+		setError(null);
+		try {
+			for (const entry of picked) await filesApi.remove(volume, entry.path);
+			setSelected([]);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsRemoving(false);
+			reload();
+		}
+	}
+
+	const picked = shown.filter(entry => selected.includes(entry.path));
+	const pickedFiles = picked.filter(entry => entry.kind === "file");
+
+	useEffect(() => {
+		if (isTrash) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			const target = event.target;
+			if ((target instanceof Element && target.closest("input, textarea, [contenteditable=true]")) || document.querySelector("[data-modal-overlay]")) return;
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+				event.preventDefault();
+				setSelected(shown.map(entry => entry.path));
+			}
+			if (event.key === "Escape") setSelected([]);
+		}
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [isTrash, shown]);
+
+	const select = (entry: FileEntry, mode: SelectMode) => {
+		const anchor = anchorRef.current;
+		if (mode === "range" && anchor) {
+			const from = shown.findIndex(item => item.path === anchor);
+			const to = shown.findIndex(item => item.path === entry.path);
+			if (from >= 0 && to >= 0) {
+				setSelected(shown.slice(Math.min(from, to), Math.max(from, to) + 1).map(item => item.path));
+				return;
+			}
+		}
+		anchorRef.current = entry.path;
+		if (mode === "toggle") setSelected(current => (current.includes(entry.path) ? current.filter(item => item !== entry.path) : [...current, entry.path]));
+		else setSelected([entry.path]);
 	}
 
 	const pickAndUpload = async () => {
@@ -309,6 +445,8 @@ export const FilesRoute: React.FC = () => {
 									<Files.Breadcrumbs
 										volume={volume}
 										path={path}
+										dropTarget={dropTarget}
+										dropProps={dropProps}
 										onOpen={opened => open({ path: opened })}
 									/>
 									<InputSearchWidget
@@ -357,44 +495,108 @@ export const FilesRoute: React.FC = () => {
 									<NoticeWidget>{error}</NoticeWidget>
 								</div>
 							</RevealWidget>
-							<CrossfadeWidget swapKey={`${volume}:${path}:${isTrash ? "trash" : "files"}:${(isTrash ? !shownTrash : !shownEntries) ? "loading" : (isTrash ? shownTrash?.length : shown.length) ? "list" : "empty"}`}>
-								{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows />}
-								{isTrash && shownTrash && (shownTrash.length > 0 ? (
-									<Files.Trash
-										items={shownTrash}
-										busy={restoring}
-										onRestore={item => void restore(item)}
-									/>
-								) : (
+							<RevealWidget isOpen={!isTrash && picked.length > 1}>
+								<div className={filesStyles.selection}>
 									<StyledTextWidget
 										size="s14"
-										weight="w400"
-										className={filesStyles.empty}
+										weight="w600"
 									>
-										{t("files.trash.none")}
+										{t("files.selection.count", { count: picked.length })}
 									</StyledTextWidget>
-								))}
-								{!isTrash && shownEntries && (shown.length > 0 ? (
-									<Files.List
-										entries={shown}
-										selected={selected}
-										onSelect={setSelected}
-										onOpen={openEntry}
-										onDownload={entry => void download(entry)}
-										onShare={startShare}
-										onRename={startRename}
-										onRemove={entry => void remove(entry)}
-									/>
-								) : (
 									<StyledTextWidget
-										size="s14"
+										size="s12"
 										weight="w400"
-										className={filesStyles.empty}
+										className={filesStyles.text}
 									>
-										{t(needle ? "files.list.not-found" : "files.list.empty")}
+										{formatBytes(picked.reduce((sum, entry) => sum + entry.sizeBytes, 0), i18n.language)}
 									</StyledTextWidget>
-								))}
-							</CrossfadeWidget>
+									<span className={filesStyles.selection__actions}>
+										{pickedFiles.length > 0 && (
+											<ButtonWidget
+												variant="secondary"
+												size="small"
+												borderRadius="12px"
+												text={t("files.selection.download", { count: pickedFiles.length })}
+												isLoading={isDownloading}
+												onClick={() => void downloadMany(pickedFiles)}
+											/>
+										)}
+										<ButtonWidget
+											variant="secondary"
+											size="small"
+											borderRadius="12px"
+											text={t("files.selection.remove", { count: picked.length })}
+											isLoading={isRemoving}
+											onClick={() => void removeMany(picked)}
+										/>
+										<ButtonWidget
+											variant="tertiary"
+											size="small"
+											borderRadius="12px"
+											text={t("files.selection.clear")}
+											shortcut={CLEAR_SELECTION_SHORTCUT}
+											onClick={() => setSelected([])}
+										/>
+									</span>
+								</div>
+							</RevealWidget>
+							<RevealWidget isOpen={!!uploadProgress}>
+								<div className={filesStyles.error}>
+									<NoticeWidget tone="neutral">{uploadProgress && t("files.drop.progress", { done: uploadProgress.done + 1, total: uploadProgress.total, name: uploadProgress.name })}</NoticeWidget>
+								</div>
+							</RevealWidget>
+							<div
+								className={clsx(
+									filesStyles.dropzone,
+									{
+										[filesStyles["dropzone--active"]]: !isTrash && dropTarget === path
+									}
+								)}
+								{...(isTrash ? {} : dropProps(path))}
+							>
+								<CrossfadeWidget swapKey={`${volume}:${path}:${isTrash ? "trash" : "files"}:${(isTrash ? !shownTrash : !shownEntries) ? "loading" : (isTrash ? shownTrash?.length : shown.length) ? "list" : "empty"}`}>
+									{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows />}
+									{isTrash && shownTrash && (shownTrash.length > 0 ? (
+										<Files.Trash
+											items={shownTrash}
+											busy={restoring}
+											onRestore={item => void restore(item)}
+										/>
+									) : (
+										<StyledTextWidget
+											size="s14"
+											weight="w400"
+											className={filesStyles.empty}
+										>
+											{t("files.trash.none")}
+										</StyledTextWidget>
+									))}
+									{!isTrash && shownEntries && (shown.length > 0 ? (
+										<Files.List
+											entries={shown}
+											dropTarget={dropTarget}
+											dragProps={dragProps}
+											dropProps={dropProps}
+											selected={selected}
+											onSelect={select}
+											onOpen={openEntry}
+											onDownload={picked => void downloadMany(picked)}
+											onShare={startShare}
+											onRename={startRename}
+											onRemove={picked => void removeMany(picked)}
+										/>
+									) : (
+										<StyledTextWidget
+											size="s14"
+											weight="w400"
+											className={filesStyles.empty}
+										>
+											{t(needle ? "files.list.not-found" : "files.list.empty")}
+										</StyledTextWidget>
+									))}
+								</CrossfadeWidget>
+								{!isTrash && dropTarget === path && <span className={filesStyles.dropzone__hint}>{t("files.drop.hint")}</span>}
+							</div>
 							<RevealWidget isOpen={isTrash}>
 								<StyledTextWidget
 									size="s12"

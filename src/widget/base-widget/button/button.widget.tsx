@@ -8,7 +8,7 @@ import { SwapWidget } from "@/widget/animated/swap.widget";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
 
 export const ButtonWidget = React.memo<ButtonWidgetProps>(({
-	variant, size = "default", text, borderRadius = "40px", icon: Icon, type = "button", form, isDisabled = false, isLoading = false,
+	variant, size = "default", text, borderRadius = "40px", icon: Icon, shortcut, type = "button", form, isDisabled = false, isLoading = false,
 	hasPressAnimation = true, onClick
 }) => {
 	const isBlocked = isDisabled || isLoading;
@@ -63,6 +63,16 @@ export const ButtonWidget = React.memo<ButtonWidgetProps>(({
 				>
 					<SwapWidget swapKey={text}>{text}</SwapWidget>
 				</StyledTextWidget>
+				{shortcut && (
+					<kbd className={buttonStyles["button-widget__shortcut"]}>
+						<StyledTextWidget
+							size="s12"
+							weight="w600"
+						>
+							{shortcut}
+						</StyledTextWidget>
+					</kbd>
+				)}
 			</span>
 		</button>
 	);

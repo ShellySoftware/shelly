@@ -41,6 +41,7 @@ const factsOf = async (source: string | ArrayBuffer, language: string, t: (key: 
 const Picture: React.FC<{ src: string; entry: ViewerProps["entry"]; exifSource: string | ArrayBuffer | null }> = ({ src, entry, exifSource }) => {
 	const { t, i18n } = useTranslation();
 	const frameRef = useRef<HTMLDivElement>(null);
+	const imageRef = useRef<HTMLImageElement>(null);
 	const dragRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 	const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
 	const [frame, setFrame] = useState({ width: 0, height: 0 });
@@ -58,6 +59,19 @@ const Picture: React.FC<{ src: string; entry: ViewerProps["entry"]; exifSource: 
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, []);
+
+	useEffect(() => {
+		const image = imageRef.current;
+		if (!image?.complete) return;
+		let isActive = true;
+		void image.decode().then(
+			() => isActive && setNatural({ width: image.naturalWidth || 512, height: image.naturalHeight || 512 }),
+			() => isActive && setIsFailed(true)
+		);
+		return () => {
+			isActive = false;
+		}
+	}, [src]);
 
 	useEffect(() => {
 		if (!isInfo || facts !== null) return;
@@ -155,6 +169,7 @@ const Picture: React.FC<{ src: string; entry: ViewerProps["entry"]; exifSource: 
 				>
 					{!natural && <ViewerLoading />}
 					<img
+						ref={imageRef}
 						src={src}
 						alt={entry.name}
 						draggable={false}

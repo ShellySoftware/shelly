@@ -68,6 +68,18 @@
 			transform var(--ease-out-02s);
 	}
 
+	&__shortcut {
+		display: inline-flex;
+		align-items: center;
+		height: 20px;
+		padding: 0 6px;
+		margin-left: calc(var(--spacing-small) - var(--spacing-medium));
+		color: var(--base-color-text-secondary);
+		background-color: rgba(var(--base-color-text-primary-rgb), 0.06);
+		border: 1px solid var(--base-color-border-light);
+		border-radius: var(--border-radius-4px);
+	}
+
 	&__inner {
 		position: relative;
 		display: flex;

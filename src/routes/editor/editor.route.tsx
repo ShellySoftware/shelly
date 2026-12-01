@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { CompletionSource } from "@codemirror/autocomplete";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import editorStyles from "./editor.module.scss";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { usePanelWidth, useStoredFlag } from "@/hooks/panel-width.use";
@@ -118,6 +118,20 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 	const [isDeployed, setIsDeployed] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [side, setSide] = useState<"docs" | "ai" | "git">("docs");
+	const [searchParams, setSearchParams] = useSearchParams();
+	const [askPrompt, setAskPrompt] = useState<string | null>(null);
+
+	useEffect(() => {
+		const ask = searchParams.get("ask");
+		if (!ask) return;
+		setSide("ai");
+		setAskPrompt(ask);
+		setSearchParams(current => {
+			const next = new URLSearchParams(current);
+			next.delete("ask");
+			return next;
+		}, { replace: true });
+	}, [searchParams, setSearchParams]);
 	const [bottom, setBottom] = useState<"terminal" | "logs" | "problems">("terminal");
 	const [typeProblems, setTypeProblems] = useState<TypeProblem[]>([]);
 	const [finder, setFinder] = useState<FinderMode | null>(null);
@@ -208,6 +222,12 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		window.addEventListener("keydown", onKeyDown, { capture: true });
 		return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
 	}, []);
+
+	useEffect(() => subscribe<{ project: string; prompt: string }>("editor:ask", ask => {
+		if (ask.project !== id) return;
+		setSide("ai");
+		setAskPrompt(ask.prompt);
+	}), [id]);
 
 	useEffect(() => subscribe<{ project: string; file: string; line: number }>("editor:reveal", place => {
 		if (place.project !== id) return;
@@ -658,6 +678,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							<Editor.Ai
 								project={project.id}
 								files={textFiles}
+								initialPrompt={askPrompt}
 								onApply={applied => {
 									const snapshot = draft;
 									const encodings = draftEncodings;

@@ -356,6 +356,7 @@ export const CodeEditorWidget: React.FC<{
 			view.destroy();
 			viewRef.current = null;
 			openedRef.current = null;
+			revealedRef.current = null;
 			statesRef.current.clear();
 		}
 	}, []);

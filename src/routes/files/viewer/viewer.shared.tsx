@@ -1,7 +1,8 @@
 import clsx from "clsx";
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import viewerStyles from "./viewer.module.scss";
+import { useLatest } from "@/hooks/latest.use";
 import { FileEntry } from "@/interfaces/files.interface";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { ButtonIconWidget, LoaderSpinnerWidget, StyledTextWidget, TooltipWidget } from "@/widget";
@@ -129,3 +130,53 @@ export const resolvePath = (folder: string, relative: string): string | null => 
 }
 
 export const copyText = (text: string): void => void navigator.clipboard.writeText(text).catch(() => undefined);
+
+export interface MediaState {
+	time: number;
+	duration: number;
+	buffered: number;
+	isPlaying: boolean;
+}
+
+const MEDIA_EVENTS = ["loadedmetadata", "durationchange", "timeupdate", "play", "playing", "pause", "progress", "seeked", "emptied"];
+
+export const useMediaState = (ref: React.RefObject<HTMLMediaElement | null>, source: string, handlers: { onReady?: (element: HTMLMediaElement) => void; onEnded?: () => void; onError?: () => void }): MediaState => {
+	const [state, setState] = useState<MediaState>({ time: 0, duration: 0, buffered: 0, isPlaying: false });
+	const handlersRef = useLatest(handlers);
+
+	useEffect(() => {
+		const element = ref.current;
+		if (!element) return;
+		let isReady = false;
+		const sync = () => {
+			const ranges = element.buffered;
+			setState({
+				time: element.currentTime,
+				duration: Number.isFinite(element.duration) ? element.duration : 0,
+				buffered: ranges.length ? ranges.end(ranges.length - 1) : 0,
+				isPlaying: !element.paused && !element.ended
+			});
+			if (!isReady && element.readyState >= HTMLMediaElement.HAVE_METADATA) {
+				isReady = true;
+				handlersRef.current.onReady?.(element);
+			}
+		}
+		const end = () => {
+			sync();
+			handlersRef.current.onEnded?.();
+		}
+		const fail = () => handlersRef.current.onError?.();
+		MEDIA_EVENTS.forEach(name => element.addEventListener(name, sync));
+		element.addEventListener("ended", end);
+		element.addEventListener("error", fail);
+		if (element.error) fail();
+		sync();
+		return () => {
+			MEDIA_EVENTS.forEach(name => element.removeEventListener(name, sync));
+			element.removeEventListener("ended", end);
+			element.removeEventListener("error", fail);
+		}
+	}, [ref, source]);
+
+	return state;
+}

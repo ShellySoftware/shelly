@@ -71,7 +71,8 @@
 			"unread_other": "Notifications · {{count}} new",
 			"title": "Notifications",
 			"read-all": "Mark all read",
-			"empty": "No notifications"
+			"empty": "No notifications",
+			"journal": "Open the entry in the journal"
 		},
 		"menu": {
 			"themes": {
@@ -455,6 +456,20 @@
 				"modified": "Modified",
 				"path": "Path"
 			}
+		},
+		"drop": {
+			"hint": "Drop to upload here",
+			"progress": "Uploading {{done}} of {{total}}: {{name}}"
+		},
+		"selection": {
+			"count_one": "{{count}} item selected",
+			"count_other": "{{count}} items selected",
+			"download_one": "Download {{count}} file",
+			"download_other": "Download {{count}} files",
+			"remove_one": "Delete {{count}}",
+			"remove_other": "Delete {{count}}",
+			"clear": "Clear selection",
+			"download-title": "Where to save the files"
 		}
 	},
 	"storage": {
@@ -1499,7 +1514,95 @@
 		"yesterday": "Yesterday",
 		"more": "Show more",
 		"empty": "No such records.",
-		"note": "Journal records cannot be changed or deleted from the app. The server removes those older than a year."
+		"note": "Journal records cannot be changed or deleted from the app. The server removes those older than a year.",
+		"details": {
+			"expand": "Details",
+			"when": "When",
+			"event": "Event",
+			"device": "Device",
+			"ip": "IP address",
+			"project": "Project",
+			"place": "Where",
+			"remote": "Storage",
+			"pool": "Pool",
+			"disk": "Disk",
+			"domain": "Domain",
+			"change": "Before → after",
+			"files": "Files",
+			"size": "Size",
+			"count": "Count",
+			"error": "Error code",
+			"message": "Message",
+			"log": "Last lines of the project log",
+			"open-project": "Open project",
+			"show-file": "Show in Files",
+			"copy": "Copy entry",
+			"copied": "Copied",
+			"empty": "This entry has no other details.",
+			"ask-ai": "Ask AI",
+			"end-session": "End session",
+			"attempts": "Attempt",
+			"attempts-value_one": "#{{count}} in 10 minutes",
+			"attempts-value_other": "#{{count}} in 10 minutes"
+		},
+		"facets": {
+			"project": "Project",
+			"device": "Device",
+			"ip": "IP",
+			"volume": "Volume"
+		},
+		"filter-clear": "Remove the filter",
+		"filter-by": "Show every entry with {{value}}",
+		"export": {
+			"button": "Export",
+			"csv": "Download CSV",
+			"json": "Download JSON",
+			"title": "Where to save the journal"
+		},
+		"share": {
+			"active": "Link works",
+			"expired": "Link expired",
+			"closed": "Link closed",
+			"until-left_one": "Works until {{until}} · {{count}} day left",
+			"until-left_other": "Works until {{until}} · {{count}} days left",
+			"expired-at": "Stopped working {{until}}",
+			"closed-note": "Closed by hand before {{until}}",
+			"opens_one": "Opened once, last {{when}}",
+			"opens_other": "Opened {{count}} times, last {{when}}",
+			"never": "Nobody has opened the link yet",
+			"copy": "Copy link",
+			"close": "Close link"
+		},
+		"related": {
+			"title": "Related",
+			"empty": "No other entries about this yet.",
+			"all-project": "Every entry of this project",
+			"all-device": "Every entry of this device",
+			"all-ip": "Every entry from this IP",
+			"all-volume": "Every entry of this volume"
+		},
+		"alerts": {
+			"new-ip": "New IP",
+			"new-device": "New device",
+			"many-failures_one": "{{count}} failed attempt in 10 minutes",
+			"many-failures_other": "{{count}} failed attempts in 10 minutes"
+		},
+		"hints": {
+			"variable": "{{name}} is not set. Set it in the project settings and start the project again.",
+			"project-settings": "Project settings",
+			"project-failed": "The project crashed on start. Look at the last lines of its log below or ask the AI.",
+			"failures": "Someone entered a wrong password several times. If it was not you, change the password.",
+			"password": "Change password",
+			"new-sign-in": "A sign-in from a new address or device. If it was not you, end the session and change the password.",
+			"sessions": "All sessions",
+			"update": "The update did not install and the server runs the previous version. Try installing it again.",
+			"server": "Server settings",
+			"remote": "The remote storage could not be reached. Check the connection and the access keys.",
+			"storage": "Storage"
+		},
+		"group": {
+			"range": "from {{from}} to {{to}}"
+		}
 	},
 	"settings": {
 		"title": "Settings",

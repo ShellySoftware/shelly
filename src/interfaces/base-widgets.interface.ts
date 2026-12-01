@@ -13,6 +13,7 @@ export interface ButtonWidgetProps {
 	text: string;
 	borderRadius?: ControlBorderRadius;
 	icon?: IconComponent;
+	shortcut?: string;
 	type?: "button" | "submit";
 	form?: string;
 	isDisabled?: boolean;
