@@ -10,7 +10,7 @@ fn core_source() -> PathBuf {
     if let Ok(path) = env::var("SHELLY_CORE_SOURCE") {
         return PathBuf::from(path);
     }
-    let backend = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shelly-backend");
+    let backend = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../backend");
     let release = backend.join("release/core");
     println!("cargo:rerun-if-changed={}", release.display());
     if release.join("dist/main.js").is_file() { release } else { backend }

@@ -3,15 +3,15 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, Plugin } from "vite";
 
-const sdkDir = path.resolve(process.cwd(), process.env.SHELLY_SDK_DIR ?? "../shelly-backend/packages/sdk");
+const sdkDir = path.resolve(process.cwd(), process.env.SHELLY_SDK_DIR ?? "../backend/packages/sdk");
 const samplesDir = path.resolve(process.cwd(), ".tmp/preview-samples");
 const SAMPLE_TYPES: Record<string, string> = {
 	".jpg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".webm": "video/webm",
 	".mp3": "audio/mpeg", ".flac": "audio/flac", ".pdf": "application/pdf", ".json": "application/json", ".txt": "text/plain; charset=utf-8"
-};
+}
 
 if (!existsSync(path.join(sdkDir, "index.d.ts"))) {
-	throw new Error(`The @shelly/sdk types are not found in ${sdkDir}. Put shelly-backend next to this folder or set SHELLY_SDK_DIR to its packages/sdk folder.`);
+	throw new Error(`The @shelly/sdk types are not found in ${sdkDir}. Put the backend repository next to this folder as ../backend or set SHELLY_SDK_DIR to its packages/sdk folder.`);
 }
 
 const previewSamples = (): Plugin => ({
