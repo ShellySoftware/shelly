@@ -1,5 +1,5 @@
 import ts from "typescript";
-import sdkTypes from "@shelly-sdk/index.d.ts?raw";
+import sdkTypes from "@shelly-sdk/typescript/index.d.ts?raw";
 import { TypeDiagnostic, TypeProblem, TypeRequest, TypeResponse } from "@/interfaces/typescript.interface";
 
 const LIBS = import.meta.glob<string>(["/node_modules/typescript/lib/lib.es*.d.ts", "/node_modules/typescript/lib/lib.dom*.d.ts", "/node_modules/typescript/lib/lib.decorators*.d.ts", "/node_modules/typescript/lib/lib.d.ts"], { query: "?raw", import: "default", eager: true });

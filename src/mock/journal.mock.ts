@@ -42,7 +42,7 @@ const entries = (now: number): JournalEntry[] => {
 				"Connecting to api.open-meteo.com",
 				"Error: SHELLY_API_KEY is not set",
 				"    at start (/project/index.ts:14:11)",
-				"    at main (/shelly/sdk/runtime.js:88:5)"
+				"    at main (/shelly/sdk/typescript/runtime.js:88:5)"
 			]
 		}, true),
 		entry(16, now - 58 * MINUTE, "action", "project-deployed", ["Project deployed", "Проект выпущен"], PROJECTS, "weather 0.2.3", { project: "weather", from: "0.2.2", to: "0.2.3", files: 2 }),
