@@ -3,7 +3,7 @@ import {
 	ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects, SettingField
 } from "@/interfaces/projects.interface";
 
-type MockProject = Omit<Project, "language" | "configFile">;
+type MockProject = Omit<Project, "language" | "configFile" | "iconPath">;
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -128,7 +128,7 @@ const settingToml = (field: SettingField, value: unknown): string => {
 const settingsToml = (project: MockProject): string => ["[settings]", ...project.schema.map(field => `${field.key} = ${settingToml(field, project.values[field.key])}`)].join("\n");
 
 const withSources = (data: { volumes: string[]; projects: MockProject[] }): Projects => ({ ...data, projects: data.projects.map((project): Project => {
-	if (LEGACY_MOCKS.includes(project.id)) return { ...project, language: "typescript", configFile: "shelly.config.ts", permissionsSource: permissionsSourceOf(project.permissions) }
+	if (LEGACY_MOCKS.includes(project.id)) return { ...project, language: "typescript", configFile: "shelly.config.ts", iconPath: null, permissionsSource: permissionsSourceOf(project.permissions) }
 	const permissions = permissionsToml(project.permissions);
 	const settings = settingsToml(project);
 	const config = [
@@ -143,6 +143,7 @@ const withSources = (data: { volumes: string[]; projects: MockProject[] }): Proj
 		...project,
 		language: "typescript",
 		configFile: "shelly.toml",
+		iconPath: project.customLogo ? "icon.png" : null,
 		permissionsSource: permissions,
 		schemaSource: project.schema.length > 0 ? settings : "[settings]",
 		files: project.files.map(file => (file.path === "shelly.config.ts" ? { path: "shelly.toml", content: config } : file))

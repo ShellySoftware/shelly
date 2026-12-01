@@ -13,7 +13,7 @@ export const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: Chat
 
 export const Logo: React.FC<{ project: Project; size: number }> = ({ project, size }) => {
 	const Icon = PROJECT_ICONS[project.icon];
-	const logo = project.siteLogo ?? project.customLogo;
+	const logo = project.customLogo ?? project.siteLogo;
 
 	return logo ? (
 		<img

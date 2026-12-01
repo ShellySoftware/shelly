@@ -97,6 +97,7 @@ export interface Project {
 	files: ProjectFile[];
 	siteLogo: string | null;
 	customLogo: string | null;
+	iconPath: string | null;
 	endpoints: ProjectEndpoint[];
 	domains: ProjectDomain[];
 	logs: ProjectLog[];

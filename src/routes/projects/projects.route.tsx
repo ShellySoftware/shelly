@@ -8,6 +8,7 @@ import { markRevealed, useRevealOnce } from "@/hooks/reveal.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { editorApi } from "@/api/editor.api";
+import { isPreview } from "@/api/mock.api";
 import { projectsApi } from "@/api/projects.api";
 import { askablePermissions, PermissionsRequestPopup } from "@/routes/projects/parts/permissions-request.popup";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectLimits, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
@@ -212,7 +213,9 @@ export const ProjectsRoute: React.FC = () => {
 		if (!project) return;
 		setBusy("logo");
 		try {
-			update({ customLogo: await projectsApi.setLogo(project.id, logo) });
+			const saved = await projectsApi.setLogo(project.id, logo);
+			update({ customLogo: saved });
+			if (!isPreview()) setProject(await projectsApi.get(project.id));
 		} finally {
 			setBusy(null);
 		}

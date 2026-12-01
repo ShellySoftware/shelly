@@ -758,10 +758,9 @@
 		},
 		"logo": {
 			"title": "Icon",
-			"site": "Taken from the project's site (favicon.ico) — it can only be changed on the site.",
-			"custom": "Your own icon.",
-			"standard": "Standard. The project has no site with an icon — you can upload your own.",
-			"locked": "The icon comes from the project's site — you cannot upload your own",
+			"site": "Taken from the project's site (favicon). Upload your own to replace it.",
+			"custom": "Your own: {{path}} in the project files.",
+			"standard": "Standard. The project has no site icon — you can upload your own.",
 			"upload": "Upload yours",
 			"remove": "Remove yours",
 			"too-big": "The file is larger than 256 KB — choose a smaller one.",

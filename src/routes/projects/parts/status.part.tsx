@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import projectsStyles from "../projects.module.scss";
 import { dialogApi } from "@/api/dialog.api";
 import { Project } from "@/interfaces/projects.interface";
-import { ButtonWidget, CardWidget, StyledTextWidget, TooltipWidget } from "@/widget";
+import { ButtonWidget, CardWidget, StyledTextWidget } from "@/widget";
 import { formatDays } from "@/utils/format.util";
 import { Logo } from "@/routes/projects/parts/common.parts";
 
@@ -44,7 +44,7 @@ export const Status: React.FC<{
 			borderRadius="12px"
 			text={t("projects.logo.upload")}
 			isLoading={busy === "logo"}
-			isDisabled={!!project.siteLogo || (busy !== null && busy !== "logo")}
+			isDisabled={busy !== null && busy !== "logo"}
 			onClick={() => (dialogApi.isAvailable() ? void pickLogo() : fileRef.current?.click())}
 		/>
 	);
@@ -85,7 +85,7 @@ export const Status: React.FC<{
 							}
 						)}
 					>
-						{isTooBig ? t("projects.logo.too-big") : t(`projects.logo.${project.siteLogo ? "site" : project.customLogo ? "custom" : "standard"}`)}
+						{isTooBig ? t("projects.logo.too-big") : t(`projects.logo.${project.customLogo ? "custom" : project.siteLogo ? "site" : "standard"}`, { path: project.iconPath ?? "" })}
 					</StyledTextWidget>
 				</span>
 				<input
@@ -100,13 +100,13 @@ export const Status: React.FC<{
 				/>
 			</div>
 			<div className={projectsStyles.badge__actions}>
-				{project.siteLogo ? <TooltipWidget text={t("projects.logo.locked")}>{upload}</TooltipWidget> : upload}
+				{upload}
 				<ButtonWidget
 					variant="secondary"
 					size="small"
 					borderRadius="12px"
 					text={t("projects.logo.remove")}
-					isDisabled={!!project.siteLogo || !project.customLogo || busy !== null}
+					isDisabled={!project.customLogo || busy !== null}
 					onClick={() => {
 						setIsTooBig(false);
 						onLogo(null);
