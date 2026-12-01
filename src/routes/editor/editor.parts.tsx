@@ -24,7 +24,7 @@ import {
 import { errorMessage } from "@/utils/api-error.util";
 import { fileIconOf } from "@/utils/file-icon.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
-import { FILE_LIMIT_BYTES, fileFromBytes, fileRows, pathProblem, requiredFilesOf, safeFileName, sdkDocGroups } from "@/utils/project-code.util";
+import { FILE_LIMIT_BYTES, fileFromBytes, fileRows, languageOf, pathProblem, requiredFilesOf, safeFileName, sdkDocGroups } from "@/utils/project-code.util";
 
 const FileIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, kind }) => {
 	const Icon = fileIconOf(path, kind);
@@ -643,7 +643,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 			className={editorStyles.logs__lines}
 			onClick={() => !window.getSelection()?.toString() && inputRef.current?.focus()}
 		>
-			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t(isOffline ? "editor.terminal.offline" : "editor.terminal.hint")}</span>}
+			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t(isOffline ? "editor.terminal.offline" : languageOf(files) === "python" ? "editor.terminal.hint-python" : "editor.terminal.hint")}</span>}
 			{lines.map((line, index) => (
 				<span
 					key={index}
