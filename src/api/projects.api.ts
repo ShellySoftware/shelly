@@ -2,7 +2,7 @@ import { request } from "@/api/http.api";
 import { previewOr } from "@/api/mock.api";
 import { command } from "@/api/tauri.api";
 import { ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
-import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, ProjectLimits, Projects, ProjectTemplate, SettingValues } from "@/interfaces/projects.interface";
+import { Project, ProjectDeploy, ProjectDomain, ProjectFileChange, ProjectLanguage, ProjectLimits, Projects, ProjectTemplate, ProjectUi, SettingValues } from "@/interfaces/projects.interface";
 import { projectFlowsMock } from "@/mock/project-flows.mock";
 import { projectMapMock, projectModulesMock } from "@/mock/project-map.mock";
 import { deployMock, domainCheckMock, domainMock, projectMock, projectsMock } from "@/mock/projects.mock";
@@ -33,8 +33,8 @@ export const projectsApi = {
 	setPermission: (id: string, permission: string, isGranted: boolean): Promise<boolean> => previewOr(
 		() => request<{ isGranted: boolean }>("POST", `${at(id)}/permissions`, { key: permission, isGranted }).then(result => result.isGranted), () => isGranted, 500
 	),
-	create: (id: string, name: string, template: ProjectTemplate): Promise<Project> => previewOr(
-		() => request<Project>("POST", "/projects", { id, name, template }), () => {
+	create: (id: string, name: string, template: ProjectTemplate, language: ProjectLanguage, ui: ProjectUi): Promise<Project> => previewOr(
+		() => request<Project>("POST", "/projects", { id, name, template, language, ui }), () => {
 			const base = projectsMock().projects[0];
 			return { ...base, id, name: { en: name, ru: name }, permissions: base.permissions.map(permission => ({ ...permission, isGranted: false })) }
 		}, 700

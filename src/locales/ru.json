@@ -981,6 +981,8 @@
 			"random-hint": "Придумать случайный id",
 			"template": "С чего начать",
 			"language": "Язык сервера",
+			"ui": "Интерфейс",
+			"ui-own": "У этого шаблона своя страница — выберите «Пустой», чтобы взять React или Vue",
 			"templates": {
 				"blank": {
 					"title": "Пустой",
@@ -993,22 +995,6 @@
 				"telegram": {
 					"title": "Telegram-бот",
 					"text": "Отвечает на сообщения — останется вставить токен"
-				},
-				"react": {
-					"title": "React",
-					"text": "Страница на React с хуками из @shelly/sdk/react"
-				},
-				"vue": {
-					"title": "Vue",
-					"text": "Страница на Vue с composables из @shelly/sdk/vue"
-				},
-				"python": {
-					"title": "Пустой",
-					"text": "Нужные файлы Python-проекта и один маршрут, чтобы строить дальше"
-				},
-				"python-telegram": {
-					"title": "Telegram-бот",
-					"text": "Отвечает на сообщения на Python — останется вставить токен"
 				}
 			},
 			"previous": "Предыдущие шаблоны",

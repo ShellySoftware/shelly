@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { BoxIcon, DiceIcon, ReactIcon, VueIcon } from "@/assets/icons/custom";
+import { BoxIcon, DiceIcon } from "@/assets/icons/custom";
 import { ArrowLeft2Icon, ArrowRight2Icon, LoginIcon, SendIcon } from "@/assets/icons/iconly/bold";
 import projectsStyles from "./projects.module.scss";
 import { editorApi } from "@/api/editor.api";
@@ -12,7 +12,7 @@ import { projectsApi } from "@/api/projects.api";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { GithubRepository } from "@/interfaces/github.interface";
 import { ImportFix, ImportFolder, ImportReport } from "@/interfaces/import.interface";
-import { LANGUAGE_NAMES, PROJECT_LANGUAGES, ProjectLanguage, ProjectTemplate } from "@/interfaces/projects.interface";
+import { LANGUAGE_NAMES, LANGUAGE_TEMPLATES, PROJECT_LANGUAGES, PROJECT_UIS, ProjectLanguage, ProjectTemplate, ProjectUi, UI_NAMES } from "@/interfaces/projects.interface";
 import {
 	AutoHeightWidget, ButtonIconWidget, ButtonWidget, CrossfadeWidget, LoaderSpinnerWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TooltipWidget
 } from "@/widget";
@@ -25,15 +25,7 @@ import { defaultFixes, ImportReportPart, unfixedBlockers } from "./import-report
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 const ID_LENGTH = 32;
 
-const TEMPLATES: { value: ProjectTemplate; icon: IconComponent; language: ProjectLanguage }[] = [
-	{ value: "blank", icon: BoxIcon, language: "typescript" },
-	{ value: "accounts", icon: LoginIcon, language: "typescript" },
-	{ value: "telegram", icon: SendIcon, language: "typescript" },
-	{ value: "react", icon: ReactIcon, language: "typescript" },
-	{ value: "vue", icon: VueIcon, language: "typescript" },
-	{ value: "python", icon: BoxIcon, language: "python" },
-	{ value: "python-telegram", icon: SendIcon, language: "python" }
-];
+const TEMPLATE_ICONS: Record<ProjectTemplate, IconComponent> = { blank: BoxIcon, accounts: LoginIcon, telegram: SendIcon }
 
 const ADJECTIVES = ["quiet", "bright", "swift", "calm", "brave", "lucky", "sunny", "misty", "silver", "golden", "little", "cozy", "wild", "gentle", "clever", "happy"];
 const NOUNS = ["river", "otter", "falcon", "meadow", "harbor", "comet", "maple", "fox", "lantern", "island", "panda", "orbit", "garden", "pixel", "cloud", "breeze"];
@@ -60,7 +52,9 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [id, setId] = useState<string | null>(null);
 	const [template, setTemplate] = useState<ProjectTemplate>("blank");
 	const [language, setLanguage] = useState<ProjectLanguage>("typescript");
-	const shown = TEMPLATES.filter(item => item.language === language);
+	const [ui, setUi] = useState<ProjectUi>("html");
+	const shown = LANGUAGE_TEMPLATES[language].map(value => ({ value, icon: TEMPLATE_ICONS[value] }));
+	const canPickUi = template === "blank";
 	const [mode, setMode] = useState<"template" | "repository" | "folder">("template");
 	const [source, setSource] = useState("");
 	const [folder, setFolder] = useState<ImportFolder | null>(null);
@@ -117,6 +111,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setId(null);
 		setTemplate("blank");
 		setLanguage("typescript");
+		setUi("html");
 		setMode("template");
 		setSource("");
 		setFolder(null);
@@ -167,7 +162,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 			}
 			const created = mode === "repository"
 				? await importApi.importRepository(source.trim(), importId, fixes)
-				: mode === "folder" ? await importApi.importFolder(folder as ImportFolder, importId, fixes) : await projectsApi.create(shownId, name.trim(), template);
+				: mode === "folder" ? await importApi.importFolder(folder as ImportFolder, importId, fixes) : await projectsApi.create(shownId, name.trim(), template, language, canPickUi ? ui : "html");
 			onClose();
 			navigate(`/projects/${created.id}/code`, { state: { askPermissions: created.id } });
 			void editorApi.open(created.id).catch(() => undefined);
@@ -356,7 +351,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 								value={language}
 								onChange={value => {
 									setLanguage(value);
-									setTemplate(TEMPLATES.find(item => item.language === value)?.value ?? "blank");
+									setTemplate(LANGUAGE_TEMPLATES[value][0]);
 									stripRef.current?.scrollTo({ left: 0 });
 									requestAnimationFrame(measureEdges);
 								}}
@@ -448,6 +443,16 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 									onClick={() => scrollStrip(1)}
 								/>
 							</div>
+							<SegmentedControlWidget
+								label={t("projects.create.ui")}
+								options={PROJECT_UIS.map(value => ({
+									value,
+									label: UI_NAMES[value],
+									disabledHint: canPickUi || value === "html" ? undefined : t("projects.create.ui-own")
+								}))}
+								value={canPickUi ? ui : "html"}
+								onChange={setUi}
+							/>
 							<InputFloatingWidget
 								ref={nameRef}
 								type="text"

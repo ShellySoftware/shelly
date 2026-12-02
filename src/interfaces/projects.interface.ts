@@ -1,6 +1,12 @@
 export const PROJECT_LANGUAGES = ["typescript", "python"] as const;
 export type ProjectLanguage = typeof PROJECT_LANGUAGES[number];
 export const LANGUAGE_NAMES: Record<ProjectLanguage, string> = { typescript: "TypeScript", python: "Python" }
+export const PROJECT_TEMPLATES = ["blank", "accounts", "telegram"] as const;
+export type ProjectTemplate = typeof PROJECT_TEMPLATES[number];
+export const LANGUAGE_TEMPLATES: Record<ProjectLanguage, ProjectTemplate[]> = { typescript: ["blank", "accounts", "telegram"], python: ["blank", "telegram"] }
+export const PROJECT_UIS = ["html", "react", "vue"] as const;
+export type ProjectUi = typeof PROJECT_UIS[number];
+export const UI_NAMES: Record<ProjectUi, string> = { html: "HTML", react: "React", vue: "Vue" }
 
 import { Localized } from "@/interfaces/localized.interface";
 import { ProjectIcon } from "@/interfaces/overview.interface";
@@ -21,7 +27,6 @@ export type SettingField =
 
 export type SettingValue = string | number | boolean | string[];
 export type SettingValues = Record<string, SettingValue>;
-export type ProjectTemplate = "blank" | "accounts" | "telegram" | "react" | "vue" | "python" | "python-telegram";
 export type ProjectTab = "interface" | "code" | "map" | "settings" | "api" | "domains" | "logs" | "permissions";
 
 export type FileEncoding = "base64";

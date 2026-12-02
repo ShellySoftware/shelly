@@ -899,6 +899,8 @@
 			"random-hint": "Make up a random id",
 			"template": "What to start from",
 			"language": "Server language",
+			"ui": "Interface",
+			"ui-own": "This template has its own page — pick Blank to choose React or Vue",
 			"templates": {
 				"blank": {
 					"title": "Blank",
@@ -911,22 +913,6 @@
 				"telegram": {
 					"title": "Telegram bot",
 					"text": "Answers messages; you only add the token"
-				},
-				"react": {
-					"title": "React",
-					"text": "A page on React with hooks from @shelly/sdk/react"
-				},
-				"vue": {
-					"title": "Vue",
-					"text": "A page on Vue with composables from @shelly/sdk/vue"
-				},
-				"python": {
-					"title": "Blank",
-					"text": "The files a Python project needs and one route to build on"
-				},
-				"python-telegram": {
-					"title": "Telegram bot",
-					"text": "Answers messages in Python — only the token is left to paste"
 				}
 			},
 			"previous": "Previous templates",
