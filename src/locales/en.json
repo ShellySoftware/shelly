@@ -1966,6 +1966,9 @@
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
 		"server-unavailable": "The server is unavailable — the database or Redis doesn't respond.",
+		"server-error": "Something broke on the server. Try again; if it repeats, look at the journal.",
+		"forbidden": "This is not allowed.",
+		"too-large": "This is too big for the server to take.",
 		"invalid-input": "Check the fields — something is filled in wrong.",
 		"too-many-attempts": "Too many attempts. Wait and try again.",
 		"too-many-attempts-wait": "Too many attempts. Try again in {{minutes}} min.",
