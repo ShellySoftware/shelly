@@ -19,6 +19,11 @@ const CATEGORY_COLORS: Record<FileCategory, string> = {
 	other: "var(--base-color-category-other)"
 }
 const FILE_LABELS: Record<FileCategory, string> = { photos: "JPG", videos: "MP4", documents: "PDF", other: "ZIP" }
+
+const fileLabelOf = (name: string, category: FileCategory): string => {
+	const extension = name.includes(".") ? name.split(".").pop() ?? "" : "";
+	return extension && extension.length <= 4 ? extension.toUpperCase() : FILE_LABELS[category];
+}
 const CATEGORIES: FileCategory[] = ["photos", "videos", "documents", "other"];
 const WEEK_DAYS = 7;
 
@@ -35,7 +40,12 @@ const Stats: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t, i18n } = useTranslation();
 	const { stats, statsHistory } = data;
 	const language = i18n.language;
-	const stopped = stats.projectsTotal - stats.projectsRunning;
+	const failing = stats.projectsFailing;
+	const stopped = stats.projectsTotal - stats.projectsRunning - failing;
+	const projectsFoot = [
+		...(failing > 0 ? [t("overview.stats.failing", { count: failing })] : []),
+		...(stopped > 0 ? [t("overview.stats.stopped", { count: stopped })] : [])
+	].join(" · ");
 
 	return (
 		<div className={overviewStyles.overview__stats}>
@@ -50,7 +60,7 @@ const Stats: React.FC<{ data: OverviewData }> = ({ data }) => {
 				label={t("overview.stats.projects")}
 				value={String(stats.projectsRunning)}
 				suffix={t("overview.stats.running")}
-				foot={stopped > 0 ? t("overview.stats.stopped", { count: stopped }) : t("overview.stats.all-ok")}
+				foot={projectsFoot || t("overview.stats.all-ok")}
 				history={statsHistory.projects}
 			/>
 			<StatWidget
@@ -90,11 +100,11 @@ const Projects: React.FC<{ data: OverviewData }> = ({ data }) => {
 						text={pickLocalized(project.description, i18n.language)}
 						side={(
 							<TagWidget
-								tone={project.isRunning ? "success" : "neutral"}
+								tone={project.isFailing ? "warning" : project.isRunning ? "success" : "neutral"}
 								isPlain
 								hasDot
 							>
-								{t(`overview.projects.${project.isRunning ? "running" : "stopped"}`)}
+								{t(`overview.projects.${project.isFailing ? "failing" : project.isRunning ? "running" : "stopped"}`)}
 							</TagWidget>
 						)}
 					/>
@@ -342,7 +352,7 @@ const Files: React.FC<{ data: OverviewData }> = ({ data }) => {
 				{data.recentFiles.map(file => (
 					<ListItemWidget
 						key={file.id}
-						icon={FILE_LABELS[file.category]}
+						icon={fileLabelOf(file.name, file.category)}
 						iconColor={CATEGORY_COLORS[file.category]}
 						iconTextColor={file.category === "photos" ? "var(--base-color-category-photos-text)" : undefined}
 						title={file.name}

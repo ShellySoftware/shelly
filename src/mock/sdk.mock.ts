@@ -3,7 +3,7 @@ import { Localized } from "@/interfaces/localized.interface";
 import { SdkDoc, SdkParameter } from "@/interfaces/sdk.interface";
 import { PYTHON_DOCS } from "@/mock/sdk-python.mock";
 
-type Doc = Omit<SdkDoc, "module" | "isPlanned" | "python"> & Partial<Pick<SdkDoc, "module">>;
+type Doc = Omit<SdkDoc, "module" | "isPlanned" | "variants"> & Partial<Pick<SdkDoc, "module">>;
 
 const HTTP_PATH: SdkParameter = { name: "path", text: { en: "The path inside /apps/<project>, like /list or /share/:token.", ru: "Путь внутри /apps/<проект>, например /list или /share/:token." } }
 const HTTP_HANDLER: SdkParameter = { name: "handler", text: { en: "Gets the request; what it returns is sent back as JSON.", ru: "Получает запрос; то, что вернёт, уходит в ответ как JSON." } }
@@ -756,5 +756,5 @@ const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards",
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
-	return { ...doc, module, python: module === "@shelly/sdk" ? PYTHON_DOCS[doc.name] ?? null : null, isPlanned: PLANNED.has(`${module}:${doc.name}`) }
+	return { ...doc, module, variants: module === "@shelly/sdk" && PYTHON_DOCS[doc.name] ? { python: PYTHON_DOCS[doc.name] } : {}, isPlanned: PLANNED.has(`${module}:${doc.name}`) }
 });

@@ -643,7 +643,7 @@ const Terminal: React.FC<{ project: string; files: ProjectFile[]; isOffline: boo
 			className={editorStyles.logs__lines}
 			onClick={() => !window.getSelection()?.toString() && inputRef.current?.focus()}
 		>
-			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t(isOffline ? "editor.terminal.offline" : languageOf(files) === "python" ? "editor.terminal.hint-python" : "editor.terminal.hint")}</span>}
+			{lines.length === 0 && <span className={editorStyles.terminal__hint}>{t(isOffline ? "editor.terminal.offline" : `editor.terminal.hints.${languageOf(files)}`)}</span>}
 			{lines.map((line, index) => (
 				<span
 					key={index}

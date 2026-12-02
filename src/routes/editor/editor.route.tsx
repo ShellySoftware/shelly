@@ -36,7 +36,7 @@ import { localCache } from "@/utils/local-cache.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { codeProblems, FILE_LIMIT_BYTES, fileBytes, SDK_SCOPES, sdkCompletions, sdkDocAt, sdkScopeOf } from "@/utils/project-code.util";
 import { CONFIG_FILE, tomlCompletions, tomlDiagnostics } from "@/utils/shelly-toml.util";
-import { isPython, pythonDiagnostics } from "@/utils/ruff.util";
+import { isPythonFile, pythonDiagnostics } from "@/utils/ruff.util";
 
 const FILES_WIDTH_KEY = "shelly.editor-files-width";
 const FILES_WIDTH = 220;
@@ -240,8 +240,11 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		setReveal(current => ({ line: place.line, key: (current?.key ?? 0) + 1 }));
 	}), [id, openFile]);
 
-	const isPythonProject = project?.language === "python";
-	const docs = useMemo(() => (isPythonProject ? sdkDocs.map(doc => (doc.python ? { ...doc, signature: doc.python.signature, example: doc.python.example } : doc)) : sdkDocs), [sdkDocs, isPythonProject]);
+	const projectLanguage = project?.language ?? "typescript";
+	const docs = useMemo(() => sdkDocs.map(doc => {
+		const variant = doc.variants[projectLanguage];
+		return variant ? { ...doc, signature: variant.signature, example: variant.example } : doc;
+	}), [sdkDocs, projectLanguage]);
 	const settingKeys = project?.schema.map(field => field.key).join(",") ?? "";
 	const pageSettingKeys = project?.schema.filter(field => field.kind !== "secret").map(field => field.key).join(",") ?? "";
 	const scopes = useMemo(() => new Map(SDK_SCOPES.map(scope => {
@@ -311,7 +314,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 		diagnostics: async text => tomlDiagnostics(text),
 		completions: async () => null,
 		info: async () => null
-	} : isPython(filePath) ? {
+	} : isPythonFile(filePath) ? {
 		diagnostics: pythonDiagnostics,
 		completions: async () => null,
 		info: async () => null

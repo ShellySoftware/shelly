@@ -1,3 +1,7 @@
+export const PROJECT_LANGUAGES = ["typescript", "python"] as const;
+export type ProjectLanguage = typeof PROJECT_LANGUAGES[number];
+export const LANGUAGE_NAMES: Record<ProjectLanguage, string> = { typescript: "TypeScript", python: "Python" }
+
 import { Localized } from "@/interfaces/localized.interface";
 import { ProjectIcon } from "@/interfaces/overview.interface";
 
@@ -86,8 +90,9 @@ export interface Project {
 	name: Localized;
 	description: Localized;
 	isRunning: boolean;
+	isFailing: boolean;
 	version: string;
-	language: "typescript" | "python";
+	language: ProjectLanguage;
 	configFile: string;
 	startedAt: number | null;
 	schema: SettingField[];

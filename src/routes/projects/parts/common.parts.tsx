@@ -63,11 +63,12 @@ export const List: React.FC<{ projects: Project[]; tab: ProjectTab }> = ({ proje
 							{pickLocalized(project.name, i18n.language)}
 						</StyledTextWidget>
 						<span
-							title={t(project.isRunning ? "projects.running" : "projects.stopped")}
+							title={t(project.isFailing ? "projects.failing" : project.isRunning ? "projects.running" : "projects.stopped")}
 							className={clsx(
 								projectsStyles.list__state,
 								{
-									[projectsStyles["list__state--running"]]: project.isRunning
+									[projectsStyles["list__state--running"]]: project.isRunning,
+									[projectsStyles["list__state--failing"]]: project.isFailing
 								}
 							)}
 						/>

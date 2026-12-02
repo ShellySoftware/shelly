@@ -155,6 +155,8 @@
 			"projects": "Projects",
 			"running": "running",
 			"all-ok": "all fine",
+			"failing_one": "{{count}} keeps crashing",
+			"failing_other": "{{count}} keep crashing",
 			"stopped_one": "{{count}} stopped",
 			"stopped_other": "{{count}} stopped",
 			"snapshot": "Last restore point",
@@ -166,7 +168,8 @@
 		"projects": {
 			"title": "Projects",
 			"running": "running",
-			"stopped": "stopped"
+			"stopped": "stopped",
+			"failing": "keeps crashing"
 		},
 		"tasks": {
 			"title": "Tasks",
@@ -713,6 +716,7 @@
 		"list": "Projects",
 		"running": "running",
 		"stopped": "stopped",
+		"failing": "keeps crashing",
 		"tabs": {
 			"label": "Project sections",
 			"interface": "Interface",
@@ -1296,8 +1300,10 @@
 			"logs": "Logs"
 		},
 		"terminal": {
-			"hint": "Commands run on the server, in the project folder: npm, node, git. They see the deployed version, so edits that are not deployed are left out. Ctrl+C stops a command. When a command asks something, type the answer here; Ctrl+D ends the input.",
-			"hint-python": "Commands run on the server, in the project folder: python, pip, git. They see the deployed version, so edits that are not deployed are left out. Packages installed here are not kept — list them in requirements.txt. Ctrl+C stops a command. When a command asks something, type the answer here; Ctrl+D ends the input.",
+			"hints": {
+				"typescript": "Commands run on the server, in the project folder: npm, node, git. They see the deployed version, so edits that are not deployed are left out. Ctrl+C stops a command. When a command asks something, type the answer here; Ctrl+D ends the input.",
+				"python": "Commands run on the server, in the project folder: python, pip, git. They see the deployed version, so edits that are not deployed are left out. Packages installed here are not kept — list them in requirements.txt. Ctrl+C stops a command. When a command asks something, type the answer here; Ctrl+D ends the input."
+			},
 			"input": "Command",
 			"answer": "Answer for the command",
 			"offline": "The terminal is not available without the server.",

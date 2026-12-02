@@ -140,6 +140,10 @@
 	&--running {
 		background-color: var(--base-color-success);
 	}
+
+	&--failing {
+		background-color: var(--base-color-danger);
+	}
 }
 
 .form {

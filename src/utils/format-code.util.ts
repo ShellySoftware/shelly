@@ -1,5 +1,5 @@
 import type { Options, Plugin } from "prettier";
-import { formatPython, isPython } from "@/utils/ruff.util";
+import { formatPython, isPythonFile } from "@/utils/ruff.util";
 
 interface Formatter {
 	parser: string;
@@ -33,7 +33,7 @@ const FORMATTERS: [RegExp, Formatter][] = [
 ];
 
 const DEFAULTS: Options = { useTabs: true, tabWidth: 4, printWidth: 120, trailingComma: "none", arrowParens: "avoid" }
-export const canFormat = (path: string): boolean => isPython(path) || FORMATTERS.some(([pattern]) => pattern.test(path.toLowerCase()));
+export const canFormat = (path: string): boolean => isPythonFile(path) || FORMATTERS.some(([pattern]) => pattern.test(path.toLowerCase()));
 
 export const projectFormatOptions = (config: string | null): Options => {
 	if (!config) return DEFAULTS;
@@ -46,7 +46,7 @@ export const projectFormatOptions = (config: string | null): Options => {
 }
 
 export const formatCode = async (path: string, content: string, options: Options): Promise<string> => {
-	if (isPython(path)) return formatPython(content);
+	if (isPythonFile(path)) return formatPython(content);
 	const formatter = FORMATTERS.find(([pattern]) => pattern.test(path.toLowerCase()))?.[1];
 	if (!formatter) return content;
 	const [{ format }, plugins] = await Promise.all([import("prettier/standalone"), formatter.plugins()]);

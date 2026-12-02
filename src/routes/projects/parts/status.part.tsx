@@ -50,7 +50,7 @@ export const Status: React.FC<{
 	);
 
 	const rows: [string, string][] = [
-		[t("projects.status.state"), t(project.isRunning ? "projects.running" : "projects.stopped")],
+		[t("projects.status.state"), t(project.isFailing ? "projects.failing" : project.isRunning ? "projects.running" : "projects.stopped")],
 		...(project.isRunning && project.startedAt ? [[t("projects.status.uptime"), formatDays(Date.now() - project.startedAt, i18n.language)] as [string, string]] : []),
 		[t("projects.status.version"), project.version]
 	];
@@ -136,7 +136,7 @@ export const Status: React.FC<{
 				))}
 			</div>
 			<div className={projectsStyles.status__actions}>
-				{project.isRunning ? (
+				{project.isRunning || project.isFailing ? (
 					<ButtonWidget
 						variant="secondary"
 						borderRadius="12px"
@@ -160,7 +160,7 @@ export const Status: React.FC<{
 					borderRadius="12px"
 					text={t("projects.status.restart")}
 					isLoading={busy === "restart"}
-					isDisabled={!project.isRunning || (busy !== null && busy !== "restart")}
+					isDisabled={!(project.isRunning || project.isFailing) || (busy !== null && busy !== "restart")}
 					onClick={onRestart}
 				/>
 				<ButtonWidget

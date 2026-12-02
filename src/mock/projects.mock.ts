@@ -3,7 +3,7 @@ import {
 	ProjectEndpoint, ProjectFile, ProjectFileChange, ProjectLog, ProjectPermission, Projects, SettingField
 } from "@/interfaces/projects.interface";
 
-type MockProject = Omit<Project, "language" | "configFile" | "iconPath">;
+type MockProject = Omit<Project, "language" | "configFile" | "iconPath" | "isFailing">;
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -108,6 +108,7 @@ const TOML_LISTS: [PermissionKind, string][] = [["network", "network"], ["volume
 const TOML_FLAGS: [PermissionKind, string][] = [["public", "public"], ["domain", "domain"], ["jobs", "jobs"], ["notify", "notifications"], ["gpu", "gpu"]];
 const LEGACY_MOCKS = ["music"];
 const PYTHON_MOCKS = ["notes"];
+const FAILING_MOCKS = ["notes"];
 
 const permissionsToml = (permissions: ProjectPermission[]): string => [
 	"[permissions]",
@@ -129,7 +130,7 @@ const settingToml = (field: SettingField, value: unknown): string => {
 const settingsToml = (project: MockProject): string => ["[settings]", ...project.schema.map(field => `${field.key} = ${settingToml(field, project.values[field.key])}`)].join("\n");
 
 const withSources = (data: { volumes: string[]; projects: MockProject[] }): Projects => ({ ...data, projects: data.projects.map((project): Project => {
-	if (LEGACY_MOCKS.includes(project.id)) return { ...project, language: "typescript", configFile: "shelly.config.ts", iconPath: null, permissionsSource: permissionsSourceOf(project.permissions) }
+	if (LEGACY_MOCKS.includes(project.id)) return { ...project, language: "typescript", configFile: "shelly.config.ts", iconPath: null, isFailing: false, permissionsSource: permissionsSourceOf(project.permissions) }
 	const language = PYTHON_MOCKS.includes(project.id) ? "python" : "typescript";
 	const permissions = permissionsToml(project.permissions);
 	const settings = settingsToml(project);
@@ -144,6 +145,8 @@ const withSources = (data: { volumes: string[]; projects: MockProject[] }): Proj
 	return {
 		...project,
 		language,
+		isRunning: project.isRunning && !FAILING_MOCKS.includes(project.id),
+		isFailing: FAILING_MOCKS.includes(project.id),
 		configFile: "shelly.toml",
 		iconPath: project.customLogo ? "icon.png" : null,
 		permissionsSource: permissions,

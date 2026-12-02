@@ -65,5 +65,7 @@ export const projectsApi = {
 	removeDomain: (id: string, name: string): Promise<void> => previewOr(() => request<void>("DELETE", `${at(id)}/domains/${encodeURIComponent(name)}`), () => undefined, 700),
 	openPage: (id: string): Promise<string | null> => command<string>("project_page_open", { project: id }).catch(() => null),
 	closePage: (url: string): void => void command("project_page_close", { url }).catch(() => undefined),
+	watchLive: (id: string): Promise<void> => previewOr(() => request<{ until: number }>("POST", `${at(id)}/live`).then(() => undefined), () => undefined, 100),
+	unwatchLive: (id: string): void => void previewOr(() => request<void>("DELETE", `${at(id)}/live`), () => undefined, 100).catch(() => undefined),
 	openInBrowser: (id: string, theme: "light" | "dark", language: string): Promise<void> => command<void>("project_open_in_browser", { project: id, theme, language })
 }

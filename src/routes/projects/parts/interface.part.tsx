@@ -5,6 +5,7 @@ import { ExternalIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
 import { projectsApi } from "@/api/projects.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
+import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { Project } from "@/interfaces/projects.interface";
 import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
@@ -13,6 +14,7 @@ import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
 
 const TOAST_LENGTH = 200;
 const TOAST_MS = 4000;
+const LIVE_LEASE_MS = 60_000;
 
 const PUBLIC_EXAMPLE = `[permissions]
 public = true`;
@@ -37,6 +39,8 @@ export const Interface: React.FC<{
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
 	const page = projectInterface(project);
 	const [toast, setToast] = useState<{ text: string; tone: "neutral" | "success" | "warning"; key: number } | null>(null);
+	const [isLive, setIsLive] = useState(false);
+	const liveLastRef = useRef(new Map<string, unknown>());
 	const opened = address?.project === project.id ? address : null;
 	const source = opened?.url ? `${opened.url}?${new URLSearchParams({ theme, language })}` : null;
 	const fallback = opened && !opened.url ? page : null;
@@ -64,9 +68,37 @@ export const Interface: React.FC<{
 	}, [theme, language]);
 
 	useEffect(() => {
+		liveLastRef.current = new Map();
+		setIsLive(false);
+	}, [project.id, source]);
+
+	useEffect(() => {
+		if (!isLive) return;
+		const id = project.id;
+		void projectsApi.watchLive(id).catch(() => undefined);
+		const timer = setInterval(() => void projectsApi.watchLive(id).catch(() => undefined), LIVE_LEASE_MS);
+		for (const [channel, data] of liveLastRef.current) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel, data }, "*");
+		return () => {
+			clearInterval(timer);
+			projectsApi.unwatchLive(id);
+		}
+	}, [isLive, project.id]);
+
+	useRealtimeEvent("project:live", raw => {
+		const live = raw as { project?: unknown; channel?: unknown; data?: unknown } | null;
+		if (live?.project !== project.id || typeof live.channel !== "string") return;
+		liveLastRef.current.set(live.channel, live.data);
+		if (isLive) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel: live.channel, data: live.data }, "*");
+	});
+
+	useEffect(() => {
 		const onMessage = (event: MessageEvent) => {
 			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
 			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown } | null;
+			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") {
+				setIsLive(data.type === "shelly:live-start");
+				return;
+			}
 			if (data?.type !== "shelly:toast" || typeof data.text !== "string" || !data.text.trim()) return;
 			const tone = data.tone === "success" || data.tone === "warning" ? data.tone : "neutral";
 			setToast({ text: data.text.trim().slice(0, TOAST_LENGTH), tone, key: Date.now() });

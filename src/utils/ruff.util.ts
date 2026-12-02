@@ -22,7 +22,7 @@ const workspace = (): Promise<Workspace> => {
 	return loading;
 }
 
-export const isPython = (path: string): boolean => /\.pyi?$/i.test(path);
+export const isPythonFile = (path: string): boolean => /\.pyi?$/i.test(path);
 
 const offsetOf = (starts: number[], length: number, row: number, column: number): number => Math.min((starts[row - 1] ?? length) + column - 1, length);
 

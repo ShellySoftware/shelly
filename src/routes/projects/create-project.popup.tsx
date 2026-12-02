@@ -12,7 +12,7 @@ import { projectsApi } from "@/api/projects.api";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { GithubRepository } from "@/interfaces/github.interface";
 import { ImportFix, ImportFolder, ImportReport } from "@/interfaces/import.interface";
-import { ProjectTemplate } from "@/interfaces/projects.interface";
+import { LANGUAGE_NAMES, PROJECT_LANGUAGES, ProjectLanguage, ProjectTemplate } from "@/interfaces/projects.interface";
 import {
 	AutoHeightWidget, ButtonIconWidget, ButtonWidget, CrossfadeWidget, LoaderSpinnerWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SegmentedControlWidget, StyledTextWidget, TooltipWidget
 } from "@/widget";
@@ -25,9 +25,7 @@ import { defaultFixes, ImportReportPart, unfixedBlockers } from "./import-report
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
 const ID_LENGTH = 32;
 
-type TemplateLanguage = "typescript" | "python";
-
-const TEMPLATES: { value: ProjectTemplate; icon: IconComponent; language: TemplateLanguage }[] = [
+const TEMPLATES: { value: ProjectTemplate; icon: IconComponent; language: ProjectLanguage }[] = [
 	{ value: "blank", icon: BoxIcon, language: "typescript" },
 	{ value: "accounts", icon: LoginIcon, language: "typescript" },
 	{ value: "telegram", icon: SendIcon, language: "typescript" },
@@ -61,7 +59,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	const [name, setName] = useState("");
 	const [id, setId] = useState<string | null>(null);
 	const [template, setTemplate] = useState<ProjectTemplate>("blank");
-	const [language, setLanguage] = useState<TemplateLanguage>("typescript");
+	const [language, setLanguage] = useState<ProjectLanguage>("typescript");
 	const shown = TEMPLATES.filter(item => item.language === language);
 	const [mode, setMode] = useState<"template" | "repository" | "folder">("template");
 	const [source, setSource] = useState("");
@@ -354,10 +352,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 							<div className={projectsStyles.create__template}>
 							<SegmentedControlWidget
 								label={t("projects.create.language")}
-								options={[
-									{ value: "typescript", label: "TypeScript" },
-									{ value: "python", label: "Python" }
-								]}
+								options={PROJECT_LANGUAGES.map(value => ({ value, label: LANGUAGE_NAMES[value] }))}
 								value={language}
 								onChange={value => {
 									setLanguage(value);

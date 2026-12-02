@@ -9,6 +9,7 @@ export interface OverviewStats {
 	totalBytes: number;
 	pool: string;
 	projectsRunning: number;
+	projectsFailing: number;
 	projectsTotal: number;
 	lastSnapshotAt: number | null;
 	snapshotsToday: number | null;
@@ -23,6 +24,7 @@ export interface OverviewProject {
 	name: Localized;
 	description: Localized;
 	isRunning: boolean;
+	isFailing: boolean;
 }
 
 export interface OverviewTask {

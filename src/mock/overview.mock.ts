@@ -14,7 +14,8 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		totalBytes: 4 * TERABYTE,
 		pool: "tank",
 		projectsRunning: 3,
-		projectsTotal: 4,
+		projectsFailing: 1,
+		projectsTotal: 5,
 		lastSnapshotAt: now - 12 * MINUTE,
 		snapshotsToday: 24,
 		bootedAt: now - 18 * DAY - 5 * HOUR,
@@ -27,15 +28,18 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		uptime: [10, 14, 18, 22, 26, 28, 30, 34]
 	},
 	projects: [
-		{ id: "files", icon: "folder", logo: SITE_LOGO, name: { en: "Home storage", ru: "Домашнее хранение" }, description: { en: "12,840 files · tank/files", ru: "12 840 файлов · tank/files" }, isRunning: true },
-		{ id: "photos", icon: "camera", logo: null, name: { en: "Phone photos", ru: "Фото с телефона" }, description: { en: "Picks up new photos every hour", ru: "Забирает новые фото каждый час" }, isRunning: true },
-		{ id: "bot", icon: "bot", logo: null, name: { en: "Telegram bot", ru: "Telegram-бот" }, description: { en: "Sends server notifications", ru: "Присылает уведомления сервера" }, isRunning: true },
-		{ id: "music", icon: "music", logo: null, name: { en: "Music", ru: "Музыка" }, description: { en: "Stopped by hand", ru: "Остановлен вручную" }, isRunning: false }
+		{ id: "notes", icon: "folder", logo: null, name: { en: "Notes", ru: "Заметки" }, description: { en: "Family notes in Python", ru: "Семейные заметки на Python" }, isRunning: false, isFailing: true },
+		{ id: "files", icon: "folder", logo: SITE_LOGO, name: { en: "Home storage", ru: "Домашнее хранение" }, description: { en: "12,840 files · tank/files", ru: "12 840 файлов · tank/files" }, isRunning: true, isFailing: false },
+		{ id: "photos", icon: "camera", logo: null, name: { en: "Phone photos", ru: "Фото с телефона" }, description: { en: "Picks up new photos every hour", ru: "Забирает новые фото каждый час" }, isRunning: true, isFailing: false },
+		{ id: "bot", icon: "bot", logo: null, name: { en: "Telegram bot", ru: "Telegram-бот" }, description: { en: "Sends server notifications", ru: "Присылает уведомления сервера" }, isRunning: true, isFailing: false },
+		{ id: "music", icon: "music", logo: null, name: { en: "Music", ru: "Музыка" }, description: { en: "Stopped by hand", ru: "Остановлен вручную" }, isRunning: false, isFailing: false }
 	],
 	tasks: [
 		{ id: "files:clean-trash", name: "clean-trash", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "every day", ru: "каждый день" }, isOk: true, lastRunAt: now - 9 * HOUR },
 		{ id: "photos:pick-up", name: "pick-up", project: { en: "Phone photos", ru: "Фото с телефона" }, schedule: { en: "every hour", ru: "каждый час" }, isOk: true, lastRunAt: now - 12 * MINUTE },
-		{ id: "files:cloud-copy", name: "cloud-copy", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "on schedule 0 2 * * *", ru: "по расписанию 0 2 * * *" }, isOk: false, lastRunAt: now - 10 * HOUR }
+		{ id: "files:cloud-copy", name: "cloud-copy", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "on schedule 0 2 * * *", ru: "по расписанию 0 2 * * *" }, isOk: false, lastRunAt: now - 10 * HOUR },
+		{ id: "music:rescan", name: "rescan", project: { en: "Music", ru: "Музыка" }, schedule: { en: "every 24h", ru: "каждые 24 ч" }, isOk: true, lastRunAt: now - 20 * HOUR },
+		{ id: "notes:month-report", name: "month-report", project: { en: "Notes", ru: "Заметки" }, schedule: { en: "on schedule 0 9 1 * *", ru: "по расписанию 0 9 1 * *" }, isOk: null, lastRunAt: null }
 	],
 	storage: {
 		pool: "tank",
@@ -58,6 +62,7 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		{ id: "1", name: "IMG_2041.jpg", sizeBytes: 4.2e6, category: "photos", modifiedAt: now - 10 * MINUTE },
 		{ id: "2", name: "Lease agreement.pdf", sizeBytes: 1.1e6, category: "documents", modifiedAt: now - DAY },
 		{ id: "3", name: "Holiday 2026.mp4", sizeBytes: 2.3e9, category: "videos", modifiedAt: now - 3 * DAY },
-		{ id: "4", name: "backup-notes.zip", sizeBytes: 84e6, category: "other", modifiedAt: now - 7 * DAY }
+		{ id: "4", name: "backup-notes.zip", sizeBytes: 84e6, category: "other", modifiedAt: now - 7 * DAY },
+		{ id: "5", name: "Budget 2027.xlsx", sizeBytes: 220e3, category: "documents", modifiedAt: now - 9 * DAY }
 	]
 });

@@ -1,5 +1,5 @@
 import { CompletionSource } from "@codemirror/autocomplete";
-import { Project, ProjectFile } from "@/interfaces/projects.interface";
+import { Project, PROJECT_LANGUAGES, ProjectFile, ProjectLanguage } from "@/interfaces/projects.interface";
 import { SdkDoc, SdkModule } from "@/interfaces/sdk.interface";
 import { pickLocalized } from "@/utils/format.util";
 import { CONFIG_FILE, LEGACY_CONFIG_FILE, readShellyToml, UI_FRAMEWORKS } from "@/utils/shelly-toml.util";
@@ -7,14 +7,15 @@ import { CONFIG_FILE, LEGACY_CONFIG_FILE, readShellyToml, UI_FRAMEWORKS } from "
 export { UI_FRAMEWORKS } from "@/utils/shelly-toml.util";
 
 export const INTERFACE_FILE = "ui/index.html";
-const REQUIRED_FILES = {
+const REQUIRED_FILES: Record<ProjectLanguage, string[]> = {
 	typescript: [CONFIG_FILE, "src/main.ts", "package.json"],
 	python: [CONFIG_FILE, "src/main.py"]
 }
 
-export const languageOf = (files: ProjectFile[]): "typescript" | "python" => (
-	readShellyToml(files.find(file => file.path === CONFIG_FILE)?.content ?? "")?.language === "python" ? "python" : "typescript"
-);
+export const languageOf = (files: ProjectFile[]): ProjectLanguage => {
+	const written = readShellyToml(files.find(file => file.path === CONFIG_FILE)?.content ?? "")?.language;
+	return PROJECT_LANGUAGES.find(language => language === written) ?? "typescript";
+}
 
 export const requiredFilesOf = (files: ProjectFile[]): string[] => REQUIRED_FILES[languageOf(files)];
 

@@ -1,5 +1,5 @@
 import { Localized } from "@/interfaces/localized.interface";
-import { PermissionKind } from "@/interfaces/projects.interface";
+import { PermissionKind, ProjectLanguage } from "@/interfaces/projects.interface";
 
 export interface SdkParameter {
 	name: string;
@@ -17,6 +17,6 @@ export interface SdkDoc {
 	parameters: SdkParameter[];
 	permission: PermissionKind | null;
 	example: string;
-	python: { signature: string; example: string } | null;
+	variants: Partial<Record<ProjectLanguage, { signature: string; example: string }>>;
 	isPlanned: boolean;
 }

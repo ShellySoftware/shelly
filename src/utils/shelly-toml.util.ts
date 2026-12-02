@@ -1,12 +1,12 @@
 import { CompletionSource } from "@codemirror/autocomplete";
 import { Diagnostic } from "@codemirror/lint";
 import { parse, TomlError } from "smol-toml";
+import { PROJECT_LANGUAGES, ProjectLanguage } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { pickLocalized } from "@/utils/format.util";
 
 export const CONFIG_FILE = "shelly.toml";
 export const LEGACY_CONFIG_FILE = "shelly.config.ts";
-export const PROJECT_LANGUAGES = ["typescript", "python"] as const;
 export const UI_FRAMEWORKS = ["react", "vue"] as const;
 
 const TOP_KEYS = ["id", "language", "name", "description", "icon"];
@@ -73,7 +73,7 @@ export const tomlDiagnostics = (text: string): Diagnostic[] => {
 	known(parsed, [...TOP_KEYS, ...SECTIONS], null);
 	if (typeof parsed.id !== "string" || !ID_PATTERN.test(parsed.id)) report(null, "id", "id must be 2–32 small latin letters, digits or -");
 	if (parsed.icon !== undefined && (typeof parsed.icon !== "string" || !ICON_PATTERN.test(parsed.icon))) report(null, "icon", "icon must be a picture inside the project, like icon.png or assets/logo.svg (png, jpg, webp, gif, svg or ico)");
-	if (parsed.language !== undefined && !PROJECT_LANGUAGES.includes(parsed.language as typeof PROJECT_LANGUAGES[number])) report(null, "language", `language can be ${PROJECT_LANGUAGES.join(" or ")}`);
+	if (parsed.language !== undefined && !PROJECT_LANGUAGES.includes(parsed.language as ProjectLanguage)) report(null, "language", `language can be ${PROJECT_LANGUAGES.join(" or ")}`);
 	if (parsed.permissions !== undefined) {
 		if (!isTable(parsed.permissions)) report(null, "permissions", "permissions must be a table: [permissions]");
 		else {
