@@ -30,7 +30,7 @@ Shelly turns a spare PC or mini computer into a home server and lets you run it 
 
 - **No terminal.** Installing, updating, restoring and adding disks are buttons, not commands.
 - **Your data stays home.** Files live on your disks in a ZFS pool with restore points and encrypted cloud copies.
-- **Apps you write yourself.** A built-in editor, TypeScript checks, Git and one-click deploy for small apps that run next to your files.
+- **Apps you write yourself.** Small apps in TypeScript or Python with a built-in editor, Git and one-click deploy, running next to your files.
 
 ## Features
 
@@ -40,11 +40,11 @@ Shelly turns a spare PC or mini computer into a home server and lets you run it 
 | 💽 **Storage** | ZFS pools, disk health with SMART, mirrors, adding and replacing disks, external S3-compatible storage. |
 | ⏪ **Restore points** | Hourly and daily snapshots of every volume and a restore of any file or folder in two clicks. |
 | ☁️ **Backups** | Encrypted copies of chosen folders to the cloud and a one-file backup of the whole server. |
-| 🧩 **Projects** | Small apps with their own page, API, jobs, settings and SQLite database, isolated in containers with only the permissions you grant. |
-| 💻 **Editor** | Code editor with TypeScript errors, completions, Prettier, search, a Problems panel, a terminal and Git — no setup on your computer. |
+| 🧩 **Projects** | Small apps in TypeScript or Python with their own page, API, jobs, settings and SQLite database. Each runs isolated in a container as an unprivileged user, and every permission it asks for stays off until you allow it. A map shows its routes, tables, files and outside addresses. |
+| 💻 **Editor** | Code editor with TypeScript checks and Ruff for Python, completions and SDK docs in both languages, Prettier and Ruff formatting, search, a Problems panel, a terminal and Git — no setup on your computer. |
 | 🌐 **Access from anywhere** | Local network, `shelly.local`, Tailscale, and Cloudflare Tunnel for public project sites on your own domain. |
 | 🔔 **Devices and notifications** | Play media on a TV or speaker, get notified about disks, backups and project events. |
-| 🔒 **Security** | Two-factor sign-in, sessions you can end, signed updates for both the app and the server. |
+| 🔒 **Security** | Two-factor sign-in, sessions you can end, signed updates for both the app and the server, and projects that reach only the addresses and folders you allow. |
 
 <table>
 	<tr>
@@ -82,22 +82,47 @@ Get the app for your system from the [latest release](https://github.com/ShellyS
 
 ## Build your own project
 
-A project is a folder with a `shelly.config.ts`, server code in `src/main.ts` and an optional page in `ui/`. Create one from a template in the app, import an existing repository, or write it from scratch:
+A project is a folder with a `shelly.toml`, server code in `src/main.ts` or `src/main.py` and an optional page in `ui/`. Create one from a template in the app — blank, a site with accounts, a Telegram bot, React or Vue in TypeScript, or blank and a Telegram bot in Python — import an existing repository or folder, or write it from scratch.
 
-```ts
-import { defineProject, allow, setting } from "@shelly/sdk";
+`shelly.toml` says what the project is and what it asks for. Nothing in it is granted until you allow it in the app:
 
-export default defineProject({
-	id: "photo-inbox",
-	permissions: [allow.volume("tank/photos"), allow.jobs(), allow.notifications()],
-	settings: {
-		keepDays: setting.number({ min: 1, max: 365, default: 30 })
-	}
-})
+```toml
+id = "photo-inbox"
+language = "python"
+name = "Photo inbox"
+icon = "icon.png"
+
+[permissions]
+volumes = ["tank/photos"]
+jobs = true
+notifications = true
+
+[settings]
+keepDays = { type = "number", min = 1, max = 365, default = 30 }
+```
+
+The server is the same in either language:
+
+```python
+from shelly import http, jobs, notifications, storage
+
+photos = storage.volume("tank/photos")
+
+
+@http.get("/inbox")
+def inbox(request):
+    return photos.list("inbox")
+
+
+@jobs.every("tidy-inbox", "1h")
+def tidy_inbox():
+    files = photos.list("inbox")
+    if len(files) > 100:
+        notifications.send(f"{len(files)} photos wait in the inbox")
 ```
 
 ```ts
-import { http, jobs, notifications, settings, storage } from "@shelly/sdk";
+import { http, jobs, notifications, storage } from "@shelly/sdk";
 
 const photos = storage.volume("tank/photos");
 
@@ -106,10 +131,10 @@ http.get("/inbox", async () => photos.list("inbox"));
 jobs.every("tidy-inbox", "1h", async () => {
 	const files = await photos.list("inbox");
 	if (files.length > 100) await notifications.send(`${files.length} photos wait in the inbox`);
-})
+});
 ```
 
-The [Shelly SDK](https://github.com/ShellySoftware/shelly-sdk) gives projects HTTP routes, a SQLite database, a key-value store, background jobs, settings, files on your volumes, devices and notifications.
+Packages come from `package.json` or `requirements.txt`; install scripts never run, and Python packages are installed only as ready-made wheels. The [Shelly SDK](https://github.com/ShellySoftware/shelly-sdk) gives projects HTTP routes and WebSockets, a SQLite database, a key-value store, background jobs, settings, files on your volumes, devices, live updates and notifications.
 
 ## Development
 
