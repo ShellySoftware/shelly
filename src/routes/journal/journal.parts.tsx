@@ -11,6 +11,7 @@ import { JournalIcon } from "@/routes/journal/journal-icon.part";
 import { ButtonWidget, NoticeWidget, RevealWidget, SkeletonRowsWidget, StyledTextWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
+import { fileLink } from "@/utils/file-link.util";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,8 +22,6 @@ const dayKey = (time: number): string => {
 	const date = new Date(time);
 	return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
-
-const parentOf = (path: string): string => path.split("/").slice(0, -1).join("/");
 
 const copyText = (text: string): Promise<void> => navigator.clipboard.writeText(text);
 
@@ -448,7 +447,7 @@ const Details: React.FC<{ entry: JournalEntry; onFilter: (filter: JournalFilter)
 						size="small"
 						borderRadius="12px"
 						text={t("journal.details.show-file")}
-						onClick={() => navigate(`/files?volume=${encodeURIComponent(context.volume ?? "")}&path=${encodeURIComponent(parentOf(context.path ?? ""))}`)}
+						onClick={() => navigate(fileLink(context.volume ?? "", context.path ?? ""))}
 					/>
 				)}
 				{entry.isSessionActive && (

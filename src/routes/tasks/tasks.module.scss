@@ -50,6 +50,11 @@
 	padding: 14px;
 	border: 1px solid var(--base-color-border-faint);
 	border-radius: 14px;
+	transition: background-color var(--ease-out-02s);
+
+	&:has(.task__body:hover) {
+		background-color: var(--base-color-bg-secondary-hover);
+	}
 
 	&--off .task__icon,
 	&--off .task__body {

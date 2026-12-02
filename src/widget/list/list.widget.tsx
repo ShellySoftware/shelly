@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import React from "react";
+import { Link } from "react-router-dom";
 import listStyles from "./list.module.scss";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
@@ -20,7 +21,8 @@ export const ListItemWidget: React.FC<{
 	side: React.ReactNode;
 	isOpen?: boolean;
 	isAppearing?: boolean;
-}> = ({ icon: Icon, iconTone = "accent", iconColor, iconTextColor = "#FFFFFF", image, title, text, side, isOpen, isAppearing = false }) => {
+	to?: string;
+}> = ({ icon: Icon, iconTone = "accent", iconColor, iconTextColor = "#FFFFFF", image, title, text, side, isOpen, isAppearing = false, to }) => {
 	const content = (
 		<>
 			<span
@@ -72,6 +74,19 @@ export const ListItemWidget: React.FC<{
 				{side}
 			</StyledTextWidget>
 		</>
+	);
+	if (to) return (
+		<li className={listStyles["list-item-widget-slot"]}>
+			<Link
+				to={to}
+				className={clsx(
+					listStyles["list-item-widget"],
+					listStyles["list-item-widget--link"]
+				)}
+			>
+				{content}
+			</Link>
+		</li>
 	);
 	if (isOpen === undefined) return <li className={listStyles["list-item-widget"]}>{content}</li>;
 	return (

@@ -10,6 +10,7 @@ import {
 	SkeletonRowsWidget, SkeletonWidget, StatWidget, StyledTextWidget, SwapWidget, TagWidget
 } from "@/widget";
 import { formatBytes, formatDays, formatPercent, formatRelative, formatWeekday, pickLocalized } from "@/utils/format.util";
+import { fileLink } from "@/utils/file-link.util";
 
 const PROJECT_ICONS = { folder: FolderIcon, camera: CameraIcon, bot: ChatIcon, music: VolumeUpIcon, globe: GlobeIcon } satisfies Record<ProjectIcon, unknown>;
 const CATEGORY_COLORS: Record<FileCategory, string> = {
@@ -93,6 +94,7 @@ const Projects: React.FC<{ data: OverviewData }> = ({ data }) => {
 				{data.projects.map(project => (
 					<ListItemWidget
 						key={project.id}
+						to={`/projects/${encodeURIComponent(project.id)}`}
 						icon={PROJECT_ICONS[project.icon]}
 						iconTone="dark"
 						image={project.logo}
@@ -138,6 +140,7 @@ const Tasks: React.FC<{ data: OverviewData }> = ({ data }) => {
 						{data.tasks.map(task => (
 							<ListItemWidget
 								key={task.id}
+								to={`/tasks?open=${encodeURIComponent(task.id)}`}
 								icon={TimeCircleIcon}
 								title={task.name}
 								text={[
@@ -358,6 +361,7 @@ const Files: React.FC<{ data: OverviewData }> = ({ data }) => {
 						title={file.name}
 						text={`${formatBytes(file.sizeBytes, language)} · ${t(`overview.categories.${file.category}`)}`}
 						side={formatRelative(file.modifiedAt, language)}
+						to={fileLink(file.volume, file.path)}
 					/>
 				))}
 			</ListWidget>

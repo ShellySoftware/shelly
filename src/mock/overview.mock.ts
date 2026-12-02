@@ -35,7 +35,7 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		{ id: "music", icon: "music", logo: null, name: { en: "Music", ru: "Музыка" }, description: { en: "Stopped by hand", ru: "Остановлен вручную" }, isRunning: false, isFailing: false }
 	],
 	tasks: [
-		{ id: "files:clean-trash", name: "clean-trash", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "every day", ru: "каждый день" }, isOk: true, lastRunAt: now - 9 * HOUR },
+		{ id: "files:trash", name: "clean-trash", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "every day", ru: "каждый день" }, isOk: true, lastRunAt: now - 9 * HOUR },
 		{ id: "photos:pick-up", name: "pick-up", project: { en: "Phone photos", ru: "Фото с телефона" }, schedule: { en: "every hour", ru: "каждый час" }, isOk: true, lastRunAt: now - 12 * MINUTE },
 		{ id: "files:cloud-copy", name: "cloud-copy", project: { en: "Home storage", ru: "Домашнее хранение" }, schedule: { en: "on schedule 0 2 * * *", ru: "по расписанию 0 2 * * *" }, isOk: false, lastRunAt: now - 10 * HOUR },
 		{ id: "music:rescan", name: "rescan", project: { en: "Music", ru: "Музыка" }, schedule: { en: "every 24h", ru: "каждые 24 ч" }, isOk: true, lastRunAt: now - 20 * HOUR },
@@ -59,10 +59,10 @@ export const overviewMock = (now = Date.now(), pool = storageMock(now)): Overvie
 		week: [34, 38, 36, 41, 44, 37, 39].map((percent, index) => ({ day: now - (6 - index) * DAY, percent }))
 	},
 	recentFiles: [
-		{ id: "1", name: "IMG_2041.jpg", sizeBytes: 4.2e6, category: "photos", modifiedAt: now - 10 * MINUTE },
-		{ id: "2", name: "Lease agreement.pdf", sizeBytes: 1.1e6, category: "documents", modifiedAt: now - DAY },
-		{ id: "3", name: "Holiday 2026.mp4", sizeBytes: 2.3e9, category: "videos", modifiedAt: now - 3 * DAY },
-		{ id: "4", name: "backup-notes.zip", sizeBytes: 84e6, category: "other", modifiedAt: now - 7 * DAY },
-		{ id: "5", name: "Budget 2027.xlsx", sizeBytes: 220e3, category: "documents", modifiedAt: now - 9 * DAY }
+		{ id: "1", volume: "tank/files", path: "Photos/2026/IMG_2041.jpg", name: "IMG_2041.jpg", sizeBytes: 4.2e6, category: "photos", modifiedAt: now - 10 * MINUTE },
+		{ id: "2", volume: "tank/files", path: "Documents/contract.pdf", name: "contract.pdf", sizeBytes: 1.1e6, category: "documents", modifiedAt: now - DAY },
+		{ id: "3", volume: "tank/files", path: "Videos/trip.mkv", name: "trip.mkv", sizeBytes: 2.3e9, category: "videos", modifiedAt: now - 3 * DAY },
+		{ id: "4", volume: "tank/photos", path: "inbox/IMG_3310.jpg", name: "IMG_3310.jpg", sizeBytes: 5.2e6, category: "photos", modifiedAt: now - 7 * DAY },
+		{ id: "5", volume: "tank/files", path: "Documents/taxes-2026.xlsx", name: "taxes-2026.xlsx", sizeBytes: 220e3, category: "documents", modifiedAt: now - 9 * DAY }
 	]
 });

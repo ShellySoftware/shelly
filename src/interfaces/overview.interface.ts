@@ -61,6 +61,8 @@ export interface OverviewMemory {
 
 export interface OverviewFile {
 	id: string;
+	volume: string;
+	path: string;
 	name: string;
 	sizeBytes: number;
 	category: FileCategory;

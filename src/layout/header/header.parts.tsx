@@ -23,6 +23,7 @@ import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 import { serverHost } from "@/utils/server-host.util";
 import { serverName } from "@/utils/server-name.util";
+import { fileLink } from "@/utils/file-link.util";
 
 const NOTIFICATION_ICONS: Record<NotificationKind, IconComponent> = { snapshot: RestoreIcon, disk: DangerIcon, project: BoxIcon, "sign-in": LoginIcon, update: UploadIcon }
 
@@ -159,7 +160,7 @@ const Search: React.FC = () => {
 			{
 				key: "files",
 				items: (overview?.recentFiles ?? []).map(file => ({
-					key: file.id, title: file.name, text: formatRelative(file.modifiedAt, language), to: "/files", icon: UploadIcon, image: null
+					key: file.id, title: file.name, text: formatRelative(file.modifiedAt, language), to: fileLink(file.volume, file.path), icon: UploadIcon, image: null
 				}))
 			}
 		].map(group => ({ ...group, items: group.items.filter(item => matches(item.title) || matches(item.text)) })).filter(group => group.items.length > 0);

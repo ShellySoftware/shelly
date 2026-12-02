@@ -83,6 +83,7 @@ export const FilesRoute: React.FC = () => {
 	const volume = params.get("volume") ?? volumes?.[0]?.name ?? "";
 	const path = params.get("path") ?? "";
 	const isTrash = params.get("view") === "trash";
+	const opening = params.get("open");
 	const [entries, setEntries] = useCachedState<FileEntry[]>(`files:${volume}:${path}`);
 	const [trash, setTrash] = useCachedState<TrashEntry[]>(`files-trash:${volume}`);
 	const [isSlow, setIsSlow] = useState(false);
@@ -122,6 +123,21 @@ export const FilesRoute: React.FC = () => {
 	useEffect(() => {
 		if (naming) nameRef.current?.focus();
 	}, [naming]);
+
+	useEffect(() => {
+		if (!opening || !entries) return;
+		const found = entries.find(entry => entry.path === opening);
+		if (found) {
+			setSelected([found.path]);
+			anchorRef.current = found.path;
+			if (found.kind === "file") setViewing(found);
+		}
+		setParams(current => {
+			const next = new URLSearchParams(current);
+			next.delete("open");
+			return next;
+		}, { replace: true });
+	}, [opening, entries]);
 
 	const open = (next: { volume?: string; path?: string; isTrash?: boolean }) => {
 		setParams({

@@ -1,5 +1,6 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import tasksStyles from "./tasks.module.scss";
 import { useCachedState } from "@/hooks/cached-state.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
@@ -22,6 +23,8 @@ export const TasksRoute: React.FC = () => {
 	const [filter, setFilter] = useState<Filter>("all");
 	const [running, setRunning] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
+	const [params, setParams] = useSearchParams();
+	const opening = params.get("open");
 	const [actionError, setActionError] = useState<string | null>(null);
 	const load = useCallback(async () => {
 		setTasks(await tasksApi.list());
@@ -35,6 +38,16 @@ export const TasksRoute: React.FC = () => {
 		|| (filter === "failed" && task.runs[0]?.result === "failed")
 	));
 	const openedTask = tasks?.find(task => task.id === opened) ?? null;
+
+	useEffect(() => {
+		if (!opening || !tasks) return;
+		if (tasks.some(task => task.id === opening)) setOpened(opening);
+		setParams(current => {
+			const next = new URLSearchParams(current);
+			next.delete("open");
+			return next;
+		}, { replace: true });
+	}, [opening, tasks]);
 
 	const run = async (task: Task) => {
 		setRunning(task.id);
