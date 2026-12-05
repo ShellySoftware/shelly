@@ -21,9 +21,19 @@ export interface MapEdge {
 	label: string | null;
 }
 
+export type MapUnknownReason = "dynamic-sql" | "dynamic-name" | "no-handler" | "unreached";
+
+export interface MapUnknown {
+	file: string;
+	line: number;
+	text: string;
+	reason: MapUnknownReason;
+}
+
 export interface ProjectMap {
 	nodes: MapNode[];
 	edges: MapEdge[];
+	unknown: MapUnknown[];
 }
 
 export type ModuleKind = "entry" | "page" | "route" | "job" | "service" | "db" | "module" | "package";

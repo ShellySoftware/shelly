@@ -255,6 +255,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	const [expanded, setExpanded] = useState<Set<string>>(new Set());
 	const [flows, setFlows] = useState<ProjectFlows | null>(null);
 	const [flowId, setFlowId] = useState<string | null>(null);
+	const [isUnknownOpen, setIsUnknownOpen] = useState(false);
 	const orderedFlows = useMemo(() => [...(flows?.flows ?? [])].sort((left, right) => Number(left.id.startsWith("job:")) - Number(right.id.startsWith("job:"))), [flows]);
 	const flow = orderedFlows.find(item => item.id === flowId) ?? orderedFlows[0] ?? null;
 	const isMovedRef = useRef(false);
@@ -788,6 +789,51 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 						</div>
 					</div>
 				</TooltipWidget>
+			)}
+			{map && map.unknown.length > 0 && !isModules && (
+				<div className={projectsStyles.map__unknown}>
+					<button
+						type="button"
+						aria-expanded={isUnknownOpen}
+						className={projectsStyles.map__unknown_toggle}
+						onClick={() => setIsUnknownOpen(current => !current)}
+					>
+						<span className={projectsStyles.map__unknown_dot} />
+						{t("projects.map.unknown.count", { count: map.unknown.length })}
+						<span className={clsx(
+							projectsStyles.map__unknown_chevron,
+							{
+								[projectsStyles["map__unknown_chevron--open"]]: isUnknownOpen
+							}
+						)}>
+							›
+						</span>
+					</button>
+					<RevealWidget isOpen={isUnknownOpen}>
+						<StyledTextWidget
+							size="s12"
+							weight="w400"
+							className={projectsStyles.map__unknown_hint}
+						>
+							{t("projects.map.unknown.hint")}
+						</StyledTextWidget>
+						<ul className={projectsStyles.map__unknown_list}>
+							{map.unknown.map(item => (
+								<li key={`${item.file}:${item.line}:${item.reason}`}>
+									<button
+										type="button"
+										className={projectsStyles.map__unknown_row}
+										onClick={() => onOpen(item.file, item.line)}
+									>
+										<code className={projectsStyles.map__unknown_code}>{item.text}</code>
+										<span className={projectsStyles.map__unknown_reason}>{t(`projects.map.unknown.reasons.${item.reason}`)}</span>
+										<span className={projectsStyles.map__unknown_place}>{`${item.file.replace(/^src\//, "")}:${item.line}`}</span>
+									</button>
+								</li>
+							))}
+						</ul>
+					</RevealWidget>
+				</div>
 			)}
 			{map && map.nodes.length > 0 && (
 				<StyledTextWidget

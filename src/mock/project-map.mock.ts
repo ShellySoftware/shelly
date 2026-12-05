@@ -17,7 +17,8 @@ export const projectMapMock = (id: string): ProjectMap => {
 				{ from: "site", to: "endpoint:POST /webhook", kind: "calls", label: null },
 				{ from: "endpoint:POST /webhook", to: "store", kind: "writes", label: null },
 				{ from: "endpoint:POST /webhook", to: "network:api.telegram.org", kind: "sends", label: null }
-			]
+			],
+			unknown: []
 		}
 	}
 	const nodes: MapNode[] = [
@@ -81,7 +82,15 @@ export const projectMapMock = (id: string): ProjectMap => {
 		if (edge.to === "notify") return "send";
 		return edge.kind === "reads" ? "read" : "write";
 	}
-	return { nodes, edges: edges.map(edge => ({ ...edge, label: labelOf(edge) })) }
+	return {
+		nodes,
+		edges: edges.map(edge => ({ ...edge, label: labelOf(edge) })),
+		unknown: [
+			{ file: "src/main.ts", line: 63, text: "database.all(`SELECT * FROM ${table} WHERE album = ?`, id)", reason: "dynamic-sql" },
+			{ file: "src/main.ts", line: 70, text: "http.post(route, handlers.upload)", reason: "dynamic-name" },
+			{ file: "src/old/export.ts", line: 12, text: "archive.write(`export/${name}.zip`, data)", reason: "unreached" }
+		]
+	}
 }
 
 const row = (name: string, side: string | null, line: number | null, key: string | null = null, isUnused = false): ModuleRow => ({ name, side, line, key, isUnused });

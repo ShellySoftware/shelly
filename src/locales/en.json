@@ -1003,6 +1003,17 @@
 			"closed": "not allowed",
 			"missing": "no such path in the API",
 			"open": "Open {{file}}, line {{line}}",
+			"unknown": {
+				"count_one": "{{count}} call the map did not understand",
+				"count_other": "{{count}} calls the map did not understand",
+				"hint": "The map is built from the code and cannot see what is only known at run time. These links are missing from the map. Click a row to open it in the editor.",
+				"reasons": {
+					"dynamic-sql": "SQL built from variables",
+					"dynamic-name": "name in a variable",
+					"no-handler": "handler not found",
+					"unreached": "no route or job leads here"
+				}
+			},
 			"note": "The map is built from the code on every deploy. Drag to move it, Ctrl and the wheel to zoom. Hover a node to light up its chain, click it to open the line in the editor.",
 			"empty": "The map is empty for now. It appears once the code has http.get and http.post paths, jobs.every tasks or pages that call the API.",
 			"failed": "Could not build the project map.",
