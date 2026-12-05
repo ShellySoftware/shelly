@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
 import { Segmented } from "./text.viewer";
-import { fetchBytes, ViewerHint, ViewerLoading, ViewerMessage, ViewerProps, ViewerSeparator, ViewerTool, ViewerTools, ViewerTooBigError } from "./viewer.shared";
+import { decodeLoose, fetchBytes, ViewerHint, ViewerLoading, ViewerMessage, ViewerProps, ViewerSeparator, ViewerTool, ViewerTools, ViewerTooBigError } from "./viewer.shared";
 import { ArrowLeftIcon, ArrowRightIcon } from "./viewer-icons";
 import { DOCUMENT_PREVIEW_BYTES } from "@/utils/file-preview.util";
 
@@ -22,7 +22,7 @@ const parseXml = (text: string): Document => new DOMParser().parseFromString(tex
 
 const joinPath = (base: string, target: string): string => {
 	const parts = base.split("/").slice(0, -1);
-	for (const part of decodeURIComponent(target).split("/")) {
+	for (const part of decodeLoose(target).split("/")) {
 		if (part === "..") parts.pop();
 		else if (part && part !== ".") parts.push(part);
 	}
@@ -99,6 +99,7 @@ export const BookViewer: React.FC<ViewerProps> = ({ url, entry, volume }) => {
 	const { t } = useTranslation();
 	const key = savedKey(volume, entry.path);
 	const pageRef = useRef<HTMLDivElement>(null);
+	const anchorRef = useRef<string | null>(null);
 	const [book, setBook] = useState<Book | null>(null);
 	const [error, setError] = useState<"failed" | "too-big" | null>(null);
 	const [chapter, setChapter] = useState(() => readSaved(key));
@@ -129,9 +130,9 @@ export const BookViewer: React.FC<ViewerProps> = ({ url, entry, volume }) => {
 		const urls: string[] = [];
 		setHtml(null);
 		void chapterHtml(book, book.spine[chapter], urls).then(made => {
-			if (!isActive) return;
-			setHtml(made);
-			pageRef.current?.scrollTo({ top: 0 });
+			if (isActive) setHtml(made);
+		}, () => {
+			if (isActive) setError("failed");
 		});
 		writeSaved(key, chapter);
 		return () => {
@@ -139,6 +140,15 @@ export const BookViewer: React.FC<ViewerProps> = ({ url, entry, volume }) => {
 			urls.forEach(item => URL.revokeObjectURL(item));
 		}
 	}, [book, chapter, key]);
+
+	useEffect(() => {
+		if (html === null) return;
+		const anchor = anchorRef.current;
+		anchorRef.current = null;
+		const target = anchor ? pageRef.current?.querySelector(`[id="${CSS.escape(anchor)}"]`) : null;
+		if (target) target.scrollIntoView();
+		else pageRef.current?.scrollTo({ top: 0 });
+	}, [html]);
 
 	if (error) return <ViewerMessage text={t(error === "too-big" ? "files.viewer.too-big" : "files.viewer.office.failed")} />;
 	if (!book) return <ViewerLoading />;
@@ -148,8 +158,10 @@ export const BookViewer: React.FC<ViewerProps> = ({ url, entry, volume }) => {
 		const [file, anchor] = path.split("#");
 		const index = book.spine.indexOf(file);
 		if (index < 0) return;
-		setChapter(index);
-		if (anchor) setTimeout(() => pageRef.current?.querySelector(`[id="${CSS.escape(anchor)}"]`)?.scrollIntoView(), 120);
+		if (index !== chapter) {
+			anchorRef.current = anchor ?? null;
+			setChapter(index);
+		} else if (anchor) pageRef.current?.querySelector(`[id="${CSS.escape(anchor)}"]`)?.scrollIntoView();
 	}
 	const currentPath = book.spine[chapter];
 	const progress = Math.round((chapter + 1) / book.spine.length * 100);

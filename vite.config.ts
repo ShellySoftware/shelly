@@ -34,8 +34,9 @@ const previewSamples = (): Plugin => ({
 			}
 			const size = statSync(file).size;
 			const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
-			const start = range?.[1] ? Number(range[1]) : 0;
-			const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+			const isSuffix = !!range && !range[1] && !!range[2];
+			const start = isSuffix ? Math.max(0, size - Number(range[2])) : range?.[1] ? Number(range[1]) : 0;
+			const end = !isSuffix && range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
 			if (start > end) {
 				response.statusCode = 416;
 				response.setHeader("content-range", `bytes */${size}`);

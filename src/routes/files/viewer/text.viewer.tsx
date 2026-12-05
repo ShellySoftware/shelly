@@ -2,7 +2,7 @@ import DOMPurify from "dompurify";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
-import { copyText, fetchText, folderOf, resolvePath, ViewerHint, ViewerLoading, ViewerMessage, ViewerProps, ViewerSeparator, ViewerTool, ViewerTools } from "./viewer.shared";
+import { copyText, decodeLoose, fetchText, folderOf, resolvePath, ViewerHint, ViewerLoading, ViewerMessage, ViewerProps, ViewerSeparator, ViewerTool, ViewerTools } from "./viewer.shared";
 import { CopyIcon, WrapIcon } from "./viewer-icons";
 import { filesApi } from "@/api/files.api";
 import { CodeEditorWidget } from "@/widget";
@@ -160,7 +160,7 @@ const Rendered: React.FC<{ text: string; volume: string; folder: string }> = ({ 
 					if (!link) return;
 					event.preventDefault();
 					const href = link.getAttribute("href") ?? "";
-					if (href.startsWith("#")) document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: "smooth" });
+					if (href.startsWith("#")) document.getElementById(decodeLoose(href.slice(1)))?.scrollIntoView({ behavior: "smooth" });
 					else if (/^https?:\/\//i.test(href)) window.open(href, "_blank", "noopener");
 				}}
 			/>

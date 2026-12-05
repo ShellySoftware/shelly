@@ -5,6 +5,8 @@ import { FILE_LIMIT_BYTES, fileFromBytes, pathProblem } from "@/utils/project-co
 const SKIPPED_FOLDERS = new Set(["node_modules", ".git", "dist", ".next", ".nuxt", ".turbo", ".cache", ".vite", ".svelte-kit", "coverage"]);
 export const FOLDER_PAYLOAD_LIMIT = 60_000_000;
 export const FOLDER_FILE_LIMIT = 5000;
+const PATH_LIMIT = 200;
+const SKIPPED_PATH_LIMIT = 300;
 
 export class FolderTooBigError extends Error {}
 
@@ -18,8 +20,8 @@ export const readFolder = async (list: FileList): Promise<ImportFolder> => {
 		const parts = entry.webkitRelativePath.split("/").slice(1);
 		if (parts.length === 0 || parts.slice(0, -1).some(part => SKIPPED_FOLDERS.has(part))) continue;
 		const path = parts.join("/");
-		if (entry.size > FILE_LIMIT_BYTES || pathProblem(path, []) === "invalid") {
-			skipped.push(path);
+		if (entry.size > FILE_LIMIT_BYTES || path.length > PATH_LIMIT || pathProblem(path, []) === "invalid") {
+			if (skipped.length < FOLDER_FILE_LIMIT) skipped.push(path.slice(0, SKIPPED_PATH_LIMIT));
 			continue;
 		}
 		const file = fileFromBytes(path, new Uint8Array(await entry.arrayBuffer()));

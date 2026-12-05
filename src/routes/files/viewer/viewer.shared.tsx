@@ -120,10 +120,18 @@ export const fetchText = async (url: string, limit: number): Promise<string> => 
 
 export const folderOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
+export const decodeLoose = (value: string): string => {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
+}
+
 export const resolvePath = (folder: string, relative: string): string | null => {
 	if (/^[a-z][a-z0-9+.-]*:/i.test(relative) || relative.startsWith("//") || relative.startsWith("#")) return null;
 	const parts = relative.startsWith("/") ? [] : folder.split("/").filter(Boolean);
-	for (const part of decodeURIComponent(relative.split(/[?#]/)[0]).split("/")) {
+	for (const part of decodeLoose(relative.split(/[?#]/)[0]).split("/")) {
 		if (part === "..") parts.pop();
 		else if (part && part !== ".") parts.push(part);
 	}

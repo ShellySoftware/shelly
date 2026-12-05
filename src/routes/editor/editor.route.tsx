@@ -191,15 +191,15 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 				if (content === null || draftEncodings[changed]) delete texts[changed];
 				else texts[changed] = content;
 			}
-			void typescriptService.sync(texts).then(() => typescriptService.problems()).then(found => {
-				if (isCurrent) setTypeProblems(found ?? []);
+			void typescriptService.sync(texts).then(() => (isCurrent ? typescriptService.problems() : undefined)).then(found => {
+				if (isCurrent && found !== undefined) setTypeProblems(found ?? []);
 			});
-		}, 400);
+		}, bottom === "problems" ? 400 : 1500);
 		return () => {
 			isCurrent = false;
 			clearTimeout(timer);
 		}
-	}, [project, draft, draftEncodings]);
+	}, [project, draft, draftEncodings, bottom]);
 	const isRevealed = useRevealOnce("editor", id, !!project);
 
 	useEffect(() => {

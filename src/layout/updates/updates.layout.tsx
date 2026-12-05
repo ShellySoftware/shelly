@@ -36,7 +36,7 @@ export const useAppVersion = (): string | null => {
 	const [version, setVersion] = useState<string | null>(null);
 
 	useEffect(() => {
-		void (isAvailable() ? getVersion() : Promise.resolve("0.0.1")).then(setVersion).catch(() => undefined);
+		void (isAvailable() ? getVersion() : Promise.resolve("0.0.1")).then(setVersion).catch(() => setVersion(""));
 	}, []);
 
 	return version;

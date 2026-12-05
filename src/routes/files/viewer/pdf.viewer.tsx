@@ -48,7 +48,7 @@ const Thumb: React.FC<{ document: Document; number: number; isActive: boolean; r
 			canvas.height = viewport.height;
 			task = page.render({ canvas, viewport });
 			void task.promise.catch(() => undefined);
-		});
+		}).catch(() => undefined);
 		return () => task?.cancel();
 	}, [isVisible, document, number]);
 
@@ -112,7 +112,7 @@ const Page: React.FC<{ document: Document; number: number; scale: number; width:
 			layer = new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport });
 			await layer.render().catch(() => undefined);
 			if (isActive) text.dispatchEvent(new Event("shelly-text"));
-		});
+		}).catch(() => undefined);
 		return () => {
 			isActive = false;
 			task?.cancel();
@@ -225,7 +225,7 @@ export const PdfViewer: React.FC<ViewerProps> = ({ url, entry }) => {
 				}
 				setHits(found);
 				if (found[0]) goTo(found[0]);
-			})();
+			})().catch(() => undefined);
 		}, 300);
 		return () => {
 			isActive = false;

@@ -53,7 +53,7 @@ const VIEWERS: Record<PreviewKind, React.LazyExoticComponent<React.FC<ViewerProp
 	unknown: lazy(() => import("./unknown.viewer").then(module => ({ default: module.UnknownViewer })))
 }
 
-type Opened = { status: "loading" } | { status: "ready"; url: string } | { status: "unavailable" }
+type Opened = { status: "loading" } | { status: "ready"; url: string; key: string } | { status: "unavailable"; key: string }
 
 const isTyping = (target: EventTarget | null): boolean => (
 	target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || !!target.closest(".cm-editor"))
@@ -86,8 +86,9 @@ export const FileViewerPopup: React.FC<{
 		if (!entry) return;
 		let isActive = true;
 		let url: string | null = null;
-		const isReopen = openedPathRef.current === `${volume}:${entry.path}`;
-		openedPathRef.current = `${volume}:${entry.path}`;
+		const key = `${volume}:${entry.path}`;
+		const isReopen = openedPathRef.current === key;
+		openedPathRef.current = key;
 		if (!isReopen) setOpened({ status: "loading" });
 		void filesApi.previewOpen(volume, entry.path).catch(() => null).then(found => {
 			if (!isActive) {
@@ -95,7 +96,7 @@ export const FileViewerPopup: React.FC<{
 				return;
 			}
 			url = found;
-			setOpened(found ? { status: "ready", url: found } : { status: "unavailable" });
+			setOpened(found ? { status: "ready", url: found, key } : { status: "unavailable", key });
 		});
 		return () => {
 			isActive = false;
@@ -116,6 +117,8 @@ export const FileViewerPopup: React.FC<{
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [entry, previous, next, onNavigate]);
 
+	const openedKey = entry ? `${volume}:${entry.path}` : null;
+	const shown: Opened = opened.status !== "loading" && opened.key !== openedKey ? { status: "loading" } : opened;
 	const modified = entry ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(entry.modifiedAt) : "";
 
 	return (
@@ -168,9 +171,9 @@ export const FileViewerPopup: React.FC<{
 		>
 			<ViewerSlots.Provider value={{ tools, hint }}>
 				<div className={viewerStyles.body}>
-					{opened.status === "loading" && <ViewerLoading />}
-					{opened.status === "unavailable" && <ViewerMessage text={t("files.viewer.unavailable")} />}
-					{opened.status === "ready" && entry && (
+					{shown.status === "loading" && <ViewerLoading />}
+					{shown.status === "unavailable" && <ViewerMessage text={t("files.viewer.unavailable")} />}
+					{shown.status === "ready" && entry && (
 						<ViewerBoundary
 							key={entry.path}
 							text={t("files.viewer.load-failed")}
@@ -179,7 +182,7 @@ export const FileViewerPopup: React.FC<{
 							<Suspense fallback={<ViewerLoading />}>
 								<Viewer
 									key={entry.path}
-									url={opened.url}
+									url={shown.url}
 									entry={entry}
 									volume={volume}
 									siblings={files}

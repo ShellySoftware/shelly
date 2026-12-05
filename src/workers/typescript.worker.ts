@@ -79,19 +79,31 @@ const joinPath = (directory: string, relative: string): string => {
 }
 
 type ConfigPaths = { baseUrl: string; paths: ts.MapLike<string[]> }
+type ConfigLayer = { baseUrl?: string; paths?: ts.MapLike<string[]>; pathsBase?: string }
 
-const pathsOf = (config: string, depth = 0): ConfigPaths | null => {
+const layerOf = (config: string, depth: number): ConfigLayer => {
 	const text = read(config);
-	if (text === undefined || depth > 3) return null;
+	if (text === undefined || depth > 3) return {}
 	const parsed = ts.parseConfigFileTextToJson(config, text).config as { extends?: unknown; compilerOptions?: { baseUrl?: unknown; paths?: unknown } } | undefined;
 	const directory = config.slice(0, config.lastIndexOf("/"));
+	const parents = (Array.isArray(parsed?.extends) ? parsed.extends : [parsed?.extends])
+		.filter((item): item is string => typeof item === "string" && item.startsWith("."))
+		.map(item => layerOf(joinPath(directory, item.endsWith(".json") ? item : `${item}.json`), depth + 1));
+	const merged = parents.reduce<ConfigLayer>((result, parent) => ({ ...result, ...parent }), {});
 	const own = parsed?.compilerOptions;
-	const hasPaths = typeof own?.paths === "object" && own.paths !== null;
-	if (hasPaths || typeof own?.baseUrl === "string") {
-		return { baseUrl: joinPath(directory, typeof own?.baseUrl === "string" ? own.baseUrl : "."), paths: hasPaths ? own?.paths as ts.MapLike<string[]> : {} }
+	if (typeof own?.baseUrl === "string") merged.baseUrl = joinPath(directory, own.baseUrl);
+	if (typeof own?.paths === "object" && own.paths !== null) {
+		merged.paths = own.paths as ts.MapLike<string[]>;
+		merged.pathsBase = directory;
 	}
-	if (typeof parsed?.extends !== "string" || !parsed.extends.startsWith(".")) return null;
-	return pathsOf(joinPath(directory, parsed.extends.endsWith(".json") ? parsed.extends : `${parsed.extends}.json`), depth + 1);
+	return merged;
+}
+
+const pathsOf = (config: string): ConfigPaths | null => {
+	if (read(config) === undefined) return null;
+	const layer = layerOf(config, 0);
+	const baseUrl = layer.baseUrl ?? (layer.paths ? joinPath(layer.pathsBase ?? "", ".") : undefined);
+	return baseUrl ? { baseUrl, paths: layer.paths ?? {} } : null;
 }
 
 const folderOptions = new Map<string, ts.CompilerOptions>();
