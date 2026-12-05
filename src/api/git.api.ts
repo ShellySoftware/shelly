@@ -4,6 +4,7 @@ import { GitCommit, GitCommitFiles, GitDiff, GitOverview, GitStatus, GitSync } f
 import {
 	gitBranchMock, gitCommitFilesMock, gitCommitMock, gitDiffMock, gitLogMock, gitOverviewMock, gitPullMock, gitPushMock, gitSetRepositoryMock, gitStatusMock
 } from "@/mock/git.mock";
+import { queryString } from "@/utils/query-string.util";
 
 const at = (id: string): string => `/projects/${encodeURIComponent(id)}/git`;
 
@@ -12,7 +13,7 @@ export const gitApi = {
 	log: (id: string): Promise<GitCommit[]> => previewOr(() => request<GitCommit[]>("GET", `${at(id)}/log`), () => gitLogMock(id)),
 	overview: (id: string): Promise<GitOverview> => previewOr(() => request<GitOverview>("GET", `${at(id)}/overview`), () => gitOverviewMock(id), 400),
 	diff: (id: string, path: string, ref: string): Promise<GitDiff> => previewOr(
-		() => request<GitDiff>("GET", `${at(id)}/diff?path=${encodeURIComponent(path)}&ref=${encodeURIComponent(ref)}`),
+		() => request<GitDiff>("GET", `${at(id)}/diff${queryString({ path, ref })}`),
 		() => gitDiffMock(id, path, ref),
 		300
 	),

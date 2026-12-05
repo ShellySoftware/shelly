@@ -100,12 +100,12 @@ pub async fn authed(app: &AppHandle, method: Method, path: &str, body: Option<&V
 }
 
 pub fn is_allowed_path(path: &str) -> bool {
-    let is_shaped = path.starts_with('/')
-        && path.len() <= 256
-        && !path.contains("..")
-        && !path.contains("//")
-        && path.chars().all(|char| char.is_ascii_alphanumeric() || "/-_.?=&%".contains(char));
     let route = path.split('?').next().unwrap_or_default();
+    let is_shaped = route.starts_with('/')
+        && path.len() <= 4096
+        && !route.contains("..")
+        && !route.contains("//")
+        && path.chars().all(|char| char.is_ascii_alphanumeric() || "/-_.?=&%".contains(char));
     is_shaped && !matches!(route, "/owner/sign-in" | "/owner/setup/finish")
 }
 
@@ -118,6 +118,12 @@ mod tests {
         assert!(is_allowed_path("/owner/state"));
         assert!(is_allowed_path("/sessions/0e1f9a2c-3b4d-4e5f-8a9b-0c1d2e3f4a5b"));
         assert!(is_allowed_path("/files?page=2&query=a%20b"));
+        assert!(is_allowed_path("/files?volume=tank%2Fprivate&path=Dainty%20Wilder%20%282%29"));
+        assert!(is_allowed_path("/files?volume=tank%2Ffiles&path=notes..txt"));
+        assert!(is_allowed_path(&format!("/files?path={}", "%D0%90".repeat(500))));
+        assert!(!is_allowed_path(&format!("/files?path={}", "a".repeat(4096))));
+        assert!(!is_allowed_path("/files?path=a+b"));
+        assert!(!is_allowed_path("/files/../owner?x=1"));
         assert!(!is_allowed_path("owner/state"));
         assert!(!is_allowed_path("/../secret"));
         assert!(!is_allowed_path("//evil.example/api"));
