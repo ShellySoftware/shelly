@@ -59,7 +59,10 @@ export const schemaOf = (map: ProjectMap): Schema => {
 		isPublic: false,
 		isClosed: false,
 		isMissing: false,
-		requestsToday: null
+		requestsToday: null,
+		errorsToday: null,
+		averageMs: null,
+		lastRun: null
 	} : null;
 	const idOf = (id: string): string => (id.startsWith("table:") ? DATABASE_ID : id);
 	const merged = new Map<string, { edge: MapEdge; labels: string[] }>();

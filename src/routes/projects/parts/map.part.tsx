@@ -12,6 +12,7 @@ import { Project } from "@/interfaces/projects.interface";
 import { CardWidget, NoticeWidget, RevealWidget, SelectOptionWidget, SkeletonWidget, StyledTextWidget, TooltipWidget } from "@/widget";
 import { PORT_GAP, portsNeeded, routeEdges } from "@/utils/map-route.util";
 import { DATABASE_ID, Schema, schemaOf } from "@/utils/map-schema.util";
+import { formatRelative } from "@/utils/format.util";
 
 type IconComponent = React.FC<{ size?: number; className?: string }>;
 
@@ -80,6 +81,12 @@ const offsetIn = (element: HTMLElement, scene: HTMLElement): { x: number; y: num
 	}
 	return { x, y }
 }
+const formatDuration = (milliseconds: number, language: string): string => (
+	milliseconds < 1000
+		? new Intl.NumberFormat(language, { style: "unit", unit: "millisecond", unitDisplay: "short" }).format(Math.round(milliseconds))
+		: new Intl.NumberFormat(language, { style: "unit", unit: "second", unitDisplay: "short", maximumFractionDigits: 1 }).format(milliseconds / 1000)
+);
+
 const CODE_KINDS = new Set<MapNodeKind>(["endpoint", "table", "store", "volume", "remote", "network", "job", "trigger", "device"]);
 
 const chainOf = (edges: MapEdge[], start: string): { nodes: Set<string>; edges: Set<MapEdge> } => {
@@ -124,9 +131,14 @@ const Node: React.FC<{
 		node.kind === "site" || node.kind === "notify" ? null : t(`projects.map.kinds.${node.kind}`),
 		node.detail,
 		node.isPublic ? t("projects.map.public") : null,
-		calls > 0 ? t("projects.api.requests", { count: calls, formatted: new Intl.NumberFormat(i18n.language).format(calls) }) : null
+		calls > 0 ? t("projects.api.requests", { count: calls, formatted: new Intl.NumberFormat(i18n.language).format(calls) }) : null,
+		calls > 0 && node.averageMs !== null ? t("projects.map.average", { time: formatDuration(node.averageMs, i18n.language) }) : null,
+		node.lastRun ? t("projects.map.ran", { time: formatRelative(node.lastRun.at, i18n.language), duration: formatDuration(node.lastRun.durationMs, i18n.language) }) : null
 	].filter(Boolean).join(" · ");
+	const errors = node.errorsToday ?? 0;
+	const isFailing = errors > 0 || !!node.lastRun?.isFailed;
 	const warning = node.isMissing ? t("projects.map.missing") : node.isClosed ? t("projects.map.closed") : null;
+	const failure = errors > 0 ? t("projects.map.errors", { count: errors }) : node.lastRun?.isFailed ? t("projects.map.run-failed") : null;
 
 	return (
 		<button
@@ -143,7 +155,8 @@ const Node: React.FC<{
 					[projectsStyles["map__node--dim"]]: isDim,
 					[projectsStyles["map__node--active"]]: isActive,
 					[projectsStyles["map__node--warning"]]: !!warning,
-					[projectsStyles["map__node--live"]]: calls > 0
+					[projectsStyles["map__node--live"]]: calls > 0 || !!node.lastRun,
+					[projectsStyles["map__node--failing"]]: isFailing
 				}
 			)}
 			style={minHeight ? { minHeight } : undefined}
@@ -170,6 +183,14 @@ const Node: React.FC<{
 				</span>
 				{facts && <span className={projectsStyles.map__facts}>{facts}</span>}
 				{warning && <span className={projectsStyles.map__warning}>{warning}</span>}
+				{failure && (
+					<span className={clsx(
+						projectsStyles.map__warning,
+						projectsStyles["map__warning--danger"]
+					)}>
+						{failure}
+					</span>
+				)}
 			</span>
 		</button>
 	);

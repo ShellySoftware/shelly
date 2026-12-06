@@ -1,7 +1,7 @@
 import { MapEdge, MapNode, ModuleRow, ProjectMap, ProjectModule, ProjectModules } from "@/interfaces/project-map.interface";
 
 const node = (id: string, kind: MapNode["kind"], label: string, file: string | null, line: number | null, extra: Partial<MapNode> = {}): MapNode => ({
-	id, kind, label, detail: null, file, line, isPublic: false, isClosed: false, isMissing: false, requestsToday: kind === "endpoint" ? 0 : null, ...extra
+	id, kind, label, detail: null, file, line, isPublic: false, isClosed: false, isMissing: false, requestsToday: kind === "endpoint" ? 0 : null, errorsToday: kind === "endpoint" ? 0 : null, averageMs: null, lastRun: null, ...extra
 });
 
 export const projectMapMock = (id: string): ProjectMap => {
@@ -25,13 +25,13 @@ export const projectMapMock = (id: string): ProjectMap => {
 		node("page:ui/App.tsx", "page", "src/App.tsx", "ui/src/App.tsx", 1),
 		node("page:ui/Album.tsx", "page", "src/Album.tsx", "ui/src/Album.tsx", 1),
 		node("site", "site", "site", null, null),
-		node("endpoint:GET /albums", "endpoint", "GET /albums", "src/main.ts", 24, { isPublic: true, requestsToday: 128 }),
-		node("endpoint:GET /albums/:id", "endpoint", "GET /albums/:id", "src/main.ts", 31, { isPublic: true, requestsToday: 54 }),
+		node("endpoint:GET /albums", "endpoint", "GET /albums", "src/main.ts", 24, { isPublic: true, requestsToday: 128, averageMs: 42 }),
+		node("endpoint:GET /albums/:id", "endpoint", "GET /albums/:id", "src/main.ts", 31, { isPublic: true, requestsToday: 54, errorsToday: 3, averageMs: 310 }),
 		node("endpoint:POST /albums", "endpoint", "POST /albums", "src/main.ts", 40, { requestsToday: 3 }),
 		node("endpoint:DELETE /photos/:id", "endpoint", "DELETE /photos/:id", "src/main.ts", 52),
 		node("endpoint:GET /stats", "endpoint", "GET /stats", "ui/src/App.tsx", 12, { isMissing: true, requestsToday: null }),
-		node("job:thumbnails", "job", "thumbnails", "src/jobs.ts", 6, { detail: "15m" }),
-		node("job:backup", "job", "backup", "src/jobs.ts", 21, { detail: "0 3 * * *" }),
+		node("job:thumbnails", "job", "thumbnails", "src/jobs.ts", 6, { detail: "15m", lastRun: { at: Date.now() - 4 * 60 * 1000, durationMs: 8400, isFailed: false } }),
+		node("job:backup", "job", "backup", "src/jobs.ts", 21, { detail: "0 3 * * *", lastRun: { at: Date.now() - 7 * 60 * 60 * 1000, durationMs: 95000, isFailed: true } }),
 		node("table:albums", "table", "albums", "migrations/001-albums.sql", 1),
 		node("table:photos", "table", "photos", "migrations/001-albums.sql", 9),
 		node("volume:tank/photos", "volume", "tank/photos", "src/main.ts", 4, { detail: "settings.volume" }),

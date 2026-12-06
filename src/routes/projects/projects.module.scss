@@ -979,6 +979,10 @@
 	&--live.map__node--dim::after {
 		opacity: 0.35;
 	}
+
+	&--failing::after {
+		background-color: var(--base-color-danger);
+	}
 }
 
 .map__tip {
@@ -1060,6 +1064,10 @@
 	font-weight: 500;
 	line-height: 16px;
 	color: var(--base-color-warning);
+
+	&--danger {
+		color: var(--base-color-danger);
+	}
 }
 
 .map__legend {

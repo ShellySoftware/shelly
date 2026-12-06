@@ -12,6 +12,15 @@ export interface MapNode {
 	isClosed: boolean;
 	isMissing: boolean;
 	requestsToday: number | null;
+	errorsToday: number | null;
+	averageMs: number | null;
+	lastRun: MapRun | null;
+}
+
+export interface MapRun {
+	at: number;
+	durationMs: number;
+	isFailed: boolean;
 }
 
 export interface MapEdge {

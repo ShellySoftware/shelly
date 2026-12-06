@@ -1014,6 +1014,11 @@
 					"unreached": "no route or job leads here"
 				}
 			},
+			"average": "{{time}} on average",
+			"ran": "ran {{time}} · {{duration}}",
+			"run-failed": "Last run failed",
+			"errors_one": "{{count}} error today",
+			"errors_other": "{{count}} errors today",
 			"note": "The map is built from the code on every deploy. Drag to move it, Ctrl and the wheel to zoom. Hover a node to light up its chain, click it to open the line in the editor.",
 			"empty": "The map is empty for now. It appears once the code has http.get and http.post paths, jobs.every tasks or pages that call the API.",
 			"failed": "Could not build the project map.",
