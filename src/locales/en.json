@@ -2022,6 +2022,8 @@
 		"build-failed": "The new version did not build — the previous one is running. Check {{file}}.",
 		"ai-key-rejected": "The key was rejected. Check that it is copied in full.",
 		"file-exists": "A file or a folder with this name is already here.",
+		"file-name": "This name does not fit the disk: it is too long or has a character the disk does not allow.",
+		"file-busy": "Some files are still open in another program, so they stay in the trash. Close them and empty the trash again.",
 		"not-found": "This folder no longer exists.",
 		"tunnel-rejected": "Cloudflare did not accept the token. It needs the permission Account → Cloudflare Tunnel → Edit.",
 		"project-config": "The project description has a problem: {{text}}. Nothing was deployed.",
