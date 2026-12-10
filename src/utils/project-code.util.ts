@@ -173,7 +173,7 @@ const CONFIG_ORDER = ["project", "permissions", "settings", "ui"];
 
 const SECTION_ORDER = [
 	"settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "gpu", "journal", "database", "store",
-	"devices", "server", "notifications", "project", "app", "log", "useApi", "useLive", "useSocket", "useMedia", "useAppTheme"
+	"devices", "server", "projects", "notifications", "project", "app", "log", "useApi", "useLive", "useSocket", "useMedia", "useAppTheme"
 ];
 
 const sectionRank = (order: string[], key: string): number => {

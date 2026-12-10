@@ -137,6 +137,10 @@ const DOCS: Doc[] = [
 		en: "Asks for the server's graphics cards for heavy work like upscaling photos and video. The owner chooses which cards the project gets; each card is shared, so the work waits in its queue with other projects.",
 		ru: "Просит видеокарты сервера для тяжёлой работы вроде апскейла фото и видео. Какие карты достанутся проекту, выбирает владелец; каждая карта общая, поэтому работа ждёт в её очереди вместе с другими проектами."
 	}, "gpu = true"),
+	permission("projects", "project", "projects = [\"currency\"]", {
+		en: "Asks to call other projects on this server by their ids. Each one shows up on the Permissions tab; the called project answers only on the paths it opens to neighbours.",
+		ru: "Просит вызывать другие проекты этого сервера по их id. Каждый виден на вкладке «Разрешения»; вызванный проект отвечает только на те пути, которые сам открыл соседям."
+	}, "projects = [\"currency\"]"),
 	field("volume", "", { en: "A ZFS volume picked in the project settings.", ru: "Том ZFS, который выбирают в настройках проекта." }, [], "library = { type = \"volume\" }"),
 	field("number", ", min = 1, max = 10, default = 5", { en: "A whole number within limits.", ru: "Целое число в заданных пределах." },
 		[{ name: "min, max, default", text: { en: "The smallest and largest value and the starting one.", ru: "Наименьшее, наибольшее и начальное значение." } }], "trashDays = { type = \"number\", min = 1, max = 365, default = 30 }"),
@@ -176,6 +180,31 @@ const DOCS: Doc[] = [
 		example: "const archive = storage.remote(\"archive\");\nawait archive.write(\"backups/2026-11.zip\", data);\nconst files = await archive.list(\"backups\");"
 	},
 	{
+		name: "media.thumbnail",
+		signature: "media.thumbnail(source: { volume: Volume | Bucket; path: string }, options?: { size?: number }): Promise<Uint8Array | null>",
+		summary: {
+			en: "Makes a JPEG preview of a picture, a video frame or a music cover with the same engine as the Files section, so the project needs neither sharp nor ffmpeg. Previews are kept in the core's cache, so asking again is instant. null when the file has no picture.",
+			ru: "Делает превью в JPEG из картинки, кадра видео или обложки музыки тем же движком, что и раздел «Файлы», поэтому проекту не нужны ни sharp, ни ffmpeg. Превью хранятся в кэше ядра, поэтому повторный запрос мгновенный. null, если у файла нет картинки."
+		},
+		parameters: [
+			{ name: "source", text: { en: "What storage.volume or storage.remote gave and the path of the file.", ru: "То, что вернул storage.volume или storage.remote, и путь к файлу." } },
+			{ name: "options.size", text: { en: "The longest side in pixels, 480 by default, up to 1920.", ru: "Длинная сторона в пикселях, по умолчанию 480, до 1920." } }
+		],
+		permission: "volume",
+		example: "http.get(\"/preview\", async request => {\n\tconst image = await media.thumbnail({ volume: photos, path: request.query.path });\n\tif (!image) throw http.error(404);\n\treturn http.respond({ headers: { \"content-type\": \"image/jpeg\" }, body: image });\n});"
+	},
+	{
+		name: "media.info",
+		signature: "media.info(source: { volume: Volume | Bucket; path: string }): Promise<{ kind: \"image\" | \"video\" | \"audio\"; durationSeconds: number | null; width: number | null; height: number | null; videoCodec: string | null; audioCodec: string | null; hasCover: boolean } | null>",
+		summary: {
+			en: "Reads what a media file is: the length, the size of the picture, the codecs and whether music has a cover. Handy to build a library, sort by length or skip files a TV cannot play. null when the file is not a picture, video or sound.",
+			ru: "Читает, что за медиафайл: длину, размер картинки, кодеки и есть ли у музыки обложка. Удобно, чтобы собрать библиотеку, сортировать по длине или пропустить файлы, которые телевизор не сыграет. null, если файл не картинка, не видео и не звук."
+		},
+		parameters: [{ name: "source", text: { en: "What storage.volume or storage.remote gave and the path of the file.", ru: "То, что вернул storage.volume или storage.remote, и путь к файлу." } }],
+		permission: "volume",
+		example: "const info = await media.info({ volume: movies, path: \"Dune.mkv\" });\nif (info?.kind === \"video\") await database.run(\"UPDATE movies SET minutes = ? WHERE path = ?\", Math.round((info.durationSeconds ?? 0) / 60), \"Dune.mkv\");"
+	},
+	{
 		module: "@shelly/sdk/ui",
 		name: "settings",
 		signature: "settings: Readonly<Record<string, SettingValue>>",
@@ -196,6 +225,23 @@ const DOCS: Doc[] = [
 		en: "Plays music or any sound from a volume. Like video, it streams through a link that works only inside Shelly and can be rewound, and the file has no address of its own. Put the link into an <audio> without controls and draw your own player: cover, track list, buttons, any design. Call revoke() when the track changes.",
 		ru: "Проигрывает музыку или любой звук с тома. Как и видео, идёт потоком по ссылке, которая работает только внутри Shelly, и перематывается, а у файла нет своего адреса. Ссылку ставите в <audio> без controls и рисуете свой плеер: обложка, список треков, кнопки, любой дизайн. При смене трека вызовите revoke()."
 	}, "const track = await media.audio(settings.volume, \"music/intro.mp3\");\nconst audio = new Audio(track.url);\nawait audio.play();\nnextButton.onclick = () => track.revoke();"),
+	{
+		module: "@shelly/sdk/ui",
+		name: "media.protect",
+		signature: "media.protect(kind: \"image\" | \"video\" | \"audio\", source: { volume: string; path: string } | { remote: string; path: string }, options?: { watermark?: boolean; minutes?: number }): Promise<MediaFile>",
+		summary: {
+			en: "Shows a picture, video or sound from a volume or an outside storage like R2 so that it is hard to save. There is no link to the file at all: video and sound come in short encrypted pieces whose key changes and is given only to this page and this sign-in; MP3 and AAC are cut without re-encoding, so the sound keeps its quality, and a picture is drawn on a canvas from scrambled tiles. Network in the browser tools shows only pieces that do not open on their own, and they stop working after a few minutes. With watermark the viewer's name is drawn faintly over the picture, so a screen recording shows who made it. It does not stop a screen recording or a photo of the screen: no web page can, that needs DRM in the browser.",
+			ru: "Показывает картинку, видео или звук с тома или из внешнего хранилища вроде R2 так, чтобы их было трудно сохранить. Ссылки на сам файл нет вообще: видео и звук идут короткими зашифрованными кусками, ключ к которым меняется и выдаётся только этой странице и этому входу; MP3 и AAC режутся без перекодирования, поэтому звук не теряет качества, а картинка собирается на canvas из перемешанных плиток. В Network инструментов браузера видны только куски, которые сами по себе не открываются, и через несколько минут они перестают работать. С watermark поверх изображения бледно рисуется имя зрителя, поэтому по записи экрана видно, кто её сделал. От записи экрана или фото экрана это не спасает: этого не может ни одна веб-страница, для этого нужен DRM в браузере."
+		},
+		parameters: [
+			{ name: "kind", text: { en: "image, video or audio.", ru: "image, video или audio." } },
+			{ name: "source", text: { en: "A volume and a path, or a storage name from remotes of [permissions] and a path.", ru: "Том и путь или название хранилища из remotes в [permissions] и путь." } },
+			{ name: "options.watermark", text: { en: "Draw the viewer's name over the picture. Sound has nothing to draw on, so for audio it is ignored.", ru: "Рисовать имя зрителя поверх изображения. У звука рисовать не на чем, поэтому для audio он не действует." } },
+			{ name: "options.minutes", text: { en: "How long the pieces work, 5 by default; the player asks for new ones by itself while the page is open.", ru: "Сколько работают куски, по умолчанию 5; пока страница открыта, плеер сам просит новые." } }
+		],
+		permission: "volume",
+		example: "const film = await media.protect(\"video\", { remote: \"cinema\", path: \"films/premiere.mp4\" }, { watermark: true });\ndocument.querySelector(\"video\").src = film.url;"
+	},
 	http("get"),
 	http("post"),
 	http("put"),
@@ -240,6 +286,38 @@ const DOCS: Doc[] = [
 		parameters: [JOB_NAME, { name: "limit", text: { en: "How many runs, 20 by default, up to 100.", ru: "Сколько запусков, по умолчанию 20, до 100." } }],
 		permission: "jobs",
 		example: "const [last] = await jobs.history(\"night-scan\", 1);\nif (last?.result === \"failed\") log.warn(\"the last scan failed\");"
+	},
+	{
+		name: "jobs.task",
+		signature: "jobs.task<Data>(name: string, handler: (data: Data) => Promise<unknown>, options?: { parallel?: number; retries?: number }): void",
+		summary: {
+			en: "Describes a one-off background task that jobs.run starts. Runs wait in a queue that survives a restart, so an http handler can answer at once and leave the slow part, like processing uploaded photos, to the task. The Tasks section shows every run.",
+			ru: "Описывает разовую фоновую задачу, которую запускает jobs.run. Запуски ждут в очереди, которая переживает перезапуск, поэтому обработчик http может ответить сразу и оставить медленную часть задаче — например, обработку загруженных фото. Раздел «Задачи» показывает каждый запуск."
+		},
+		parameters: [
+			JOB_NAME,
+			{ name: "handler", text: { en: "Gets the data given to jobs.run.", ru: "Получает данные, переданные в jobs.run." } },
+			{ name: "options.parallel", text: { en: "How many runs may go at once, 1 by default.", ru: "Сколько запусков могут идти одновременно, по умолчанию 1." } },
+			{ name: "options.retries", text: { en: "How many times to try again after a failure, 0 by default.", ru: "Сколько раз повторить после ошибки, по умолчанию 0." } }
+		],
+		permission: "jobs",
+		example: "jobs.task<{ path: string }>(\"process-photo\", async ({ path }) => {\n\tconst preview = await media.thumbnail({ volume: photos, path });\n\tawait photos.write(`previews/${path}`, preview);\n}, { parallel: 2, retries: 1 });"
+	},
+	{
+		name: "jobs.run",
+		signature: "jobs.run<Data>(name: string, data?: Data, options?: { after?: string; key?: string }): Promise<string>",
+		summary: {
+			en: "Puts a run of a task described by jobs.task into the queue and gives back its id at once. With key the same work is not queued twice while it waits.",
+			ru: "Ставит в очередь запуск задачи из jobs.task и сразу возвращает его id. С key одна и та же работа не попадёт в очередь дважды, пока ждёт."
+		},
+		parameters: [
+			JOB_NAME,
+			{ name: "data", text: { en: "Anything that can be turned into JSON, up to 64 KB.", ru: "Всё, что превращается в JSON, до 64 КБ." } },
+			{ name: "options.after", text: { en: "Start no sooner than this, like 10m or 1d.", ru: "Начать не раньше чем через это время, например 10m или 1d." } },
+			{ name: "options.key", text: { en: "A name for the run, like the file path, to skip duplicates.", ru: "Имя запуска, например путь к файлу, чтобы не ставить дубликаты." } }
+		],
+		permission: "jobs",
+		example: "http.post(\"/upload\", async request => {\n\tawait photos.write(`inbox/${request.query.name}`, request.rawBody);\n\tawait jobs.run(\"process-photo\", { path: request.query.name }, { key: request.query.name });\n\treturn { queued: true };\n});"
 	},
 	{
 		name: "database.all",
@@ -327,6 +405,46 @@ const DOCS: Doc[] = [
 		],
 		permission: "volume",
 		example: "server.on(\"disk\", async event => {\n\tif (event.type === \"disk\") await notifications.send(`${event.disk.model}: ${event.state}`);\n});"
+	},
+	{
+		name: "server.on(\"backup\")",
+		signature: "server.on(name: \"backup\", handler: (event: { result: \"finished\" | \"failed\"; at: number; volumes: string[]; sizeBytes: number }) => unknown): void",
+		summary: {
+			en: "Listens to the end of a backup that holds one of the project's volumes or its own data. Handy to check the project's own files after a backup or to tell the family that the photos are safe.",
+			ru: "Слушает окончание бэкапа, в который попал том проекта или его собственные данные. Удобно, чтобы проверить свои файлы после бэкапа или сказать семье, что фото в сохранности."
+		},
+		parameters: [
+			{ name: "name", text: { en: "backup.", ru: "backup." } },
+			{ name: "handler", text: { en: "Gets how the backup ended, when, which volumes it held and its size.", ru: "Получает, чем закончился бэкап, когда, какие тома в нём и его размер." } }
+		],
+		permission: "volume",
+		example: "server.on(\"backup\", async event => {\n\tif (event.result === \"failed\") await notifications.send(\"The photos were not backed up tonight\");\n});"
+	},
+	{
+		name: "server.status",
+		signature: "server.status(): Promise<{ uptimeSeconds: number; cpu: number; memory: { usedBytes: number; totalBytes: number }; temperature: number | null; volumes: { name: string; usedBytes: number; totalBytes: number }[]; lastBackup: { at: number; result: \"finished\" | \"failed\" } | null }>",
+		summary: {
+			en: "Gives the state of the server for dashboards: load, memory, temperature, free space on the project's volumes and the last backup. Only the volumes the project may use are listed.",
+			ru: "Отдаёт состояние сервера для дашбордов: загрузку, память, температуру, свободное место на томах проекта и последний бэкап. В списке только тома, к которым у проекта есть доступ."
+		},
+		parameters: [],
+		permission: null,
+		example: "const status = await server.status();\nconst photos = status.volumes.find(volume => volume.name === settings.volume);\nif (photos && photos.usedBytes / photos.totalBytes > 0.9) await notifications.send(\"The photo volume is almost full\");"
+	},
+	{
+		name: "projects.call",
+		signature: "projects.call<Answer>(id: string, path: string, options?: { method?: \"GET\" | \"POST\" | \"PUT\" | \"DELETE\"; body?: unknown }): Promise<Answer>",
+		summary: {
+			en: "Calls a path of another project on this server, like asking the currency project for a rate. The call goes through the gateway, never straight between containers, and reaches only the paths the other project opens to neighbours. The project map draws it as a link between the two projects.",
+			ru: "Вызывает путь другого проекта на этом сервере — например, спрашивает курс у проекта валют. Вызов идёт через шлюз, а не напрямую между контейнерами, и доходит только до путей, которые другой проект открыл соседям. Карта проекта рисует его как связь между двумя проектами."
+		},
+		parameters: [
+			{ name: "id", text: { en: "The id of the other project, listed in projects of [permissions].", ru: "Id другого проекта из projects в [permissions]." } },
+			{ name: "path", text: { en: "The path inside that project, like /rate.", ru: "Путь внутри того проекта, например /rate." } },
+			{ name: "options", text: { en: "The method, GET by default, and the body for POST and PUT.", ru: "Метод, по умолчанию GET, и тело для POST и PUT." } }
+		],
+		permission: "project",
+		example: "const { rate } = await projects.call<{ rate: number }>(\"currency\", \"/rate?from=EUR&to=UAH\");\nawait database.run(\"UPDATE expenses SET uah = amount * ? WHERE currency = 'EUR'\", rate);"
 	},
 	{
 		name: "notifications.send",
@@ -508,12 +626,34 @@ const DOCS: Doc[] = [
 	method("info", "path: string", "Promise<FileEntry | null>", { en: "Gives the size, kind and time of the last change of one file, or null when there is no such file.", ru: "Отдаёт размер, вид и время последнего изменения одного файла или null, если файла нет." }, [VOLUME_PATH], "const cover = await files.info(\"covers/album.jpg\");\nif (!cover) log.warn(\"no cover\");"),
 	method("watch", "path: string, handler: (change: FileChange) => void", "() => void", { en: "Calls the handler when a file appears, changes or goes away in a folder or in the folders inside it. Changes that come together are gathered for 0.3 s; hidden files are skipped. Gives back a function that stops watching.", ru: "Вызывает обработчик, когда в папке или во вложенных папках появляется, меняется или пропадает файл. Изменения, пришедшие разом, собираются за 0,3 с; скрытые файлы пропускаются. Возвращает функцию, которая прекращает слежение." }, [VOLUME_PATH, { name: "handler", text: { en: "Gets the kind of change (added, changed, removed), the path and the entry with its size, or null after a removal.", ru: "Получает вид изменения (added, changed, removed), путь и запись с размером, а после удаления — null." } }], "files.watch(\"inbox\", change => {\n\tif (change.kind === \"added\") log.info(`new file ${change.path}`);\n});"),
 	{
+		name: "volume.share",
+		signature: "volume.share(path: string, options: { days: 1 | 7 | 30 }): Promise<{ url: string; expiresAt: number }>",
+		summary: {
+			en: "Makes a link to a file or a folder that opens without signing in, like the Share button in the Files section. The link lives the chosen number of days, shows up in the owner's list of shared links with the project as its source, closes when the file is moved or removed, and every share goes to the journal.",
+			ru: "Делает ссылку на файл или папку, которая открывается без входа, — как кнопка «Поделиться» в разделе «Файлы». Ссылка живёт выбранное число дней, видна в списке ссылок владельца с проектом как источником, закрывается, если файл переместили или удалили, а каждая выдача попадает в журнал."
+		},
+		parameters: [VOLUME_PATH, { name: "options.days", text: { en: "How long the link works: 1, 7 or 30 days.", ru: "Сколько работает ссылка: 1, 7 или 30 дней." } }],
+		permission: "public",
+		example: "const { url } = await photos.share(\"albums/2026-summer\", { days: 7 });\nawait notifications.send(`Album link for grandma: ${url}`);"
+	},
+	{
 		name: "request",
 		signature: "request: { params: Record<string, string>; query: Record<string, string>; body: unknown; rawBody: Uint8Array | null; headers: Record<string, string>; cookies: Record<string, string>; ip: string | null; isOwner: boolean }",
 		summary: { en: "What an http handler gets. params come from the path (/share/:token), query from ?a=1, body from the request body. rawBody is the body exactly as it came — to check webhook signatures. On the public site cookies, the authorization header and x-* headers (like webhook signatures) come from the visitor, and ip is their address. isOwner is false when a public path is opened without signing in to Shelly.", ru: "То, что получает обработчик http. params — из пути (/share/:token), query — из ?a=1, body — тело запроса. rawBody — тело ровно в том виде, как пришло, — для проверки подписей вебхуков. На публичном сайте cookies, заголовок authorization и заголовки x-* (например, подписи вебхуков) приходят от посетителя, а ip — его адрес. isOwner равно false, когда публичный путь открыли без входа в Shelly." },
 		parameters: [],
 		permission: null,
 		example: "http.get(\"/me\", async request => {\n\tconst session = await database.get(\"SELECT name FROM sessions WHERE token = ?\", request.cookies.session ?? \"\");\n\tif (!session) throw http.error(401, \"sign in first\");\n\treturn session;\n});"
+	},
+	{
+		name: "request.user",
+		signature: "request.user: { id: string; name: string; role: \"owner\" | \"member\" } | null",
+		summary: {
+			en: "Who of the family opened the page: the id stays the same forever, so data can be kept per person, like their own expenses or playlists. null for visitors of the public site. Comes together with family accounts in Shelly.",
+			ru: "Кто из семьи открыл страницу: id не меняется никогда, поэтому по нему можно хранить данные каждого — например, свои расходы или плейлисты. null у посетителей публичного сайта. Появится вместе с семейными аккаунтами в Shelly."
+		},
+		parameters: [],
+		permission: null,
+		example: "http.get(\"/my-expenses\", async request => {\n\tif (!request.user) throw http.error(401);\n\treturn database.all(\"SELECT * FROM expenses WHERE user = ?\", request.user.id);\n});"
 	},
 	{
 		name: "http.file",
@@ -590,6 +730,21 @@ const DOCS: Doc[] = [
 		parameters: [{ name: "key", text: { en: "The name.", ru: "Имя." } }],
 		permission: null,
 		example: "await store.remove(\"last-track\");"
+	},
+	{
+		name: "store.remember",
+		signature: "store.remember<Value>(key: string, lifetime: string, compute: () => Promise<Value>): Promise<Value>",
+		summary: {
+			en: "Gives the value kept under the key while it is fresh, otherwise runs compute, keeps the answer for the lifetime and gives it. For rates, weather and other answers of outside services that should not be asked on every request. Calls that come together while compute runs wait for the same answer.",
+			ru: "Отдаёт значение под ключом, пока оно свежее, а иначе вызывает compute, хранит ответ указанное время и отдаёт его. Для курсов, погоды и других ответов внешних сервисов, которые не стоит спрашивать на каждый запрос. Вызовы, пришедшие разом, пока compute работает, ждут один и тот же ответ."
+		},
+		parameters: [
+			{ name: "key", text: { en: "The name.", ru: "Имя." } },
+			{ name: "lifetime", text: { en: "How long the value stays fresh, like 30s, 10m or 1d.", ru: "Сколько значение остаётся свежим, например 30s, 10m или 1d." } },
+			{ name: "compute", text: { en: "Gets a new value; what it returns must turn into JSON, up to 64 KB.", ru: "Получает новое значение; то, что вернёт, должно превращаться в JSON, до 64 КБ." } }
+		],
+		permission: null,
+		example: "const weather = await store.remember(\"weather\", \"15m\", async () => (await fetch(\"https://api.example.com/weather\")).json());"
 	},
 	{
 		name: "project",
@@ -752,7 +907,9 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket"]);
+const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
+	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
+	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
