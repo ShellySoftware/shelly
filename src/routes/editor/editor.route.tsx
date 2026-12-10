@@ -24,6 +24,7 @@ import { EditorFinder, FinderMode } from "@/routes/editor/editor-finder.part";
 import { DiffTarget, diffOfTab, diffTabOf, EditorDiff } from "@/routes/editor/editor-diff.part";
 import { EditorGit } from "@/routes/editor/editor-git.part";
 import { EditorProblems } from "@/routes/editor/editor-problems.part";
+import { EditorMapChanges } from "@/routes/editor/editor-map-changes.part";
 import { gitOverviewStore, useGitOverview } from "@/hooks/git-overview.use";
 import { Projects } from "@/routes/projects/projects.parts";
 import {
@@ -420,6 +421,16 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 							{t("editor.deployed", { version: project.version })}
 						</TagWidget>
 					</RevealWidget>
+					<EditorMapChanges
+						project={project}
+						changes={changes}
+						stamp={draft}
+						isDisabled={isServerDown}
+						onOpen={(opened, line) => {
+							openFile(opened);
+							setReveal(current => ({ line, key: (current?.key ?? 0) + 1 }));
+						}}
+					/>
 					<ButtonWidget
 						variant="secondary"
 						size="small"

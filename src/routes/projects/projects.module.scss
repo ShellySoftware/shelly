@@ -2135,3 +2135,130 @@
 .folder__input {
 	display: none;
 }
+
+.map__node--added,
+.map__cylinder--added {
+	border-color: var(--base-color-success);
+	box-shadow: 0 0 0 1px var(--base-color-success);
+}
+
+.map__node--removed,
+.map__cylinder--removed {
+	border-style: dashed;
+	opacity: 0.5;
+
+	.map__label {
+		text-decoration: line-through;
+	}
+}
+
+.map__row {
+	&--added {
+		color: var(--base-color-success);
+	}
+
+	&--removed {
+		text-decoration: line-through;
+		opacity: 0.6;
+	}
+}
+
+.map__line {
+	&--added {
+		stroke: var(--base-color-success);
+		stroke-width: 2;
+		opacity: 0.9;
+	}
+
+	&--removed {
+		stroke: var(--base-color-text-muted);
+		stroke-dasharray: 4 4;
+		opacity: 0.45;
+	}
+
+	&--changed {
+		stroke-width: 2;
+		opacity: 0.9;
+	}
+}
+
+.map__arrow {
+	&--added {
+		fill: var(--base-color-success);
+	}
+
+	&--removed {
+		fill: var(--base-color-text-muted);
+		opacity: 0.45;
+	}
+}
+
+.map__changes {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.map__changes_row {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	width: 100%;
+	padding: 6px 10px;
+	border: 0;
+	border-radius: var(--border-radius-8px);
+	background: transparent;
+	color: var(--base-color-text-primary);
+	font: inherit;
+	font-size: 13px;
+	text-align: left;
+
+	code {
+		font-family: var(--font-family-code);
+		font-size: 12px;
+	}
+}
+
+button.map__changes_row {
+	cursor: pointer;
+	transition: background-color var(--ease-out-02s);
+
+	&:hover {
+		background-color: var(--base-color-bg-tertiary);
+	}
+}
+
+.map__changes_sign {
+	flex: none;
+	width: 12px;
+	font-family: var(--font-family-code);
+	font-weight: 600;
+	text-align: center;
+
+	&--added {
+		color: var(--base-color-success);
+	}
+
+	&--removed {
+		color: var(--base-color-danger);
+	}
+
+	&--changed {
+		color: var(--base-color-warning);
+	}
+}
+
+.map__changes_text {
+	min-width: 0;
+}
+
+.map__changes_labels {
+	margin-left: auto;
+	color: var(--base-color-text-secondary);
+	font-family: var(--font-family-code);
+	font-size: 12px;
+	white-space: nowrap;
+}

@@ -1,10 +1,25 @@
-import { MapEdge, MapNode, ModuleRow, ProjectMap, ProjectModule, ProjectModules } from "@/interfaces/project-map.interface";
+import { MapChanges, MapEdge, MapNode, ModuleRow, ProjectMapView, ProjectModule, ProjectModules } from "@/interfaces/project-map.interface";
+import { ProjectFileChange } from "@/interfaces/projects.interface";
 
 const node = (id: string, kind: MapNode["kind"], label: string, file: string | null, line: number | null, extra: Partial<MapNode> = {}): MapNode => ({
 	id, kind, label, detail: null, file, line, isPublic: false, isClosed: false, isMissing: false, requestsToday: kind === "endpoint" ? 0 : null, errorsToday: kind === "endpoint" ? 0 : null, averageMs: null, lastRun: null, ...extra
 });
 
-export const projectMapMock = (id: string): ProjectMap => {
+const CHANGES: MapChanges = {
+	since: "1.4.1",
+	addedNodes: ["job:thumbnails", "network:api.openai.com"],
+	removedNodes: [node("endpoint:POST /photos/import", "endpoint", "POST /photos/import", "src/main.ts", 61)],
+	addedEdges: ["job:thumbnails>network:api.openai.com>sends", "job:thumbnails>table:photos>writes", "endpoint:DELETE /photos/:id>volume:tank/photos>writes"],
+	removedEdges: [{ from: "endpoint:POST /photos/import", to: "table:photos", kind: "writes", label: "INSERT photos" }],
+	changedEdges: [{ key: "endpoint:GET /albums/:id>table:photos>reads", added: ["SELECT photos"], removed: [] }]
+}
+
+export const projectMapPreviewMock = (id: string, changes: ProjectFileChange[]): ProjectMapView => ({
+	...projectMapMock(id),
+	changes: changes.length === 0 ? null : { ...CHANGES, since: "1.4.2", removedNodes: [], removedEdges: [] }
+});
+
+export const projectMapMock = (id: string): ProjectMapView => {
 	if (id === "bot") {
 		return {
 			nodes: [
@@ -18,7 +33,8 @@ export const projectMapMock = (id: string): ProjectMap => {
 				{ from: "endpoint:POST /webhook", to: "store", kind: "writes", label: null },
 				{ from: "endpoint:POST /webhook", to: "network:api.telegram.org", kind: "sends", label: null }
 			],
-			unknown: []
+			unknown: [],
+			changes: null
 		}
 	}
 	const nodes: MapNode[] = [
@@ -89,7 +105,8 @@ export const projectMapMock = (id: string): ProjectMap => {
 			{ file: "src/main.ts", line: 63, text: "database.all(`SELECT * FROM ${table} WHERE album = ?`, id)", reason: "dynamic-sql" },
 			{ file: "src/main.ts", line: 70, text: "http.post(route, handlers.upload)", reason: "dynamic-name" },
 			{ file: "src/old/export.ts", line: 12, text: "archive.write(`export/${name}.zip`, data)", reason: "unreached" }
-		]
+		],
+		changes: CHANGES
 	}
 }
 

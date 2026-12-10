@@ -1019,6 +1019,17 @@
 			"run-failed": "Last run failed",
 			"errors_one": "{{count}} error today",
 			"errors_other": "{{count}} errors today",
+			"changes": {
+				"toggle": "Changes · {{count}}",
+				"since": "What changed since {{version}}",
+				"title": "What changed",
+				"verbs": {
+					"calls": "calls",
+					"reads": "reads",
+					"writes": "writes to",
+					"sends": "sends to"
+				}
+			},
 			"note": "The map is built from the code on every deploy. Drag to move it, Ctrl and the wheel to zoom. Hover a node to light up its chain, click it to open the line in the editor.",
 			"empty": "The map is empty for now. It appears once the code has http.get and http.post paths, jobs.every tasks or pages that call the API.",
 			"failed": "Could not build the project map.",
@@ -1225,6 +1236,13 @@
 		"version": "version {{version}}",
 		"changed_one": "{{count}} file changed",
 		"changed_other": "{{count}} files changed",
+		"map-changes": {
+			"button_one": "Map: {{count}} change",
+			"button_other": "Map: {{count}} changes",
+			"title": "What the deploy changes on the map",
+			"subtitle": "Compared with version {{version}}",
+			"close": "Close"
+		},
 		"reset": "Reset",
 		"deploy": "Deploy",
 		"deployed": "Deployed · version {{version}}",

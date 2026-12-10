@@ -45,6 +45,23 @@ export interface ProjectMap {
 	unknown: MapUnknown[];
 }
 
+export interface MapEdgeChange {
+	key: string;
+	added: string[];
+	removed: string[];
+}
+
+export interface MapChanges {
+	since: string | null;
+	addedNodes: string[];
+	removedNodes: MapNode[];
+	addedEdges: string[];
+	removedEdges: MapEdge[];
+	changedEdges: MapEdgeChange[];
+}
+
+export type ProjectMapView = ProjectMap & { changes: MapChanges | null }
+
 export type ModuleKind = "entry" | "page" | "route" | "job" | "service" | "db" | "module" | "package";
 export type ModuleLinkKind = "imports" | "calls" | "cycle";
 

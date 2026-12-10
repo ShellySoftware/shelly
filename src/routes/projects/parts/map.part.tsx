@@ -5,7 +5,8 @@ import { CategoryIcon, GlobeIcon, NotificationIcon, PaperIcon, SendIcon, ShowIco
 import { BoxIcon, CloudIcon, DiskIcon, MonitorIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
 import { projectsApi } from "@/api/projects.api";
-import { MapEdge, MapEdgeKind, MapNode, MapNodeKind, ProjectFlows, ProjectMap, ProjectModules } from "@/interfaces/project-map.interface";
+import { MapEdge, MapEdgeKind, MapNode, MapNodeKind, ProjectFlows, ProjectMapView, ProjectModules } from "@/interfaces/project-map.interface";
+import { MapChangesList } from "@/routes/projects/parts/map-changes.part";
 import { FlowView } from "@/routes/projects/parts/map-flow.part";
 import { callsLabelOf, linkLabelOf, MODULE_COLUMNS, ModuleCard, moduleColumnOf, touchedBy } from "@/routes/projects/parts/map-modules.part";
 import { Project } from "@/interfaces/projects.interface";
@@ -13,6 +14,7 @@ import { CardWidget, NoticeWidget, RevealWidget, SelectOptionWidget, SkeletonWid
 import { PORT_GAP, portsNeeded, routeEdges } from "@/utils/map-route.util";
 import { DATABASE_ID, Schema, schemaOf } from "@/utils/map-schema.util";
 import { formatRelative } from "@/utils/format.util";
+import { ChangeMark, changeCount, hasMapChanges, marksOf, withRemoved } from "@/utils/map-changes.util";
 
 type IconComponent = React.FC<{ size?: number; className?: string }>;
 
@@ -122,7 +124,8 @@ const Node: React.FC<{
 	onHover: (id: string | null) => void;
 	onOpen: (node: MapNode) => void;
 	minHeight?: number;
-}> = ({ node, isDim, isActive, nodeRef, onHover, onOpen, minHeight }) => {
+	mark?: ChangeMark;
+}> = ({ node, isDim, isActive, nodeRef, onHover, onOpen, minHeight, mark }) => {
 	const { t, i18n } = useTranslation();
 	const Icon = ICONS[node.kind];
 	const calls = node.requestsToday ?? 0;
@@ -156,7 +159,8 @@ const Node: React.FC<{
 					[projectsStyles["map__node--active"]]: isActive,
 					[projectsStyles["map__node--warning"]]: !!warning,
 					[projectsStyles["map__node--live"]]: calls > 0 || !!node.lastRun,
-					[projectsStyles["map__node--failing"]]: isFailing
+					[projectsStyles["map__node--failing"]]: isFailing,
+					[projectsStyles[`map__node--${mark}`]]: !!mark
 				}
 			)}
 			style={minHeight ? { minHeight } : undefined}
@@ -207,7 +211,9 @@ const Cylinder: React.FC<{
 	onHover: (id: string | null) => void;
 	onOpen: (node: MapNode) => void;
 	minHeight?: number;
-}> = ({ node, rows, isDim, isActive, nodeRef, onHover, onOpen, minHeight }) => {
+	mark?: ChangeMark;
+	rowMarks?: Map<string, ChangeMark>;
+}> = ({ node, rows, isDim, isActive, nodeRef, onHover, onOpen, minHeight, mark, rowMarks }) => {
 	const { t } = useTranslation();
 	const title = node.id === DATABASE_ID ? t("projects.map.database") : node.label;
 	const facts = node.id === DATABASE_ID ? rows : [node.detail ?? t(`projects.map.kinds.${node.kind}`)];
@@ -226,7 +232,8 @@ const Cylinder: React.FC<{
 				projectsStyles[`map__cylinder--${node.id === DATABASE_ID ? "database" : node.kind}`],
 				{
 					[projectsStyles["map__cylinder--dim"]]: isDim,
-					[projectsStyles["map__cylinder--active"]]: isActive
+					[projectsStyles["map__cylinder--active"]]: isActive,
+					[projectsStyles[`map__cylinder--${mark}`]]: !!mark
 				}
 			)}
 			style={minHeight ? { minHeight } : undefined}
@@ -247,7 +254,12 @@ const Cylinder: React.FC<{
 			{facts.map(fact => (
 				<span
 					key={fact}
-					className={projectsStyles.map__row}
+					className={clsx(
+						projectsStyles.map__row,
+						{
+							[projectsStyles[`map__row--${rowMarks?.get(fact)}`]]: !!rowMarks?.get(fact)
+						}
+					)}
 				>
 					{fact}
 				</span>
@@ -261,7 +273,8 @@ Cylinder.displayName = "Projects.MapCylinder";
 
 export const Map: React.FC<{ project: Project; onOpen: (file: string, line: number) => void }> = ({ project, onOpen }) => {
 	const { t } = useTranslation();
-	const [map, setMap] = useState<ProjectMap | null>(null);
+	const [map, setMap] = useState<ProjectMapView | null>(null);
+	const [isDiff, setIsDiff] = useState(false);
 	const [isFailed, setIsFailed] = useState(false);
 	const [hovered, setHovered] = useState<string | null>(null);
 	const [lines, setLines] = useState<Line[]>([]);
@@ -282,7 +295,10 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	const isMovedRef = useRef(false);
 	const dragRef = useRef<Drag | null>(null);
 	const skipClickUntilRef = useRef(0);
-	const schema = useMemo<Schema | null>(() => (map ? schemaOf(map) : null), [map]);
+	const changes = hasMapChanges(map?.changes) ? map?.changes ?? null : null;
+	const isDiffShown = isDiff && !!changes && mapView === "schema";
+	const schema = useMemo<Schema | null>(() => (map ? schemaOf(isDiffShown && changes ? withRemoved(map, changes) : map) : null), [map, isDiffShown, changes]);
+	const marks = useMemo(() => (map && isDiffShown && changes ? marksOf(map, changes) : null), [map, isDiffShown, changes]);
 	const columnRefs = useRef<(HTMLDivElement | null)[]>([]);
 	const graphEdges = useMemo(() => schema?.edges ?? [], [schema]);
 	const heights = useMemo(() => new globalThis.Map([...portsNeeded(graphEdges)].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0])), [graphEdges]);
@@ -557,7 +573,8 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 											projectsStyles[`map__line--${line.kind}`],
 											{
 												[projectsStyles["map__line--lit"]]: litKeys.has(line.key),
-												[projectsStyles["map__line--dim"]]: isFocused && !litKeys.has(line.key)
+												[projectsStyles["map__line--dim"]]: isFocused && !litKeys.has(line.key),
+												[projectsStyles[`map__line--${marks?.lines.get(line.key)}`]]: !!marks?.lines.get(line.key)
 											}
 										)}
 									/>
@@ -570,7 +587,8 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 											projectsStyles.map__arrow,
 											projectsStyles[`map__arrow--${line.kind}`],
 											{
-												[projectsStyles["map__line--dim"]]: isFocused && !litKeys.has(line.key)
+												[projectsStyles["map__line--dim"]]: isFocused && !litKeys.has(line.key),
+												[projectsStyles[`map__arrow--${marks?.lines.get(line.key)}`]]: !!marks?.lines.get(line.key)
 											}
 										)}
 									/>
@@ -651,12 +669,13 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 											isDim={!!chain && !chain.nodes.has(node.id)}
 											isActive={hovered === node.id}
 											minHeight={heights.get(node.id)}
+											mark={marks?.nodes.get(node.id)}
 											nodeRef={element => {
 												if (element) nodeRefs.current.set(node.id, element);
 												else nodeRefs.current.delete(node.id);
 											}}
 											onHover={setHovered}
-											onOpen={opened => opened.file && onOpen(opened.file, opened.line ?? 1)}
+											onOpen={opened => opened.file && marks?.nodes.get(opened.id) !== "removed" && onOpen(opened.file, opened.line ?? 1)}
 										/>
 									);
 									const frame = (title: React.ReactNode, children: React.ReactNode, isInner = false, key?: string) => (
@@ -713,12 +732,14 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 														isDim={!!chain && !chain.nodes.has(node.id)}
 														isActive={hovered === node.id}
 														minHeight={heights.get(node.id)}
+														mark={node.id === DATABASE_ID ? undefined : marks?.nodes.get(node.id)}
+														rowMarks={node.id === DATABASE_ID ? marks?.tables : undefined}
 														nodeRef={element => {
 															if (element) nodeRefs.current.set(node.id, element);
 															else nodeRefs.current.delete(node.id);
 														}}
 														onHover={setHovered}
-														onOpen={opened => opened.file && onOpen(opened.file, opened.line ?? 1)}
+														onOpen={opened => opened.file && marks?.nodes.get(opened.id) !== "removed" && onOpen(opened.file, opened.line ?? 1)}
 													/>
 												)))}
 												{schema.outside.length > 0 && frame(t("projects.map.columns.outside"), schema.outside.map(card))}
@@ -753,6 +774,32 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 									{t(`projects.map.views.${value}`)}
 								</button>
 							))}
+							<RevealWidget
+								isOpen={mapView === "schema" && !!changes}
+								isHorizontal
+							>
+								<div className={projectsStyles.map__picker}>
+									<span className={projectsStyles.map__divider} />
+									<button
+										type="button"
+										aria-pressed={isDiff}
+										className={clsx(
+											projectsStyles.map__control,
+											projectsStyles["map__control--wide"],
+											{
+												[projectsStyles["map__control--on"]]: isDiff
+											}
+										)}
+										onClick={() => {
+											setHovered(null);
+											setLines([]);
+											setIsDiff(current => !current);
+										}}
+									>
+										{t("projects.map.changes.toggle", { count: changes ? changeCount(changes) : 0 })}
+									</button>
+								</div>
+							</RevealWidget>
 							<RevealWidget
 								isOpen={isFlows && orderedFlows.length > 0}
 								isHorizontal
@@ -810,6 +857,24 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 						</div>
 					</div>
 				</TooltipWidget>
+			)}
+			{map && changes && (
+				<RevealWidget isOpen={isDiffShown}>
+					<div className={projectsStyles.map__unknown}>
+						<StyledTextWidget
+							size="s12"
+							weight="w500"
+							className={projectsStyles.map__unknown_hint}
+						>
+							{changes.since ? t("projects.map.changes.since", { version: changes.since }) : t("projects.map.changes.title")}
+						</StyledTextWidget>
+						<MapChangesList
+							map={map}
+							changes={changes}
+							onOpen={onOpen}
+						/>
+					</div>
+				</RevealWidget>
 			)}
 			{map && map.unknown.length > 0 && !isModules && (
 				<div className={projectsStyles.map__unknown}>
