@@ -152,7 +152,10 @@ export const FilesRoute: React.FC = () => {
 		else setViewing(entry);
 	}
 
-	const reload = () => setReloads(current => current + 1);
+	const reload = () => {
+		setReloads(current => current + 1);
+		void filesApi.volumes().then(setVolumes).catch(() => undefined);
+	}
 
 	const uploadDropped = async (entries: FileSystemEntry[] | null, fallback: File[], folder: string) => {
 		setError(null);
