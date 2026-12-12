@@ -155,6 +155,14 @@ const DOCS: Doc[] = [
 	}, "framework = \"react\""),
 	ui("build", "build = \"seo-build\"", { en: "Your own build: runs this script from ui/package.json instead of Vite.", ru: "Своя сборка: запускает этот скрипт из ui/package.json вместо Vite." }, "build = \"seo-build\""),
 	ui("output", "output = \"dist\"", { en: "The folder inside ui that your own build makes, ui/dist by default. Works only together with build.", ru: "Папка внутри ui, которую делает своя сборка, по умолчанию ui/dist. Работает только вместе с build." }, "build = \"build\"\noutput = \"out/site\""),
+	ui("window", "window = { width = 1100, height = 720 }", {
+		en: "Lets the project open in its own window of the Shelly app, with its icon and name and without the Shelly menu, so it looks like a separate program. Sign-in and permissions stay the same. The page can also be installed as an app from Chrome or Edge on a computer or a phone.",
+		ru: "Позволяет открыть проект в собственном окне приложения Shelly — со своим значком и названием, без меню Shelly, поэтому он выглядит как отдельная программа. Вход и разрешения те же. Страницу можно ещё и установить как приложение из Chrome или Edge на компьютере или телефоне."
+	}, "window = { width = 1100, height = 720 }"),
+	ui("tv", "tv = \"tv/index.html\"", {
+		en: "A separate page for a TV: big, without a mouse, moved around with the arrows of the remote. It opens in the TV's browser or on a Chromecast through device.show; the page gets the remote's buttons from app.on(\"key\").",
+		ru: "Отдельная страница для телевизора: крупная, без мыши, управляется стрелками пульта. Открывается во встроенном браузере телевизора или на Chromecast через device.show; кнопки пульта страница получает из app.on(\"key\")."
+	}, "tv = \"tv/index.html\""),
 	{
 		name: "settings",
 		signature: "settings: Record<string, SettingValue>",
@@ -386,6 +394,10 @@ const DOCS: Doc[] = [
 		en: "Tells what is playing: state (playing, paused, buffering, stopped, idle), title, position and duration in seconds, volume. Throws if the device is not online.",
 		ru: "Говорит, что играет: состояние (playing, paused, buffering, stopped, idle), название, позиция и длина в секундах, громкость. Бросает ошибку, если устройство не на связи."
 	}, [], "const { state, position } = await tv.status();"),
+	device("show", "page?: \"tv\"", "Promise<void>", {
+		en: "Shows the project's TV page from [ui] tv on a Chromecast or Google TV: not a video, but the interface itself. A phone can work as the remote through live or a socket. Throws if the device cannot show pages, like a DLNA TV.",
+		ru: "Показывает TV-страницу проекта из [ui] tv на Chromecast или Google TV: не видео, а сам интерфейс. Пультом может быть телефон через live или сокет. Бросает ошибку, если устройство не умеет показывать страницы, например DLNA-телевизор."
+	}, [{ name: "page", text: { en: "Which page, tv by default.", ru: "Какая страница, по умолчанию tv." } }], "await tv.show();\nlive.send(\"slides\", { index: 0 });"),
 	{
 		name: "server.on",
 		signature: "server.on(name: \"disk\", handler: (event: DiskEvent) => unknown): void",
@@ -817,6 +829,81 @@ const DOCS: Doc[] = [
 	},
 	{
 		module: "@shelly/sdk/ui",
+		name: "app.on(\"key\")",
+		signature: "app.on(event: \"key\", handler: (key: \"up\" | \"down\" | \"left\" | \"right\" | \"ok\" | \"back\" | \"play\" | \"pause\") => void): () => void",
+		summary: {
+			en: "Calls the handler when a button of the TV remote is pressed on the TV page. The same names come from a keyboard, a game pad and the TV's own remote, so the page needs no code per TV. Arrows also move the focus between buttons and links by themselves.",
+			ru: "Вызывает обработчик, когда на TV-странице нажали кнопку пульта. Одни и те же имена приходят от клавиатуры, геймпада и родного пульта телевизора, поэтому странице не нужен свой код под каждый телевизор. Стрелки к тому же сами двигают фокус между кнопками и ссылками."
+		},
+		parameters: [{ name: "event", text: { en: "key.", ru: "key." } }, { name: "handler", text: { en: "Gets the button.", ru: "Получает кнопку." } }],
+		permission: null,
+		example: "app.on(\"key\", key => {\n\tif (key === \"play\") player.play();\n\tif (key === \"back\") history.back();\n});"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.native.isAvailable",
+		signature: "app.native.isAvailable: boolean",
+		summary: {
+			en: "true inside an app built from the project, false in Shelly and in a browser. In a browser the other app.native calls throw, so check it first.",
+			ru: "true внутри приложения, собранного из проекта, и false в Shelly и в браузере. В браузере остальные вызовы app.native бросают ошибку, поэтому сначала проверьте его."
+		},
+		parameters: [],
+		permission: null,
+		example: "if (app.native.isAvailable) await app.native.autostart(true);"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.native.tray",
+		signature: "app.native.tray(options: { tooltip?: string; menu: { label: string; onClick: () => void }[] }): Promise<void>",
+		summary: {
+			en: "Puts the app's icon in the tray next to the clock, with a menu. Closing the window then hides it to the tray instead of quitting.",
+			ru: "Ставит значок приложения в трей рядом с часами, с меню. Закрытие окна после этого прячет его в трей, а не завершает приложение."
+		},
+		parameters: [
+			{ name: "options.tooltip", text: { en: "The hint over the icon.", ru: "Подсказка над значком." } },
+			{ name: "options.menu", text: { en: "The menu items.", ru: "Пункты меню." } }
+		],
+		permission: null,
+		example: "await app.native.tray({ tooltip: \"Expenses\", menu: [{ label: \"Add expense\", onClick: openForm }] });"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.native.notify",
+		signature: "app.native.notify(title: string, text?: string): Promise<void>",
+		summary: {
+			en: "Shows a notification of the operating system from the app, even when its window is hidden.",
+			ru: "Показывает уведомление операционной системы от имени приложения, даже когда его окно скрыто."
+		},
+		parameters: [{ name: "title", text: { en: "The title.", ru: "Заголовок." } }, { name: "text", text: { en: "The text under it.", ru: "Текст под ним." } }],
+		permission: null,
+		example: "live.on(\"orders\", order => app.native.notify(\"New order\", order.title));"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.native.autostart",
+		signature: "app.native.autostart(isOn: boolean): Promise<void>",
+		summary: {
+			en: "Starts the app together with the system, or stops doing so.",
+			ru: "Запускает приложение вместе с системой или перестаёт это делать."
+		},
+		parameters: [{ name: "isOn", text: { en: "true to start with the system.", ru: "true — запускать вместе с системой." } }],
+		permission: null,
+		example: "await app.native.autostart(true);"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.native.hotkey",
+		signature: "app.native.hotkey(keys: string, handler: () => void): Promise<() => void>",
+		summary: {
+			en: "Calls the handler when the keys are pressed anywhere in the system, even when the app is in the background. Gives back a function that frees the keys.",
+			ru: "Вызывает обработчик, когда клавиши нажали где угодно в системе, даже когда приложение в фоне. Возвращает функцию, которая освобождает клавиши."
+		},
+		parameters: [{ name: "keys", text: { en: "Like Ctrl+Shift+E.", ru: "Например Ctrl+Shift+E." } }, { name: "handler", text: { en: "What to do.", ru: "Что сделать." } }],
+		permission: null,
+		example: "await app.native.hotkey(\"Ctrl+Shift+E\", openForm);"
+	},
+	{
+		module: "@shelly/sdk/ui",
 		name: "app.toast",
 		signature: "app.toast(text: string, options?: { tone?: \"neutral\" | \"success\" | \"warning\" }): void",
 		summary: { en: "Shows a short message in Shelly's own style at the bottom of the window.", ru: "Показывает короткое сообщение в стиле Shelly внизу окна." },
@@ -909,7 +996,9 @@ const DOCS: Doc[] = [
 
 const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
-	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect"]);
+	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
+	"shelly.toml:ui.window", "shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",
+	"@shelly/sdk/ui:app.native.notify", "@shelly/sdk/ui:app.native.autostart", "@shelly/sdk/ui:app.native.hotkey"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {
 	const module = doc.module ?? "@shelly/sdk";
