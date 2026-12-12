@@ -13,7 +13,8 @@ export interface ModuleColumn {
 export const MODULE_COLUMNS: ModuleColumn[] = [
 	{ frames: [{ key: "entry", kinds: ["entry"] }, { key: "pages", kinds: ["page"] }] },
 	{ frames: [{ key: "routes", kinds: ["route"] }, { key: "jobs", kinds: ["job"] }] },
-	{ frames: [{ key: "services", kinds: ["service", "module"] }, { key: "db", kinds: ["db"] }] },
+	{ frames: [{ key: "db", kinds: ["db"] }] },
+	{ frames: [{ key: "services", kinds: ["service", "module"] }] },
 	{ frames: [{ key: "packages", kinds: ["package"] }] }
 ];
 
@@ -52,11 +53,12 @@ export const ModuleCard: React.FC<{
 	isDim: boolean;
 	isExpanded: boolean;
 	litKey: string | null;
+	minHeight?: number;
 	cardRef: (element: HTMLDivElement | null) => void;
 	onToggle: () => void;
 	onHover: (hovered: { module?: string; key?: string } | null) => void;
 	onOpen: (file: string, line: number) => void;
-}> = ({ module, isDim, isExpanded, litKey, cardRef, onToggle, onHover, onOpen }) => {
+}> = ({ module, isDim, isExpanded, litKey, minHeight, cardRef, onToggle, onHover, onOpen }) => {
 	const { t } = useTranslation();
 	const isPackage = module.kind === "package";
 	const rows = isExpanded ? module.rows : module.rows.slice(0, VISIBLE_ROWS);
@@ -73,6 +75,7 @@ export const ModuleCard: React.FC<{
 					[projectsStyles["module--orphan"]]: module.isOrphan
 				}
 			)}
+			style={minHeight ? { minHeight } : undefined}
 			onMouseEnter={() => onHover({ module: module.id })}
 			onMouseLeave={() => onHover(null)}
 		>

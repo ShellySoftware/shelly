@@ -13,6 +13,7 @@ import { Project } from "@/interfaces/projects.interface";
 import { CardWidget, NoticeWidget, RevealWidget, SelectOptionWidget, SkeletonWidget, StyledTextWidget, TooltipWidget } from "@/widget";
 import { PORT_GAP, portsNeeded, routeEdges } from "@/utils/map-route.util";
 import { DATABASE_ID, Schema, schemaOf } from "@/utils/map-schema.util";
+import { median, neighboursOf, orderColumns } from "@/utils/map-order.util";
 import { formatRelative } from "@/utils/format.util";
 import { ChangeMark, changeCount, hasMapChanges, marksOf, withRemoved } from "@/utils/map-changes.util";
 
@@ -28,6 +29,7 @@ interface Line {
 	endX?: number;
 	endY?: number;
 	isLoop?: boolean;
+	isBack?: boolean;
 }
 
 type MapView = "schema" | "modules" | "flows";
@@ -55,6 +57,9 @@ const FIT_PADDING = 48;
 const FIT_MIN_SCALE = 0.5;
 const GRID_SIZE = 24;
 const DRAG_THRESHOLD = 4;
+const ALIGN_MAX_LINKS = 3;
+const SCHEMA_ALIGNED = [0, 2];
+const MODULES_ALIGNED = [0, 2, 3];
 
 interface View {
 	x: number;
@@ -293,6 +298,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	const orderedFlows = useMemo(() => [...(flows?.flows ?? [])].sort((left, right) => Number(left.id.startsWith("job:")) - Number(right.id.startsWith("job:"))), [flows]);
 	const flow = orderedFlows.find(item => item.id === flowId) ?? orderedFlows[0] ?? null;
 	const isMovedRef = useRef(false);
+	const alignedRef = useRef<object | null>(null);
 	const dragRef = useRef<Drag | null>(null);
 	const skipClickUntilRef = useRef(0);
 	const changes = hasMapChanges(map?.changes) ? map?.changes ?? null : null;
@@ -304,6 +310,18 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	const heights = useMemo(() => new globalThis.Map([...portsNeeded(graphEdges)].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0])), [graphEdges]);
 	const chain = useMemo(() => (hovered ? chainOf(graphEdges, hovered) : null), [graphEdges, hovered]);
 	const touched = useMemo(() => (modules ? touchedBy(modules, moduleHover) : null), [modules, moduleHover]);
+	const moduleOrder = useMemo(() => {
+		if (!modules) return null;
+		const columns = MODULE_COLUMNS.map(column => column.frames.map(frame => modules.modules.filter(module => frame.kinds.includes(module.kind)).map(module => module.id)));
+		return orderColumns(columns, modules.links);
+	}, [modules]);
+	const moduleHeights = useMemo(() => {
+		if (!modules) return new globalThis.Map<string, number>();
+		const kindOf = new globalThis.Map(modules.modules.map(module => [module.id, module.kind]));
+		const columnOf = (id: string) => moduleColumnOf(kindOf.get(id) ?? "module");
+		const across = modules.links.filter(link => columnOf(link.from) < columnOf(link.to)).map(link => ({ ...link, label: null }));
+		return new globalThis.Map([...portsNeeded(across)].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0]));
+	}, [modules]);
 
 	useEffect(() => {
 		if (mapView !== "modules") return;
@@ -376,9 +394,36 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	useLayoutEffect(() => {
 		const scene = sceneRef.current;
 		const viewport = viewportRef.current;
-		if (!scene || !viewport || !schema || (mapView === "modules" && !modules) || (mapView === "flows" && !flow)) return;
+		if (!scene || !viewport || !schema || (mapView === "modules" && (!modules || !moduleOrder)) || (mapView === "flows" && !flow)) return;
+		const align = (target: object, columns: string[][], edges: { from: string; to: string }[]) => {
+			if (alignedRef.current === target) return;
+			alignedRef.current = target;
+			const near = neighboursOf(edges);
+			const columnOf = new globalThis.Map(columns.flatMap((ids, index) => ids.map(id => [id, index] as const)));
+			const centerOf = (id: string) => {
+				const element = nodeRefs.current.get(id);
+				return element ? offsetIn(element, scene).y + element.offsetHeight / 2 : null;
+			}
+			for (const id of columnOf.keys()) {
+				const element = nodeRefs.current.get(id);
+				if (element) element.style.marginTop = "";
+			}
+			for (const ids of columns) {
+				for (const id of ids) {
+					const element = nodeRefs.current.get(id);
+					const others = (near.get(id) ?? []).filter(other => columnOf.get(other) !== columnOf.get(id));
+					if (!element || others.length === 0 || others.length > ALIGN_MAX_LINKS) continue;
+					const centers = others.flatMap(other => centerOf(other) ?? []);
+					const own = centerOf(id);
+					if (centers.length === 0 || own === null) continue;
+					const shift = median(centers) - own;
+					if (shift > 1) element.style.marginTop = `${shift}px`;
+				}
+			}
+		}
 		const measure = () => {
 			if (mapView === "flows") {
+				alignedRef.current = null;
 				setLines([]);
 				return;
 			}
@@ -394,7 +439,8 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 				const at = offsetIn(element, scene);
 				return { left: at.x, right: at.x + element.offsetWidth }
 			}
-			if (mapView === "modules" && modules) {
+			if (mapView === "modules" && modules && moduleOrder) {
+				align(moduleOrder, MODULES_ALIGNED.map(index => moduleOrder[index].flatMap(list => list.ids)), modules.links);
 				const kindOf = new globalThis.Map(modules.modules.map(module => [module.id, module.kind]));
 				const columnOf = (id: string) => moduleColumnOf(kindOf.get(id) ?? "module");
 				const links = modules.links.map(link => ({ from: link.from, to: link.to, kind: link.kind, label: link.kind === "calls" ? callsLabelOf(link.names) : linkLabelOf(link.kind, link.names, t("projects.map.modules.cycle")) }));
@@ -405,7 +451,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 					const right = columnBox(columnOf(edge.to));
 					return left && right ? { key: String(from), left: left.right, right: right.left } : null;
 				});
-				const loops: Line[] = links.filter(link => columnOf(link.from) >= columnOf(link.to)).flatMap((link, index) => {
+				const loops: Line[] = links.filter(link => columnOf(link.from) >= columnOf(link.to)).flatMap((link, index): Line[] => {
 					const a = boxOf(link.from);
 					const b = boxOf(link.to);
 					if (!a || !b) return [];
@@ -413,6 +459,15 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 					const y1 = (a.top + a.bottom) / 2 + (index % 2 === 0 ? -8 : 8);
 					const y2 = (b.top + b.bottom) / 2 + (index % 2 === 0 ? -8 : 8);
 					const turn = Math.sign(y2 - y1) || 1;
+					if (columnOf(link.from) > columnOf(link.to)) {
+						const middle = (a.left + b.right) / 2 + ((index % 3) - 1) * 10;
+						const radius = Math.min(8, Math.abs(y2 - y1) / 2);
+						return [{
+							key: `${link.from}>${link.to}>${link.kind}`, kind: link.kind, label: link.label,
+							d: `M ${a.left} ${y1} H ${middle + radius} Q ${middle} ${y1} ${middle} ${y1 + turn * radius} V ${y2 - turn * radius} Q ${middle} ${y2} ${middle - radius} ${y2} H ${b.right + 6}`,
+							labelX: b.right + 8, labelY: y2, endX: b.right, endY: y2, isBack: true
+						}];
+					}
 					return [{
 						key: `${link.from}>${link.to}>${link.kind}`, kind: link.kind, label: link.label,
 						d: `M ${a.right} ${y1} H ${lane - 8} Q ${lane} ${y1} ${lane} ${y1 + turn * 8} V ${y2 - turn * 8} Q ${lane} ${y2} ${lane - 8} ${y2} H ${b.right + 6}`,
@@ -422,6 +477,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 				setLines([...routed, ...loops]);
 				return;
 			}
+			align(schema, SCHEMA_ALIGNED.map(index => index === 0 ? schema.interface.map(node => node.id) : [...schema.data, ...schema.outside].map(node => node.id)), schema.edges);
 			setLines(routeEdges(schema.edges, boxOf, edge => {
 				const from = schema.columnOf(edge.from);
 				const left = columnBox(from);
@@ -453,7 +509,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 			observer.disconnect();
 			viewport.removeEventListener("wheel", onWheel);
 		}
-	}, [schema, mapView, modules, flow]);
+	}, [schema, mapView, modules, moduleOrder, flow]);
 
 	if (isFailed) return <NoticeWidget tone="warning">{t("projects.map.failed")}</NoticeWidget>;
 
@@ -582,7 +638,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 								{lines.filter(line => line.endX !== undefined && line.endY !== undefined && isShown(line)).map(line => (
 									<path
 										key={`${line.key}:arrow`}
-										d={`M ${line.endX} ${line.endY} l ${line.isLoop ? 7 : -7} -4 v 8 z`}
+										d={`M ${line.endX} ${line.endY} l ${line.isLoop || line.isBack ? 7 : -7} -4 v 8 z`}
 										className={clsx(
 											projectsStyles.map__arrow,
 											projectsStyles[`map__arrow--${line.kind}`],
@@ -609,7 +665,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 									{line.label}
 								</span>
 							))}
-								{isModules && modules && MODULE_COLUMNS.map((column, index) => (
+								{isModules && modules && moduleOrder && MODULE_COLUMNS.map((column, index) => (
 									<div
 										key={index}
 										ref={element => {
@@ -620,8 +676,8 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 											projectsStyles["map__lane--modules"]
 										)}
 									>
-										{column.frames.map(frame => {
-											const members = modules.modules.filter(module => frame.kinds.includes(module.kind));
+										{column.frames.map((frame, frameIndex) => {
+											const members = (moduleOrder[index].find(list => list.index === frameIndex)?.ids ?? []).flatMap(id => modules.modules.find(module => module.id === id) ?? []);
 											if (members.length === 0) return null;
 											return (
 												<div
@@ -635,6 +691,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 															module={module}
 															isDim={!!touched && !touched.modules.has(module.id)}
 															isExpanded={expanded.has(module.id)}
+															minHeight={moduleHeights.get(module.id)}
 															litKey={moduleHover?.key ?? null}
 															cardRef={element => {
 																if (element) nodeRefs.current.set(module.id, element);

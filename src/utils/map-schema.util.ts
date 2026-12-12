@@ -1,4 +1,5 @@
 import { MapEdge, MapNode, MapNodeKind, ProjectMap } from "@/interfaces/project-map.interface";
+import { orderColumns } from "@/utils/map-order.util";
 
 export const DATABASE_ID = "database";
 
@@ -86,12 +87,19 @@ export const schemaOf = (map: ProjectMap): Schema => {
 	const columns = new Map<string, number>();
 	for (const node of map.nodes) columns.set(node.id, node.kind === "page" || node.kind === "site" ? 0 : LOGIC_KINDS.has(node.kind) ? 1 : 2);
 	columns.set(DATABASE_ID, 2);
+	const pages = map.nodes.filter(node => node.kind === "page" || node.kind === "site").sort((left, right) => Number(left.kind === "site") - Number(right.kind === "site"));
+	const outside = map.nodes.filter(node => OUTSIDE_KINDS.has(node.kind));
+	const edges = [...merged.values()].map(({ edge, labels }) => ({ ...edge, label: mergedLabel(labels) }));
+	const byId = new Map([...map.nodes, ...(database ? [database] : [])].map(node => [node.id, node]));
+	const nodesOf = (ids: string[]) => ids.flatMap(id => byId.get(id) ?? []);
+	const idsOf = (nodes: MapNode[]) => nodes.map(node => node.id);
+	const [pageOrder, fileOrder, sideOrder] = orderColumns([[idsOf(pages)], groups.map(group => idsOf(group.nodes)), [idsOf(data), idsOf(outside)]], edges, [false, true, false]);
 	return {
-		interface: map.nodes.filter(node => node.kind === "page" || node.kind === "site").sort((left, right) => Number(left.kind === "site") - Number(right.kind === "site")),
-		groups,
-		data,
-		outside: map.nodes.filter(node => OUTSIDE_KINDS.has(node.kind)),
-		edges: [...merged.values()].map(({ edge, labels }) => ({ ...edge, label: mergedLabel(labels) })),
+		interface: nodesOf(pageOrder[0].ids),
+		groups: fileOrder.map(list => ({ ...groups[list.index], nodes: nodesOf(list.ids) })).sort((left, right) => Number(left.key === "missing") - Number(right.key === "missing")),
+		data: nodesOf(sideOrder[0].ids),
+		outside: nodesOf(sideOrder[1].ids),
+		edges,
 		rows: database ? { [DATABASE_ID]: tables.map(table => table.label) } : {},
 		columnOf: id => columns.get(id) ?? 1
 	}
