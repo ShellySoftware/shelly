@@ -10,9 +10,11 @@
 	&__bar {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: 6px;
+		max-width: calc(100vw - 24px);
 		height: 64px;
 		padding: 0 10px;
+		overflow: hidden;
 		background-color: rgba(var(--base-color-bg-secondary-rgb), 0.92);
 		border: 1px solid var(--base-color-border-faint);
 		border-radius: 22px;
@@ -34,45 +36,68 @@
 	}
 
 	&__divider {
+		flex-shrink: 0;
 		width: 1px;
 		height: 28px;
+		margin: 0 6px;
 		background-color: var(--base-color-border-light);
 	}
 
-	&__text {
+	&__app {
+		position: relative;
 		display: grid;
-		gap: 2px;
-	}
-
-	&__title {
-		display: flex;
-		gap: 8px;
-		align-items: center;
-	}
-
-	&__hint {
-		color: var(--base-color-text-secondary);
-	}
-
-	&__restore {
-		height: 40px;
-		padding: 0 16px;
-		font-family: inherit;
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--base-color-text-primary);
+		flex-shrink: 0;
+		place-items: center;
+		width: 48px;
+		height: 52px;
+		padding: 0;
 		cursor: pointer;
-		background-color: var(--base-color-bg-tertiary);
+		background: none;
 		border-radius: var(--border-radius-12px);
 		transition: background-color var(--ease-out-02s);
 
-		&:hover {
-			background-color: var(--base-color-bg-tertiary-hover);
+		&:hover,
+		&--open {
+			background-color: var(--base-color-bg-tertiary);
 		}
 
-		&:disabled {
-			cursor: default;
-			opacity: 0.5;
+		&:active .dock__icon,
+		&:active .dock__letter {
+			transform: scale(0.92);
+		}
+	}
+
+	&__icon,
+	&__letter {
+		width: 34px;
+		height: 34px;
+		transition: transform var(--ease-out-02s);
+	}
+
+	&__letter {
+		display: grid;
+		place-items: center;
+		font-size: 16px;
+		font-weight: 700;
+		color: var(--base-color-on-accent);
+		background-color: var(--base-color-text-secondary);
+		border-radius: 10px;
+	}
+
+	&__dot {
+		position: absolute;
+		bottom: 3px;
+		left: 50%;
+		width: 6px;
+		height: 4px;
+		background-color: var(--base-color-text-muted);
+		border-radius: 2px;
+		transform: translateX(-50%);
+		transition: width 0.25s cubic-bezier(0.23, 1, 0.32, 1), background-color var(--ease-out-02s);
+
+		&--active {
+			width: 16px;
+			background-color: var(--base-color-accent);
 		}
 	}
 }

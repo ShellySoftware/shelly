@@ -2336,10 +2336,24 @@
 	},
 	"taskbar": {
 		"dock": {
+			"open": "Открыть Shelly"
+		},
+		"preview": {
+			"close": "Закрыть окно"
+		},
+		"menu": {
+			"new": "Новое окно",
+			"pin": "Закрепить на панели",
+			"unpin": "Открепить от панели",
+			"close": "Закрыть окно",
+			"close-all": "Закрыть все окна",
 			"open": "Открыть Shelly",
-			"title": "Панель задач Shelly",
-			"hint": "Ctrl+Alt+Shift+S — вернуть панель Windows",
-			"restore": "Вернуть панель Windows"
+			"restore": "Вернуть панель Windows",
+			"closed": "Не запущено",
+			"windows_one": "{{count}} окно",
+			"windows_few": "{{count}} окна",
+			"windows_many": "{{count}} окон",
+			"windows_other": "{{count}} окна"
 		}
 	}
 }

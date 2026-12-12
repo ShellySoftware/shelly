@@ -28,7 +28,9 @@ pub struct Settings {
     pub language: Option<String>,
     pub device_notifications: Option<bool>,
     #[serde(default)]
-    pub taskbar: Option<bool>
+    pub taskbar: Option<bool>,
+    #[serde(default)]
+    pub taskbar_pinned: Vec<String>
 }
 
 impl Settings {

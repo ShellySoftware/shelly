@@ -3,6 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { DockRoute } from "@/routes/taskbar/dock.route";
+import { PopupRoute } from "@/routes/taskbar/popup.route";
 import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
 import { blockBrowserMenu, blockBrowserShortcuts } from "@/utils/browser-defaults.util";
@@ -24,9 +25,10 @@ trackTabFocus();
 blockBrowserShortcuts();
 blockBrowserMenu();
 
-const isDock = window.location.pathname === "/taskbar/dock";
+const TASKBAR_ROUTES: Record<string, React.FC> = { "/taskbar/dock": DockRoute, "/taskbar/popup": PopupRoute }
+const TaskbarRoute = TASKBAR_ROUTES[window.location.pathname];
 
-createRoot(document.getElementById("root")!).render(isDock ? <DockRoute /> : (
+createRoot(document.getElementById("root")!).render(TaskbarRoute ? <TaskbarRoute /> : (
 	<React.StrictMode>
 		<MotionConfig reducedMotion="user">
 			<WindowLayout>

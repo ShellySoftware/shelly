@@ -2212,10 +2212,22 @@
 	},
 	"taskbar": {
 		"dock": {
+			"open": "Open Shelly"
+		},
+		"preview": {
+			"close": "Close window"
+		},
+		"menu": {
+			"new": "New window",
+			"pin": "Pin to the taskbar",
+			"unpin": "Unpin from the taskbar",
+			"close": "Close window",
+			"close-all": "Close all windows",
 			"open": "Open Shelly",
-			"title": "Shelly taskbar",
-			"hint": "Ctrl+Alt+Shift+S brings the Windows taskbar back",
-			"restore": "Bring the Windows taskbar back"
+			"restore": "Bring the Windows taskbar back",
+			"closed": "Not running",
+			"windows_one": "{{count}} window",
+			"windows_other": "{{count}} windows"
 		}
 	}
 }

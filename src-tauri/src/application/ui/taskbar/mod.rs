@@ -4,17 +4,34 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::application::session::AppState;
 use crate::application::settings;
 
+#[cfg(windows)]
+mod apps;
+#[cfg(windows)]
+pub mod dock;
 mod platform;
+#[cfg(windows)]
+pub mod popup;
 #[cfg(windows)]
 mod shell;
 
 pub use platform::Platform;
 
+pub const WINDOW_PREFIX: &str = "taskbar-";
 pub const DOCK_WINDOW: &str = "taskbar-dock";
 pub const CHANGED_EVENT: &str = "taskbar:changed";
 
 #[cfg(windows)]
 const GUARD_ARG: &str = "--taskbar-guard";
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Thumb {
+    pub window_id: String,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64
+}
 
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -121,7 +138,7 @@ mod windows_impl {
     use std::sync::{Arc, Mutex};
     use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-    use super::{shell, DOCK_WINDOW, GUARD_ARG};
+    use super::{dock, popup, shell, DOCK_WINDOW, GUARD_ARG};
     use crate::application::session::AppState;
 
     const MARKER_FILE: &str = "taskbar-hidden.json";
@@ -132,7 +149,8 @@ mod windows_impl {
         previous: u32,
         dock: isize,
         hotkey_thread: u32,
-        keeper: Arc<AtomicBool>
+        keeper: Arc<AtomicBool>,
+        watcher: Arc<AtomicBool>
     }
 
     static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
@@ -182,6 +200,7 @@ mod windows_impl {
         let size = monitor.size();
         let height = (DOCK_HEIGHT * monitor.scale_factor()).round() as i32;
         let raw = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+        super::apps::ignore(raw);
         shell::register_dock(raw, shell::dock_rect(position.x, position.y, size.width as i32, size.height as i32, height));
         Ok(raw)
     }
@@ -210,14 +229,21 @@ mod windows_impl {
                 let _ = super::set(&app, false);
             });
         });
-        *running = Some(Running { previous, dock, hotkey_thread, keeper });
+        let _ = popup::create(app);
+        let watcher = dock::watch(app);
+        *running = Some(Running { previous, dock, hotkey_thread, keeper, watcher });
         Ok(())
     }
 
     pub fn stop(app: &AppHandle) {
         let Some(running) = RUNNING.lock().ok().and_then(|mut running| running.take()) else { return };
         running.keeper.store(false, Ordering::Relaxed);
+        running.watcher.store(false, Ordering::Relaxed);
         shell::stop_listening(running.hotkey_thread);
+        popup::close(app);
+        if let Some(window) = app.get_webview_window(popup::POPUP_WINDOW) {
+            let _ = window.destroy();
+        }
         shell::unregister_dock(running.dock);
         if let Some(window) = app.get_webview_window(DOCK_WINDOW) {
             let _ = window.destroy();
