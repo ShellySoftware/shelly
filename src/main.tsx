@@ -2,6 +2,7 @@ import { MotionConfig } from "framer-motion";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
+import { DockRoute } from "@/routes/taskbar/dock.route";
 import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
 import { blockBrowserMenu, blockBrowserShortcuts } from "@/utils/browser-defaults.util";
@@ -23,7 +24,9 @@ trackTabFocus();
 blockBrowserShortcuts();
 blockBrowserMenu();
 
-createRoot(document.getElementById("root")!).render(
+const isDock = window.location.pathname === "/taskbar/dock";
+
+createRoot(document.getElementById("root")!).render(isDock ? <DockRoute /> : (
 	<React.StrictMode>
 		<MotionConfig reducedMotion="user">
 			<WindowLayout>
@@ -31,4 +34,4 @@ createRoot(document.getElementById("root")!).render(
 			</WindowLayout>
 		</MotionConfig>
 	</React.StrictMode>
-);
+));

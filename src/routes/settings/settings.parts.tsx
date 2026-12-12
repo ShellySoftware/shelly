@@ -7,6 +7,7 @@ import { Theme, useTheme } from "@/hooks/theme.use";
 import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
+import { taskbarApi, TaskbarState } from "@/api/taskbar.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -1729,6 +1730,23 @@ Notifications.displayName = "Settings.Notifications";
 const App: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const { theme, setTheme } = useTheme();
+	const [taskbar, setTaskbar] = useState<TaskbarState | null>(null);
+	const [isChangingTaskbar, setIsChangingTaskbar] = useState(false);
+	const [taskbarError, setTaskbarError] = useState<string | null>(null);
+
+	useEffect(() => {
+		void taskbarApi.state().then(setTaskbar).catch(() => undefined);
+		return taskbarApi.onChanged(setTaskbar);
+	}, []);
+
+	const changeTaskbar = (isEnabled: boolean) => {
+		setIsChangingTaskbar(true);
+		setTaskbarError(null);
+		void taskbarApi.set(isEnabled)
+			.then(setTaskbar)
+			.catch(caught => setTaskbarError(errorMessage(caught)))
+			.finally(() => setIsChangingTaskbar(false));
+	}
 
 	return (
 		<CardWidget title={t("settings.app.title")}>
@@ -1757,6 +1775,22 @@ const App: React.FC = () => {
 						onChange={setLanguage}
 					/>
 				</Row>
+				{taskbar?.isSupported && (
+					<Row
+						title={t("settings.app.taskbar")}
+						text={t("settings.app.taskbar-text")}
+					>
+						<ToggleSwitchWidget
+							label={t("settings.app.taskbar")}
+							isChecked={taskbar.isEnabled}
+							isDisabled={isChangingTaskbar}
+							onChange={changeTaskbar}
+						/>
+					</Row>
+				)}
+				<RevealWidget isOpen={!!taskbarError}>
+					<NoticeWidget tone="warning">{taskbarError}</NoticeWidget>
+				</RevealWidget>
 			</div>
 		</CardWidget>
 	);

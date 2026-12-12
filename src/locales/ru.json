@@ -2105,7 +2105,9 @@
 			"theme": "Тема",
 			"theme-text": "«Как в системе» следует за темой компьютера.",
 			"language": "Язык",
-			"language-text": "Язык приложения и значка в трее."
+			"language-text": "Язык приложения и значка в трее.",
+			"taskbar": "Своя панель задач · бета",
+			"taskbar-text": "Док Shelly вместо панели Windows. Вернуть панель Windows: Ctrl+Alt+Shift+S."
 		},
 		"github": {
 			"title": "GitHub",
@@ -2316,5 +2318,13 @@
 		"later": "Позже",
 		"cancel": "Отмена",
 		"close": "Закрыть"
+	},
+	"taskbar": {
+		"dock": {
+			"open": "Открыть Shelly",
+			"title": "Панель задач Shelly · бета",
+			"hint": "Ctrl+Alt+Shift+S — вернуть панель Windows",
+			"restore": "Вернуть панель Windows"
+		}
 	}
 }

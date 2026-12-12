@@ -1981,7 +1981,9 @@
 			"theme": "Theme",
 			"theme-text": "“System” follows the computer's theme.",
 			"language": "Language",
-			"language-text": "The language of the app and of the tray icon."
+			"language-text": "The language of the app and of the tray icon.",
+			"taskbar": "Shelly taskbar · beta",
+			"taskbar-text": "The Shelly dock instead of the Windows taskbar. Bring the Windows taskbar back: Ctrl+Alt+Shift+S."
 		},
 		"github": {
 			"title": "GitHub",
@@ -2192,5 +2194,13 @@
 		"later": "Later",
 		"cancel": "Cancel",
 		"close": "Close"
+	},
+	"taskbar": {
+		"dock": {
+			"open": "Open Shelly",
+			"title": "Shelly taskbar · beta",
+			"hint": "Ctrl+Alt+Shift+S brings the Windows taskbar back",
+			"restore": "Bring the Windows taskbar back"
+		}
 	}
 }
