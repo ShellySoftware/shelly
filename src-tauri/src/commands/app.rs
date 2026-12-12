@@ -6,7 +6,7 @@ use tauri_plugin_notification::NotificationExt;
 use crate::application::locale::Language;
 use crate::application::session::AppState;
 use crate::application::settings;
-use crate::application::ui::{taskbar, tray};
+use crate::application::ui::tray;
 use crate::backend::api::ApiError;
 
 #[tauri::command]
@@ -75,7 +75,7 @@ fn parse_color(hex: &str) -> Option<Color> {
 #[tauri::command]
 pub fn app_set_background(app: AppHandle, color: String) -> Result<(), ApiError> {
     let color = parse_color(&color).ok_or_else(|| ApiError::new(0, "invalid-input"))?;
-    for window in app.webview_windows().values().filter(|window| !window.label().starts_with(taskbar::WINDOW_PREFIX)) {
+    for window in app.webview_windows().values() {
         window.set_background_color(Some(color)).map_err(|_| ApiError::new(0, "invalid-input"))?;
     }
     Ok(())

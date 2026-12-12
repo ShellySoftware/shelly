@@ -8,7 +8,6 @@ import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { autostartApi, AutostartState } from "@/api/autostart.api";
-import { taskbarApi, TaskbarState } from "@/api/taskbar.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -1734,16 +1733,9 @@ Notifications.displayName = "Settings.Notifications";
 const App: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const { theme, setTheme } = useTheme();
-	const [taskbar, setTaskbar] = useState<TaskbarState | null>(null);
-	const [isChangingTaskbar, setIsChangingTaskbar] = useState(false);
-	const [taskbarError, setTaskbarError] = useState<string | null>(null);
+	const [autostartError, setAutostartError] = useState<string | null>(null);
 	const [autostart, setAutostart] = useState<AutostartState | null>(null);
 	const [isChangingAutostart, setIsChangingAutostart] = useState(false);
-
-	useEffect(() => {
-		void taskbarApi.state().then(setTaskbar).catch(() => undefined);
-		return taskbarApi.onChanged(setTaskbar);
-	}, []);
 
 	useEffect(() => {
 		void autostartApi.state().then(setAutostart).catch(() => undefined);
@@ -1752,20 +1744,11 @@ const App: React.FC = () => {
 
 	const changeAutostart = (isEnabled: boolean) => {
 		setIsChangingAutostart(true);
-		setTaskbarError(null);
+		setAutostartError(null);
 		void autostartApi.set(isEnabled)
 			.then(value => value && setAutostart(value))
-			.catch(caught => setTaskbarError(errorMessage(caught)))
+			.catch(caught => setAutostartError(errorMessage(caught)))
 			.finally(() => setIsChangingAutostart(false));
-	}
-
-	const changeTaskbar = (isEnabled: boolean) => {
-		setIsChangingTaskbar(true);
-		setTaskbarError(null);
-		void taskbarApi.set(isEnabled)
-			.then(setTaskbar)
-			.catch(caught => setTaskbarError(errorMessage(caught)))
-			.finally(() => setIsChangingTaskbar(false));
 	}
 
 	return (
@@ -1798,38 +1781,18 @@ const App: React.FC = () => {
 				{autostart && (
 					<Row
 						title={t("settings.app.autostart")}
-						text={(
-							<AutoHeightWidget>
-								<CrossfadeWidget swapKey={autostart.isLocked ? "locked" : "free"}>
-									{autostart.isLocked ? t("settings.app.autostart-locked") : t("settings.app.autostart-text")}
-								</CrossfadeWidget>
-							</AutoHeightWidget>
-						)}
+						text={t("settings.app.autostart-text")}
 					>
 						<ToggleSwitchWidget
 							label={t("settings.app.autostart")}
 							isChecked={autostart.isEnabled}
-							isDisabled={isChangingAutostart || autostart.isLocked}
+							isDisabled={isChangingAutostart}
 							onChange={changeAutostart}
 						/>
 					</Row>
 				)}
-				{taskbar && taskbar.platform !== "web" && (
-					<Row
-						title={t("settings.app.taskbar")}
-						badge={taskbar.isSupported ? "beta" : "soon"}
-						text={t(`settings.app.taskbar-platforms.${taskbar.platform}`)}
-					>
-						<ToggleSwitchWidget
-							label={t("settings.app.taskbar")}
-							isChecked={taskbar.isEnabled}
-							isDisabled={isChangingTaskbar || !taskbar.isSupported}
-							onChange={changeTaskbar}
-						/>
-					</Row>
-				)}
-				<RevealWidget isOpen={!!taskbarError}>
-					<NoticeWidget tone="warning">{taskbarError}</NoticeWidget>
+				<RevealWidget isOpen={!!autostartError}>
+					<NoticeWidget tone="warning">{autostartError}</NoticeWidget>
 				</RevealWidget>
 			</div>
 		</CardWidget>

@@ -2,7 +2,6 @@ import { command, subscribe } from "@/api/tauri.api";
 
 export interface AutostartState {
 	isEnabled: boolean;
-	isLocked: boolean;
 }
 
 export const autostartApi = {

@@ -3,7 +3,7 @@ mod backend;
 mod commands;
 
 use application::ui::window::{browser_defaults, menu, placement, restore};
-use tauri::{Manager, RunEvent, WindowEvent};
+use tauri::{Manager, WindowEvent};
 
 pub const MAIN_WINDOW: &str = "main";
 const MAIN_WINDOW_MIN_SIZE: (f64, f64) = (1000.0, 640.0);
@@ -34,10 +34,6 @@ fn is_app_url(url: &tauri::Url) -> bool {
 
 fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("navigation-guard").on_navigation(|_, url| is_app_url(url)).build()
-}
-
-pub fn run_taskbar_guard() -> bool {
-    application::ui::taskbar::run_guard_if_requested()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -81,7 +77,6 @@ pub fn run() {
                 }
             }
             application::autostart::setup(app.handle());
-            application::ui::taskbar::setup(app.handle());
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol(backend::pages::SCHEME, |context, request, responder| {
@@ -97,11 +92,6 @@ pub fn run() {
             });
         })
         .invoke_handler(commands::handler::handler!())
-        .build(tauri::generate_context!())
-        .expect("error while running Shelly")
-        .run(|app, event| {
-            if let RunEvent::Exit = event {
-                application::ui::taskbar::shutdown(app);
-            }
-        });
+        .run(tauri::generate_context!())
+        .expect("error while running Shelly");
 }

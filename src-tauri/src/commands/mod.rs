@@ -12,5 +12,4 @@ pub mod pages;
 pub mod realtime;
 pub mod server;
 pub mod session;
-pub mod taskbar;
 pub mod updates;

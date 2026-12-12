@@ -4669,7 +4669,6 @@ dependencies = [
  "mdns-sd",
  "minisign-verify",
  "open",
- "png 0.17.16",
  "reqwest 0.12.28",
  "russh",
  "serde",
@@ -4685,7 +4684,6 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "webview2-com",
- "windows",
  "windows-core",
 ]
 

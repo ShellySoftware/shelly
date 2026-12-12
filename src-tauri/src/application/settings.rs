@@ -26,11 +26,7 @@ pub struct Settings {
     #[serde(default)]
     pub current: Option<String>,
     pub language: Option<String>,
-    pub device_notifications: Option<bool>,
-    #[serde(default)]
-    pub taskbar: Option<bool>,
-    #[serde(default)]
-    pub taskbar_pinned: Vec<String>
+    pub device_notifications: Option<bool>
 }
 
 impl Settings {
