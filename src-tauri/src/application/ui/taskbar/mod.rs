@@ -4,8 +4,11 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::application::session::AppState;
 use crate::application::settings;
 
+mod platform;
 #[cfg(windows)]
 mod shell;
+
+pub use platform::Platform;
 
 pub const DOCK_WINDOW: &str = "taskbar-dock";
 pub const CHANGED_EVENT: &str = "taskbar:changed";
@@ -16,6 +19,7 @@ const GUARD_ARG: &str = "--taskbar-guard";
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskbarState {
+    pub platform: Platform,
     pub is_supported: bool,
     pub is_enabled: bool
 }
@@ -26,12 +30,12 @@ pub fn is_enabled(app: &AppHandle) -> bool {
     is_supported() && enabled == Some(true)
 }
 
-pub const fn is_supported() -> bool {
-    cfg!(windows)
+pub fn is_supported() -> bool {
+    Platform::current().is_ready()
 }
 
 pub fn state(app: &AppHandle) -> TaskbarState {
-    TaskbarState { is_supported: is_supported(), is_enabled: is_enabled(app) }
+    TaskbarState { platform: Platform::current(), is_supported: is_supported(), is_enabled: is_enabled(app) }
 }
 
 fn save(app: &AppHandle, is_enabled: bool) -> Result<(), String> {

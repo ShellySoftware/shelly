@@ -4,6 +4,7 @@ export * from "@/widget/animated/crossfade.widget";
 export * from "@/widget/animated/fade-slide-y.widget";
 export * from "@/widget/animated/scale-route.widget";
 export * from "@/widget/animated/swap.widget";
+export * from "@/widget/badge/badge.widget";
 export * from "@/widget/bar-chart/bar-chart.widget";
 export * from "@/widget/base-widget/button/button.widget";
 export * from "@/widget/base-widget/checkbox/checkbox.widget";

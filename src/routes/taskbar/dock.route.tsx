@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import dockStyles from "./dock.module.scss";
 import { taskbarApi } from "@/api/taskbar.api";
 import { LogoLayout } from "@/layout/logo.layout";
-import { StyledTextWidget } from "@/widget";
+import { BadgeWidget, StyledTextWidget } from "@/widget";
 
 export const DockRoute: React.FC = () => {
 	const { t } = useTranslation();
@@ -32,12 +32,15 @@ export const DockRoute: React.FC = () => {
 				</button>
 				<span className={dockStyles.dock__divider} />
 				<div className={dockStyles.dock__text}>
-					<StyledTextWidget
-						size="s14"
-						weight="w600"
-					>
-						{t("taskbar.dock.title")}
-					</StyledTextWidget>
+					<span className={dockStyles.dock__title}>
+						<StyledTextWidget
+							size="s14"
+							weight="w600"
+						>
+							{t("taskbar.dock.title")}
+						</StyledTextWidget>
+						<BadgeWidget kind="beta" />
+					</span>
 					<StyledTextWidget
 						size="s12"
 						weight="w400"

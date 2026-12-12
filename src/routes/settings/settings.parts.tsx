@@ -23,7 +23,7 @@ import { AiConnection, AiConnectionKind, AiProvider } from "@/interfaces/ai.inte
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
-	ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
+	BadgeKind, BadgeWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
 	SkeletonHeadingWidget, SkeletonRevealWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -63,16 +63,19 @@ const Sections: React.FC<{ sections: SettingsSection[] }> = ({ sections }) => {
 
 Sections.displayName = "Settings.Sections";
 
-const Row: React.FC<{ title: string; text?: React.ReactNode; icon?: React.ReactNode; children?: React.ReactNode }> = ({ title, text, icon, children }) => (
+const Row: React.FC<{ title: string; badge?: BadgeKind; text?: React.ReactNode; icon?: React.ReactNode; children?: React.ReactNode }> = ({ title, badge, text, icon, children }) => (
 	<div className={settingsStyles.row}>
 		{icon}
 		<span className={settingsStyles.row__body}>
-			<StyledTextWidget
-				size="s14"
-				weight="w500"
-			>
-				{title}
-			</StyledTextWidget>
+			<span className={settingsStyles.row__title}>
+				<StyledTextWidget
+					size="s14"
+					weight="w500"
+				>
+					{title}
+				</StyledTextWidget>
+				{badge && <BadgeWidget kind={badge} />}
+			</span>
 			{text && (
 				<StyledTextWidget
 					size="s12"
@@ -1775,15 +1778,16 @@ const App: React.FC = () => {
 						onChange={setLanguage}
 					/>
 				</Row>
-				{taskbar?.isSupported && (
+				{taskbar && taskbar.platform !== "web" && (
 					<Row
 						title={t("settings.app.taskbar")}
-						text={t("settings.app.taskbar-text")}
+						badge={taskbar.isSupported ? "beta" : "soon"}
+						text={t(`settings.app.taskbar-platforms.${taskbar.platform}`)}
 					>
 						<ToggleSwitchWidget
 							label={t("settings.app.taskbar")}
 							isChecked={taskbar.isEnabled}
-							isDisabled={isChangingTaskbar}
+							isDisabled={isChangingTaskbar || !taskbar.isSupported}
 							onChange={changeTaskbar}
 						/>
 					</Row>

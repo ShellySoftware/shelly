@@ -1,7 +1,12 @@
 {
 	"common": {
 		"retry": "Retry",
-		"back": "Back"
+		"back": "Back",
+		"badges": {
+			"beta": "Beta",
+			"soon": "Soon",
+			"new": "New"
+		}
 	},
 	"secret-field": {
 		"show": "Show",
@@ -1982,8 +1987,15 @@
 			"theme-text": "“System” follows the computer's theme.",
 			"language": "Language",
 			"language-text": "The language of the app and of the tray icon.",
-			"taskbar": "Shelly taskbar · beta",
-			"taskbar-text": "The Shelly dock instead of the Windows taskbar. Bring the Windows taskbar back: Ctrl+Alt+Shift+S."
+			"taskbar": "Shelly taskbar",
+			"taskbar-platforms": {
+				"windows": "The Shelly dock instead of the Windows taskbar. Bring the Windows taskbar back: Ctrl+Alt+Shift+S.",
+				"macos": "Coming soon. The Dock and the menu bar can't be replaced on macOS, so there will be an island by the notch and a dock on top, and the Apple Dock will hide.",
+				"kde": "Coming soon. On KDE the Shelly taskbar will work just like on Windows.",
+				"x11": "Coming soon. In an X11 session the Shelly taskbar will work just like on Windows.",
+				"gnome": "Not available on GNOME. Its top bar and dock are part of the shell itself, and a regular app can't replace them: that takes a GNOME extension.",
+				"other": "Not available on this desktop. The Shelly taskbar works on Windows, KDE and X11 sessions."
+			}
 		},
 		"github": {
 			"title": "GitHub",
@@ -2198,7 +2210,7 @@
 	"taskbar": {
 		"dock": {
 			"open": "Open Shelly",
-			"title": "Shelly taskbar · beta",
+			"title": "Shelly taskbar",
 			"hint": "Ctrl+Alt+Shift+S brings the Windows taskbar back",
 			"restore": "Bring the Windows taskbar back"
 		}

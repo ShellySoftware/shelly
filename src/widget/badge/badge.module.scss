@@ -1,0 +1,31 @@
+.badge-widget {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	height: 18px;
+	padding: 0 7px;
+	font-family: var(--font-family-body);
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	vertical-align: middle;
+	border-radius: 999px;
+
+	&--beta {
+		color: var(--base-color-accent);
+		background-color: var(--base-color-accent-soft);
+	}
+
+	&--soon {
+		color: var(--base-color-text-secondary);
+		background-color: var(--base-color-bg-tertiary);
+	}
+
+	&--new {
+		color: var(--base-color-success);
+		background-color: var(--base-color-success-soft);
+	}
+}

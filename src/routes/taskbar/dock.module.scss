@@ -44,6 +44,12 @@
 		gap: 2px;
 	}
 
+	&__title {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+	}
+
 	&__hint {
 		color: var(--base-color-text-secondary);
 	}

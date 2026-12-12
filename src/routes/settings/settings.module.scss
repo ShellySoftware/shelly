@@ -64,6 +64,12 @@
 	flex-direction: column;
 }
 
+.row__title {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+}
+
 .row {
 	display: flex;
 	gap: var(--spacing-extra-large);
