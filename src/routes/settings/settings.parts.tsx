@@ -24,7 +24,7 @@ import { AiConnection, AiConnectionKind, AiProvider } from "@/interfaces/ai.inte
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
-	BadgeKind, BadgeWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
+	AutoHeightWidget, BadgeKind, BadgeWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
 	SkeletonHeadingWidget, SkeletonRevealWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -1798,7 +1798,13 @@ const App: React.FC = () => {
 				{autostart && (
 					<Row
 						title={t("settings.app.autostart")}
-						text={autostart.isLocked ? t("settings.app.autostart-locked") : t("settings.app.autostart-text")}
+						text={(
+							<AutoHeightWidget>
+								<CrossfadeWidget swapKey={autostart.isLocked ? "locked" : "free"}>
+									{autostart.isLocked ? t("settings.app.autostart-locked") : t("settings.app.autostart-text")}
+								</CrossfadeWidget>
+							</AutoHeightWidget>
+						)}
 					>
 						<ToggleSwitchWidget
 							label={t("settings.app.autostart")}
