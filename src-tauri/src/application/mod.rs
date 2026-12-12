@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod device;
 pub mod generation;
 pub mod locale;

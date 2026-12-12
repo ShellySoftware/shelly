@@ -1987,6 +1987,9 @@
 			"theme-text": "“System” follows the computer's theme.",
 			"language": "Language",
 			"language-text": "The language of the app and of the tray icon.",
+			"autostart": "Start with the computer",
+			"autostart-text": "Shelly starts minimized to the tray and connects to the server right away.",
+			"autostart-locked": "On, because the Shelly taskbar needs it. Turn the taskbar off first to turn this off.",
 			"taskbar": "Shelly taskbar",
 			"taskbar-platforms": {
 				"windows": "The Shelly dock instead of the Windows taskbar. Bring the Windows taskbar back: Ctrl+Alt+Shift+S.",

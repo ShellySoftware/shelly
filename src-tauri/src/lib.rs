@@ -48,6 +48,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(application::autostart::plugin())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             application::ui::tray::show_main_window(app);
         }))
@@ -75,8 +76,11 @@ pub fn run() {
                 browser_defaults::lock(&window);
                 fit_main_window_to_monitor(&window);
                 restore::track(&window);
-                let _ = window.show();
+                if !application::autostart::is_launched_by_system() {
+                    let _ = window.show();
+                }
             }
+            application::autostart::setup(app.handle());
             application::ui::taskbar::setup(app.handle());
             Ok(())
         })

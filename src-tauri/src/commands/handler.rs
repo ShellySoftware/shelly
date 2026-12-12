@@ -8,6 +8,8 @@ macro_rules! handler {
             crate::commands::app::app_set_language,
             crate::commands::app::app_device_notifications,
             crate::commands::app::app_set_device_notifications,
+            crate::commands::autostart::autostart_state,
+            crate::commands::autostart::autostart_set,
             crate::commands::taskbar::taskbar_state,
             crate::commands::taskbar::taskbar_set,
             crate::commands::taskbar::taskbar_open_shelly,

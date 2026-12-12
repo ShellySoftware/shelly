@@ -55,6 +55,7 @@ pub fn set(app: &AppHandle, is_enabled: bool) -> Result<TaskbarState, String> {
     } else {
         stop(app);
     }
+    crate::application::autostart::follow_taskbar(app);
     let current = state(app);
     let _ = app.emit(CHANGED_EVENT, current);
     Ok(current)

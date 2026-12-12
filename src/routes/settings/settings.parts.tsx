@@ -7,6 +7,7 @@ import { Theme, useTheme } from "@/hooks/theme.use";
 import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
+import { autostartApi, AutostartState } from "@/api/autostart.api";
 import { taskbarApi, TaskbarState } from "@/api/taskbar.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
@@ -1736,11 +1737,27 @@ const App: React.FC = () => {
 	const [taskbar, setTaskbar] = useState<TaskbarState | null>(null);
 	const [isChangingTaskbar, setIsChangingTaskbar] = useState(false);
 	const [taskbarError, setTaskbarError] = useState<string | null>(null);
+	const [autostart, setAutostart] = useState<AutostartState | null>(null);
+	const [isChangingAutostart, setIsChangingAutostart] = useState(false);
 
 	useEffect(() => {
 		void taskbarApi.state().then(setTaskbar).catch(() => undefined);
 		return taskbarApi.onChanged(setTaskbar);
 	}, []);
+
+	useEffect(() => {
+		void autostartApi.state().then(setAutostart).catch(() => undefined);
+		return autostartApi.onChanged(setAutostart);
+	}, []);
+
+	const changeAutostart = (isEnabled: boolean) => {
+		setIsChangingAutostart(true);
+		setTaskbarError(null);
+		void autostartApi.set(isEnabled)
+			.then(value => value && setAutostart(value))
+			.catch(caught => setTaskbarError(errorMessage(caught)))
+			.finally(() => setIsChangingAutostart(false));
+	}
 
 	const changeTaskbar = (isEnabled: boolean) => {
 		setIsChangingTaskbar(true);
@@ -1778,6 +1795,19 @@ const App: React.FC = () => {
 						onChange={setLanguage}
 					/>
 				</Row>
+				{autostart && (
+					<Row
+						title={t("settings.app.autostart")}
+						text={autostart.isLocked ? t("settings.app.autostart-locked") : t("settings.app.autostart-text")}
+					>
+						<ToggleSwitchWidget
+							label={t("settings.app.autostart")}
+							isChecked={autostart.isEnabled}
+							isDisabled={isChangingAutostart || autostart.isLocked}
+							onChange={changeAutostart}
+						/>
+					</Row>
+				)}
 				{taskbar && taskbar.platform !== "web" && (
 					<Row
 						title={t("settings.app.taskbar")}
