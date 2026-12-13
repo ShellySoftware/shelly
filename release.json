@@ -1,8 +1,8 @@
 {
 	"notes": {
-		"en": "The app asks for new project permissions after you create, import or deploy a project. Projects can show short messages with app.toast. The Storage page sets volume limits. The journal explains when a project ran out of memory.",
-		"ru": "Приложение спрашивает про новые разрешения проекта после создания, импорта и выкладки. Проекты могут показывать короткие сообщения через app.toast. На странице «Хранилища» можно задать лимит тома. Журнал объясняет, когда проекту не хватило памяти."
+		"en": "Shelly 1.0. Shelly can install its server on this computer: in WSL on Windows and in a Lima virtual machine on a Mac, from the signed Shelly Linux image. The island shows music, video, server notifications and Claude Code and Codex agents. A project with ui.window opens in its own window with an icon and shortcuts. The project map lays out large projects as a grid, shows what changed between versions, answer times and errors. Projects can be written in Python. The editor checks shelly.toml and TypeScript, finds files and text and works with git. Shelly can start with the computer. On Windows Shelly has its own installer, and on macOS and Linux the first launch asks for the language and autostart.",
+		"ru": "Shelly 1.0. Shelly умеет ставить сервер на этот же компьютер: в WSL на Windows и в виртуальной машине Lima на Mac, с подписанного образа Shelly Linux. Островок показывает музыку, видео, уведомления сервера и агентов Claude Code и Codex. Проект с ui.window открывается в своём окне со значком и ярлыками. Карта проекта раскладывает большие проекты сеткой, показывает изменения между версиями, время ответа и ошибки. Проекты можно писать на Python. Редактор проверяет shelly.toml и TypeScript, ищет файлы и текст и работает с git. Shelly может запускаться вместе с компьютером. На Windows у Shelly свой установщик, а на macOS и Linux при первом запуске он спрашивает язык и автозапуск."
 	},
 	"critical": false,
-	"requires": "0.0.2"
+	"requires": "1.0.0"
 }
