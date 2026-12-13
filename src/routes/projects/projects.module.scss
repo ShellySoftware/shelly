@@ -2278,6 +2278,11 @@ button.map__changes_row {
 .map__pages {
 	width: 0;
 	min-width: 100%;
+
+	> * {
+		width: fit-content;
+		max-width: 100%;
+	}
 }
 
 .map__pages_row {
@@ -2299,6 +2304,7 @@ button.map__changes_row {
 
 .map__cell {
 	display: flex;
+	width: fit-content;
 }
 
 .map__cell_body {

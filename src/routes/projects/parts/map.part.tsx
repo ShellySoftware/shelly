@@ -438,9 +438,17 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 				const element = nodeRefs.current.get(id);
 				return element ? offsetIn(element, scene).y + element.offsetHeight / 2 : null;
 			}
+			const holderOf = (element: HTMLElement): HTMLElement => {
+				const frame = element.parentElement;
+				if (!frame || !frame.classList.contains(projectsStyles.map__frame)) return element;
+				const first = [...frame.children].find(child => !child.classList.contains(projectsStyles.map__frame_title));
+				return first === element ? frame : element;
+			}
 			for (const id of columnOf.keys()) {
 				const element = nodeRefs.current.get(id);
-				if (element) element.style.marginTop = "";
+				if (!element) continue;
+				element.style.marginTop = "";
+				holderOf(element).style.marginTop = "";
 			}
 			for (const ids of columns) {
 				for (const id of ids) {
@@ -451,7 +459,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 					const own = centerOf(id);
 					if (centers.length === 0 || own === null) continue;
 					const shift = median(centers) - own;
-					if (shift > 1) element.style.marginTop = `${shift}px`;
+					if (shift > 1) holderOf(element).style.marginTop = `${shift}px`;
 				}
 			}
 		}
