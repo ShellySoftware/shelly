@@ -31,3 +31,8 @@ pub async fn project_shortcut_create(app: AppHandle, project: String, name: Stri
 pub async fn project_shortcut_remove(app: AppHandle, project: String) -> Result<(), ApiError> {
     project_window::remove_shortcut(&app, &project).map_err(failed)
 }
+
+#[tauri::command]
+pub async fn project_window_forget(app: AppHandle, project: String) -> Result<(), ApiError> {
+    project_window::forget(&app, &project).map_err(failed)
+}

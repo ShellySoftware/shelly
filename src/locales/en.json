@@ -1251,7 +1251,6 @@
 		"window": {
 			"title": "Own window",
 			"text": "The project opens as its own program: {{width}} × {{height}}, with its own taskbar button.",
-			"with-shortcut": "A shortcut is on the desktop and in Start. A double click opens the window even when Shelly is closed.",
 			"open": "Open in a window",
 			"shortcut": "Create a shortcut",
 			"shortcut-remove": "Remove the shortcut",
@@ -1279,7 +1278,10 @@
 			"no-page": {
 				"title": "“{{name}}” has no interface",
 				"text": "The project has no ui/index.html page."
-			}
+			},
+			"with-shortcut-windows": "A shortcut is on the desktop and in Start. A double click opens the window even when Shelly is closed.",
+			"with-shortcut-mac": "The app is in the Applications folder of your home. Open it from Launchpad or Spotlight, even when Shelly is closed.",
+			"with-shortcut-linux": "A shortcut is in the app menu and on the desktop. It opens the window even when Shelly is closed."
 		}
 	},
 	"editor": {

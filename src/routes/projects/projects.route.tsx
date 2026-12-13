@@ -9,6 +9,7 @@ import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { editorApi } from "@/api/editor.api";
 import { isPreview } from "@/api/mock.api";
+import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
 import { askablePermissions, PermissionsRequestPopup } from "@/routes/projects/parts/permissions-request.popup";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectLimits, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
@@ -267,6 +268,7 @@ export const ProjectsRoute: React.FC = () => {
 		setDeleteError(null);
 		try {
 			await projectsApi.remove(project.id);
+			void projectWindowApi.forget(project.id);
 			setData(current => current && { ...current, projects: current.projects.filter(item => item.id !== project.id) });
 			setProject(null);
 			setIsDeleting(false);

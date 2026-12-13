@@ -17,7 +17,7 @@ import { projectIconPng } from "@/utils/project-icon.util";
 import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
 
 const TOAST_LENGTH = 200;
-const IS_WINDOWS = /Windows/i.test(navigator.userAgent);
+const PLATFORM = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "mac" : "linux";
 const TOAST_MS = 4000;
 const LIVE_LEASE_MS = 60_000;
 
@@ -90,7 +90,7 @@ export const Interface: React.FC<{
 	}, [project.id, source, reloads]);
 
 	useEffect(() => {
-		if (!ownWindow || !IS_WINDOWS) return;
+		if (!ownWindow) return;
 		void projectWindowApi.hasShortcut(project.id).then(setHasShortcut);
 	}, [project.id, ownWindow]);
 
@@ -340,19 +340,17 @@ export const Interface: React.FC<{
 				>
 					<Row
 						title={t("projects.window.title")}
-						text={t(hasShortcut ? "projects.window.with-shortcut" : "projects.window.text", { width: ownWindow.width, height: ownWindow.height })}
+						text={t(hasShortcut ? `projects.window.with-shortcut-${PLATFORM}` : "projects.window.text", { width: ownWindow.width, height: ownWindow.height })}
 						side={(
 							<>
-								{IS_WINDOWS && (
-									<ButtonWidget
-										variant="secondary"
-										size="small"
-										borderRadius="12px"
-										text={t(hasShortcut ? "projects.window.shortcut-remove" : "projects.window.shortcut")}
-										isDisabled={isShortcutBusy}
-										onClick={toggleShortcut}
-									/>
-								)}
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									text={t(hasShortcut ? "projects.window.shortcut-remove" : "projects.window.shortcut")}
+									isDisabled={isShortcutBusy}
+									onClick={toggleShortcut}
+								/>
 								<ButtonWidget
 									variant="secondary"
 									size="small"

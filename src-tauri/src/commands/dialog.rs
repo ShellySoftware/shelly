@@ -11,6 +11,65 @@ use crate::backend::api::ApiError;
 
 const IMAGE_EXTENSIONS: [&str; 6] = ["png", "svg", "ico", "jpg", "jpeg", "webp"];
 const MAX_TEXT_BYTES: usize = 64 * 1024;
+const SKIPPED_FOLDERS: [&str; 10] = ["node_modules", ".git", "dist", ".next", ".nuxt", ".turbo", ".cache", ".vite", ".svelte-kit", "coverage"];
+const FOLDER_FILE_BYTES: u64 = 10_000_000;
+const FOLDER_PAYLOAD: u64 = 60_000_000;
+const FOLDER_FILES: usize = 5000;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderFile {
+    path: String,
+    size_bytes: u64,
+    base64: Option<String>
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedFolder {
+    name: String,
+    files: Vec<FolderFile>
+}
+
+fn read_folder(root: &Path) -> Result<Vec<FolderFile>, ApiError> {
+    let too_big = || ApiError::new(0, "folder-too-big");
+    let mut files = Vec::new();
+    let mut payload = 0u64;
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(folder) = pending.pop() {
+        let Ok(entries) = fs::read_dir(&folder) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(kind) = entry.file_type() else { continue };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                if !SKIPPED_FOLDERS.contains(&file_name(&path).as_str()) {
+                    pending.push(path);
+                }
+                continue;
+            }
+            let Ok(relative) = path.strip_prefix(root) else { continue };
+            let relative = relative.to_string_lossy().replace('\\', "/");
+            let size = entry.metadata().map(|metadata| metadata.len()).unwrap_or(0);
+            let base64 = if size <= FOLDER_FILE_BYTES {
+                payload += size;
+                if payload > FOLDER_PAYLOAD {
+                    return Err(too_big());
+                }
+                Some(STANDARD.encode(fs::read(&path).map_err(|_| ApiError::new(0, "unknown"))?))
+            } else {
+                None
+            };
+            files.push(FolderFile { path: relative, size_bytes: size, base64 });
+            if files.len() > FOLDER_FILES {
+                return Err(too_big());
+            }
+        }
+    }
+    Ok(files)
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -54,6 +113,15 @@ pub async fn dialog_pick_files(window: WebviewWindow, title: String) -> Result<V
             metadata.is_file().then(|| PickedFile { name: file_name(&path), path: path.to_string_lossy().into_owned(), size_bytes: metadata.len() })
         })
         .collect())
+}
+
+#[tauri::command]
+pub async fn dialog_pick_folder(window: WebviewWindow, title: String) -> Result<Option<PickedFolder>, ApiError> {
+    let Some(picked) = window.dialog().file().set_parent(&window).set_title(title).blocking_pick_folder() else { return Ok(None) };
+    let root = picked.into_path().map_err(|_| ApiError::new(0, "unknown"))?;
+    let name = file_name(&root);
+    let files = tauri::async_runtime::spawn_blocking(move || read_folder(&root)).await.map_err(|_| ApiError::new(0, "unknown"))??;
+    Ok(Some(PickedFolder { name, files }))
 }
 
 #[tauri::command]

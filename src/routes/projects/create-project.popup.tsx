@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { BoxIcon, DiceIcon } from "@/assets/icons/custom";
 import { ArrowLeft2Icon, ArrowRight2Icon, LoginIcon, SendIcon } from "@/assets/icons/iconly/bold";
 import projectsStyles from "./projects.module.scss";
+import { dialogApi } from "@/api/dialog.api";
 import { editorApi } from "@/api/editor.api";
 import { githubApi } from "@/api/github.api";
 import { importApi } from "@/api/import.api";
@@ -18,7 +19,7 @@ import {
 } from "@/widget";
 import { toApiError } from "@/api/http.api";
 import { errorMessage } from "@/utils/api-error.util";
-import { FolderTooBigError, readFolder } from "@/utils/import-folder.util";
+import { FolderTooBigError, readFolder, readPickedFolder } from "@/utils/import-folder.util";
 import { slugOf } from "@/utils/slug.util";
 import { defaultFixes, ImportReportPart, unfixedBlockers } from "./import-report.part";
 
@@ -129,19 +130,37 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 		setReport(null);
 	}
 
-	const pickFolder = async (list: FileList | null) => {
-		if (!list || list.length === 0) return;
-		forgetReport();
+	const loadFolder = async (read: () => Promise<ImportFolder | null>) => {
 		setIsReading(true);
 		try {
-			setFolder(await readFolder(list));
+			const found = await read();
+			if (!found) return;
+			forgetReport();
+			setFolder(found);
 		} catch (caught) {
 			setFolder(null);
-			setError(caught instanceof FolderTooBigError ? t("projects.create.folder-too-big") : errorMessage(caught));
+			const isTooBig = caught instanceof FolderTooBigError || toApiError(caught).code === "folder-too-big";
+			setError(isTooBig ? t("projects.create.folder-too-big") : errorMessage(caught));
 		} finally {
 			setIsReading(false);
 			if (folderRef.current) folderRef.current.value = "";
 		}
+	}
+
+	const pickFolder = (list: FileList | null) => {
+		if (!list || list.length === 0) return;
+		void loadFolder(() => readFolder(list));
+	}
+
+	const chooseFolder = () => {
+		if (!dialogApi.isAvailable()) {
+			folderRef.current?.click();
+			return;
+		}
+		void loadFolder(async () => {
+			const picked = await dialogApi.pickFolder(t("projects.create.folder-pick"));
+			return picked ? readPickedFolder(picked) : null;
+		});
 	}
 
 	const check = async () => {
@@ -250,7 +269,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 									multiple
 									tabIndex={-1}
 									className={projectsStyles.folder__input}
-									onChange={event => void pickFolder(event.target.files)}
+									onChange={event => pickFolder(event.target.files)}
 									{...{ webkitdirectory: "" }}
 								/>
 								<ButtonWidget
@@ -258,7 +277,7 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 									borderRadius="12px"
 									text={t(folder ? "projects.create.folder-change" : "projects.create.folder-pick")}
 									isLoading={isReading}
-									onClick={() => folderRef.current?.click()}
+									onClick={chooseFolder}
 								/>
 								{folder && (
 									<StyledTextWidget

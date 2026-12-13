@@ -30,6 +30,7 @@ macro_rules! handler {
             crate::commands::project_window::project_shortcut_exists,
             crate::commands::project_window::project_shortcut_create,
             crate::commands::project_window::project_shortcut_remove,
+            crate::commands::project_window::project_window_forget,
             crate::commands::backup::backup_restore,
             crate::commands::backup::backup_download,
             crate::commands::files::files_upload,
@@ -42,6 +43,7 @@ macro_rules! handler {
             crate::commands::files::files_preview_close,
             crate::commands::editor::editor_open,
             crate::commands::dialog::dialog_pick_files,
+            crate::commands::dialog::dialog_pick_folder,
             crate::commands::dialog::dialog_pick_image,
             crate::commands::dialog::dialog_save_text,
 

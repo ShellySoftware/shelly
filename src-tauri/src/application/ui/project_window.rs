@@ -234,7 +234,106 @@ pub fn create_shortcut(app: &AppHandle, id: &str, name: &str, png: &[u8], size: 
     })
 }
 
+#[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
+pub fn icns_of(png: &[u8]) -> Vec<u8> {
+    let mut icns = b"icns".to_vec();
+    icns.extend_from_slice(&((16 + png.len()) as u32).to_be_bytes());
+    icns.extend_from_slice(b"ic08");
+    icns.extend_from_slice(&((8 + png.len()) as u32).to_be_bytes());
+    icns.extend_from_slice(png);
+    icns
+}
+
+#[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
+pub fn desktop_entry(exe: &str, id: &str, name: &str, icon: &str) -> String {
+    let line = |text: &str| text.replace(['\n', '\r'], " ");
+    let quoted = exe.replace('\\', "\\\\").replace('"', "\\\"").replace('`', "\\`").replace('$', "\\$");
+    format!(
+        "[Desktop Entry]\nType=Application\nName={}\nExec=\"{}\" {OPEN_ARGUMENT} {id}\nIcon={}\nTerminal=false\nCategories=Utility;\nStartupWMClass=shelly\n",
+        line(name),
+        quoted,
+        line(icon)
+    )
+}
+
 #[cfg(not(windows))]
+fn launcher_exe() -> Result<PathBuf, String> {
+    if let Some(image) = std::env::var_os("APPIMAGE") {
+        return Ok(PathBuf::from(image));
+    }
+    std::env::current_exe().map_err(|error| error.to_string())
+}
+
+#[cfg(target_os = "linux")]
+pub fn create_shortcut(app: &AppHandle, id: &str, name: &str, png: &[u8], size: Option<Size>) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    if !crate::backend::pages::is_project_id(id) || ico_of(png).is_none() {
+        return Err("invalid-input".to_string());
+    }
+    let icon = app.state::<AppState>().data_dir.join(ICONS_FOLDER).join(format!("{id}.png"));
+    std::fs::create_dir_all(icon.parent().ok_or("storage")?).map_err(|error| error.to_string())?;
+    std::fs::write(&icon, png).map_err(|error| error.to_string())?;
+    let exe = launcher_exe()?;
+    let entry = desktop_entry(&exe.display().to_string(), id, name, &icon.display().to_string());
+    let folders = [
+        app.path().data_dir().ok().map(|data| data.join("applications")),
+        app.path().desktop_dir().ok()
+    ];
+    let mut made = Vec::new();
+    for folder in folders.into_iter().flatten() {
+        if std::fs::create_dir_all(&folder).is_err() {
+            continue;
+        }
+        let path = folder.join(format!("shelly-project-{id}.desktop"));
+        std::fs::write(&path, &entry).map_err(|error| error.to_string())?;
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755));
+        let _ = std::process::Command::new("gio").args(["set"]).arg(&path).args(["metadata::trusted", "true"]).output();
+        made.push(path);
+    }
+    remove_shortcut(app, id)?;
+    change(app, id, |item| {
+        item.shortcuts = made;
+        if item.size.is_none() {
+            item.size = size.map(clamp);
+        }
+    })
+}
+
+#[cfg(target_os = "macos")]
+pub fn create_shortcut(app: &AppHandle, id: &str, name: &str, png: &[u8], size: Option<Size>) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    if !crate::backend::pages::is_project_id(id) || ico_of(png).is_none() {
+        return Err("invalid-input".to_string());
+    }
+    let home = app.path().home_dir().map_err(|error| error.to_string())?;
+    let bundle = home.join("Applications").join(format!("{}.app", file_name_of(name)));
+    let _ = std::fs::remove_dir_all(&bundle);
+    let contents = bundle.join("Contents");
+    std::fs::create_dir_all(contents.join("MacOS")).map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(contents.join("Resources")).map_err(|error| error.to_string())?;
+    let escape = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let identifier = format!("{}.project.{id}", app.config().identifier);
+    let plist = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>CFBundleName</key><string>{name}</string>\n\t<key>CFBundleDisplayName</key><string>{name}</string>\n\t<key>CFBundleIdentifier</key><string>{identifier}</string>\n\t<key>CFBundleExecutable</key><string>launcher</string>\n\t<key>CFBundleIconFile</key><string>icon.icns</string>\n\t<key>CFBundlePackageType</key><string>APPL</string>\n\t<key>CFBundleVersion</key><string>1</string>\n\t<key>LSMinimumSystemVersion</key><string>10.15</string>\n\t<key>NSHighResolutionCapable</key><true/>\n</dict>\n</plist>\n",
+        name = escape(name)
+    );
+    std::fs::write(contents.join("Info.plist"), plist).map_err(|error| error.to_string())?;
+    std::fs::write(contents.join("Resources").join("icon.icns"), icns_of(png)).map_err(|error| error.to_string())?;
+    let exe = launcher_exe()?.display().to_string().replace('\'', "'\\''");
+    let launcher = contents.join("MacOS").join("launcher");
+    std::fs::write(&launcher, format!("#!/bin/sh\nexec '{exe}' {OPEN_ARGUMENT} {id}\n")).map_err(|error| error.to_string())?;
+    std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o755)).map_err(|error| error.to_string())?;
+    let _ = std::process::Command::new("touch").arg(&bundle).output();
+    remove_shortcut(app, id)?;
+    change(app, id, |item| {
+        item.shortcuts = vec![bundle];
+        if item.size.is_none() {
+            item.size = size.map(clamp);
+        }
+    })
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn create_shortcut(_app: &AppHandle, _id: &str, _name: &str, _png: &[u8], _size: Option<Size>) -> Result<(), String> {
     Err("unsupported".to_string())
 }
@@ -242,9 +341,31 @@ pub fn create_shortcut(_app: &AppHandle, _id: &str, _name: &str, _png: &[u8], _s
 pub fn remove_shortcut(app: &AppHandle, id: &str) -> Result<(), String> {
     let paths = load(app).get(id).map(|item| item.shortcuts.clone()).unwrap_or_default();
     for path in &paths {
-        let _ = std::fs::remove_file(path);
+        if path.is_dir() && path.extension().map(|extension| extension == "app").unwrap_or(false) {
+            let _ = std::fs::remove_dir_all(path);
+        } else {
+            let _ = std::fs::remove_file(path);
+        }
     }
     change(app, id, |item| item.shortcuts.clear())
+}
+
+pub fn forget(app: &AppHandle, id: &str) -> Result<(), String> {
+    if !crate::backend::pages::is_project_id(id) {
+        return Err("invalid-input".to_string());
+    }
+    remove_shortcut(app, id)?;
+    let icons = app.state::<AppState>().data_dir.join(ICONS_FOLDER);
+    for extension in ["ico", "png"] {
+        let _ = std::fs::remove_file(icons.join(format!("{id}.{extension}")));
+    }
+    let _guard = LOCK.lock().map_err(|_| "storage".to_string())?;
+    let mut all = load(app);
+    if all.remove(id).is_some() {
+        let text = serde_json::to_string_pretty(&all).map_err(|error| error.to_string())?;
+        std::fs::write(file(app), text).map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 pub fn claim_process(identifier: &str) {
@@ -440,5 +561,16 @@ mod tests {
         let count = std::fs::read_dir(&folder).unwrap().count();
         let _ = std::fs::remove_dir_all(&folder);
         assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn writes_a_desktop_entry_and_an_icns() {
+        let entry = desktop_entry("/opt/Shelly \"x\"/shelly", "cinema", "Кино\nи сериалы", "/home/me/.local/share/app.shelly.desktop/project-icons/cinema.png");
+        assert!(entry.contains("Name=Кино и сериалы\n"));
+        assert!(entry.contains("Exec=\"/opt/Shelly \\\"x\\\"/shelly\" --open-project cinema\n"));
+        let icns = icns_of(b"png");
+        assert_eq!(&icns[..4], b"icns");
+        assert_eq!(u32::from_be_bytes(icns[4..8].try_into().unwrap()), 19);
+        assert_eq!(&icns[8..12], b"ic08");
     }
 }
