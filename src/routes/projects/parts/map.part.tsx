@@ -12,7 +12,8 @@ import { callsLabelOf, linkLabelOf, MODULE_COLUMNS, ModuleCard, moduleColumnOf, 
 import { Project } from "@/interfaces/projects.interface";
 import { CardWidget, NoticeWidget, RevealWidget, SelectOptionWidget, SkeletonWidget, StyledTextWidget, TooltipWidget } from "@/widget";
 import { PORT_GAP, portsNeeded, routeEdges } from "@/utils/map-route.util";
-import { DATABASE_ID, Schema, schemaOf } from "@/utils/map-schema.util";
+import { DATABASE_ID, GridCell, Schema, schemaOf } from "@/utils/map-schema.util";
+import { ArrowSide, routeGrid } from "@/utils/map-grid-route.util";
 import { median, neighboursOf, orderColumns } from "@/utils/map-order.util";
 import { formatRelative } from "@/utils/format.util";
 import { ChangeMark, changeCount, hasMapChanges, marksOf, withRemoved } from "@/utils/map-changes.util";
@@ -30,6 +31,8 @@ interface Line {
 	endY?: number;
 	isLoop?: boolean;
 	isBack?: boolean;
+	arrow?: ArrowSide;
+	isLabelEnd?: boolean;
 }
 
 type MapView = "schema" | "modules" | "flows";
@@ -54,6 +57,7 @@ const BACK_MARGIN = 18;
 const BACK_LANE_GAP = 10;
 const BACK_RADIUS = 8;
 const BACK_EXIT = 12;
+const HOVER_LEAVE_MS = 180;
 const EDGE_KINDS: MapEdgeKind[] = ["calls", "reads", "writes", "sends"];
 const MIN_SCALE = 0.4;
 const MAX_SCALE = 2;
@@ -286,13 +290,28 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	const [map, setMap] = useState<ProjectMapView | null>(null);
 	const [isDiff, setIsDiff] = useState(false);
 	const [isFailed, setIsFailed] = useState(false);
-	const [hovered, setHovered] = useState<string | null>(null);
+	const [hovered, setHoveredNow] = useState<string | null>(null);
+	const hoverTimerRef = useRef<number | null>(null);
+	const setHovered = (id: string | null) => {
+		if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+		hoverTimerRef.current = null;
+		if (id !== null) {
+			setHoveredNow(id);
+			return;
+		}
+		hoverTimerRef.current = window.setTimeout(() => {
+			hoverTimerRef.current = null;
+			setHoveredNow(null);
+		}, HOVER_LEAVE_MS);
+	}
 	const [lines, setLines] = useState<Line[]>([]);
 	const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
 	const [isDragging, setIsDragging] = useState(false);
 	const viewportRef = useRef<HTMLDivElement>(null);
 	const sceneRef = useRef<HTMLDivElement>(null);
 	const nodeRefs = useRef(new globalThis.Map<string, HTMLElement>());
+	const cellRefs = useRef(new globalThis.Map<string, HTMLElement>());
+	const pagesRef = useRef<HTMLDivElement | null>(null);
 	const [mapView, setMapView] = useState<MapView>("schema");
 	const [modules, setModules] = useState<ProjectModules | null>(null);
 	const [moduleHover, setModuleHover] = useState<{ module?: string; key?: string } | null>(null);
@@ -312,7 +331,13 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	const marks = useMemo(() => (map && isDiffShown && changes ? marksOf(map, changes) : null), [map, isDiffShown, changes]);
 	const columnRefs = useRef<(HTMLDivElement | null)[]>([]);
 	const graphEdges = useMemo(() => schema?.edges ?? [], [schema]);
-	const heights = useMemo(() => new globalThis.Map([...portsNeeded(graphEdges)].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0])), [graphEdges]);
+	const heights = useMemo(() => {
+		if (!schema?.grid) return new globalThis.Map([...portsNeeded(graphEdges)].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0]));
+		const degree = new globalThis.Map<string, number>();
+		const pages = new Set(schema.interface.map(node => node.id));
+		for (const edge of graphEdges) for (const id of [edge.from, edge.to]) if (!pages.has(id)) degree.set(id, (degree.get(id) ?? 0) + 1);
+		return new globalThis.Map([...degree].map(([id, count]) => [id, count > 1 ? count * PORT_GAP + 16 : 0]));
+	}, [graphEdges, schema]);
 	const chain = useMemo(() => (hovered ? chainOf(graphEdges, hovered) : null), [graphEdges, hovered]);
 	const touched = useMemo(() => (modules ? touchedBy(modules, moduleHover) : null), [modules, moduleHover]);
 	const moduleOrder = useMemo(() => {
@@ -395,6 +420,10 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 	useEffect(() => {
 		viewportRef.current?.dispatchEvent(new Event("scroll"));
 	}, [view]);
+
+	useEffect(() => () => {
+		if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+	}, []);
 
 	useLayoutEffect(() => {
 		const scene = sceneRef.current;
@@ -480,6 +509,21 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 					}];
 				});
 				setLines([...routed, ...loops]);
+				return;
+			}
+			if (schema.grid) {
+				const grid = schema.grid;
+				const placeOf = (id: string) => {
+					const cell = grid.cellOf(id);
+					const element = cell ? cellRefs.current.get(cell.key) : null;
+					if (!cell || !element) return null;
+					const at = offsetIn(element, scene);
+					return { column: cell.column, row: cell.row, box: { left: at.x, right: at.x + element.offsetWidth, top: at.y, bottom: at.y + element.offsetHeight } }
+				}
+				const pageIds = new Set(schema.interface.map(node => node.id));
+				const pages = pagesRef.current;
+				const pagesBottom = pages ? offsetIn(pages, scene).y + pages.offsetHeight : 0;
+				setLines(routeGrid(schema.edges, boxOf, placeOf, id => pageIds.has(id), pagesBottom));
 				return;
 			}
 			align(schema, SCHEMA_ALIGNED.map(index => index === 0 ? schema.interface.map(node => node.id) : [...schema.data, ...schema.outside].map(node => node.id)), schema.edges);
@@ -677,7 +721,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 								{lines.filter(line => line.endX !== undefined && line.endY !== undefined && isShown(line)).map(line => (
 									<path
 										key={`${line.key}:arrow`}
-										d={`M ${line.endX} ${line.endY} l ${line.isLoop || line.isBack ? 7 : -7} -4 v 8 z`}
+										d={line.arrow === "up" ? `M ${line.endX} ${line.endY} l -4 7 h 8 z` : line.arrow === "down" ? `M ${line.endX} ${line.endY} l -4 -7 h 8 z` : `M ${line.endX} ${line.endY} l ${line.arrow === "left" || line.isLoop || line.isBack ? 7 : -7} -4 v 8 z`}
 										className={clsx(
 											projectsStyles.map__arrow,
 											projectsStyles[`map__arrow--${line.kind}`],
@@ -696,7 +740,8 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 										projectsStyles.map__edge,
 										projectsStyles[`map__edge--${line.kind}`],
 										{
-											[projectsStyles["map__edge--dim"]]: isFocused && !litKeys.has(line.key)
+											[projectsStyles["map__edge--dim"]]: isFocused && !litKeys.has(line.key),
+											[projectsStyles["map__edge--end"]]: !!line.isLabelEnd
 										}
 									)}
 									style={{ left: line.labelX, top: line.labelY }}
@@ -788,6 +833,60 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 											{children}
 										</div>
 									);
+									const cylinder = (node: MapNode) => (
+										<Cylinder
+											key={node.id}
+											node={node}
+											rows={[]}
+											isDim={!!chain && !chain.nodes.has(node.id)}
+											isActive={hovered === node.id}
+											minHeight={heights.get(node.id)}
+											mark={marks?.nodes.get(node.id)}
+											nodeRef={element => {
+												if (element) nodeRefs.current.set(node.id, element);
+												else nodeRefs.current.delete(node.id);
+											}}
+											onHover={setHovered}
+											onOpen={opened => opened.file && marks?.nodes.get(opened.id) !== "removed" && onOpen(opened.file, opened.line ?? 1)}
+										/>
+									);
+									const side = (node: MapNode) => (node.kind === "table" || node.kind === "store" || node.kind === "volume" || node.kind === "remote" ? cylinder(node) : card(node));
+									const cellTitle = (cell: GridCell) => (cell.kind === "data" ? t("projects.map.columns.data") : cell.kind === "outside" ? t("projects.map.columns.outside") : cell.title ? <code>{cell.title}</code> : t("projects.map.missing-group"));
+									if (schema.grid) return (
+										<div className={projectsStyles.map__stack}>
+											{schema.interface.length > 0 && (
+												<div
+													ref={pagesRef}
+													className={projectsStyles.map__pages}
+												>
+													{frame(t("projects.map.columns.interface"), <div className={projectsStyles.map__pages_row}>{schema.interface.map(card)}</div>)}
+												</div>
+											)}
+											<div
+												className={projectsStyles.map__grid}
+												style={{ gridTemplateColumns: `repeat(${schema.grid.columns}, max-content)` }}
+											>
+												{schema.grid.cells.map(cell => (
+													<div
+														key={cell.key}
+														ref={element => {
+															if (element) cellRefs.current.set(cell.key, element);
+															else cellRefs.current.delete(cell.key);
+														}}
+														className={projectsStyles.map__cell}
+														style={{ gridColumn: cell.column + 1, gridRow: cell.row + 1 }}
+													>
+														{frame(cellTitle(cell), (
+															<div className={projectsStyles.map__cell_body}>
+																{cell.nodes.length > 0 && <div className={projectsStyles.map__cell_logic}>{cell.nodes.map(card)}</div>}
+																{cell.data.length > 0 && <div className={projectsStyles.map__cell_data}>{cell.data.map(side)}</div>}
+															</div>
+														), cell.kind === "module")}
+													</div>
+												))}
+											</div>
+										</div>
+									);
 									return (
 										<>
 											<div
@@ -861,7 +960,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 										}
 									)}
 									onClick={() => {
-										setHovered(null);
+										setHoveredNow(null);
 										setModuleHover(null);
 										setLines([]);
 										setMapView(value);
@@ -887,7 +986,7 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 											}
 										)}
 										onClick={() => {
-											setHovered(null);
+											setHoveredNow(null);
 											setLines([]);
 											setIsDiff(current => !current);
 										}}

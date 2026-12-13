@@ -60,6 +60,13 @@ export const marksOf = (map: ProjectMap, changes: MapChanges): ChangeMarks => {
 		else if (raw.every(item => removed.has(item))) lines.set(key, "removed");
 		else if (raw.some(item => changed.has(item) || removed.has(item))) lines.set(key, "changed");
 	}
+	for (const edge of [...map.edges, ...changes.removedEdges]) {
+		const key = edgeKeyOf(edge);
+		if (lines.has(key)) continue;
+		if (added.has(key)) lines.set(key, "added");
+		else if (removed.has(key)) lines.set(key, "removed");
+		else if (changed.has(key)) lines.set(key, "changed");
+	}
 	return { nodes, lines, tables }
 }
 
