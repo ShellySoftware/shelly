@@ -1,7 +1,7 @@
 import { request } from "@/api/http.api";
 import { mocked, previewOr } from "@/api/mock.api";
 import { command, subscribe } from "@/api/tauri.api";
-import { AppUpdateProgress, AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
+import { AppUpdateProgress, AppUpdates, CoreUpdates, UpdateChannel } from "@/interfaces/updates.interface";
 import { appUpdatesMock, coreUpdatesMock } from "@/mock/updates.mock";
 
 export const updatesApi = {
@@ -10,5 +10,6 @@ export const updatesApi = {
 	onAppProgress: (handler: (progress: AppUpdateProgress | null) => void) => subscribe<AppUpdateProgress | null>("app-update:progress", handler),
 	core: (): Promise<CoreUpdates> => previewOr(() => request<CoreUpdates>("GET", "/updates"), () => coreUpdatesMock()),
 	checkCore: (): Promise<CoreUpdates> => previewOr(() => request<CoreUpdates>("POST", "/updates/check"), () => coreUpdatesMock(), 1200),
+	setChannel: (channel: UpdateChannel): Promise<CoreUpdates> => previewOr(() => request<CoreUpdates>("POST", "/updates/channel", { channel }), () => ({ ...coreUpdatesMock(), channel }), 800),
 	installCore: (): Promise<CoreUpdates> => previewOr(() => request<CoreUpdates>("POST", "/updates/install"), () => ({ ...coreUpdatesMock(), state: "downloading" }), 600)
 }

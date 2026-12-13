@@ -15,6 +15,8 @@ export interface AppUpdates {
 	serverRequiresApp: string | null;
 }
 
+export type UpdateChannel = "stable" | "alpha" | "snapshot";
+
 export type CoreUpdateState = "idle" | "checking" | "downloading" | "installing" | "failed";
 
 export interface CoreUpdate {
@@ -26,6 +28,7 @@ export interface CoreUpdate {
 
 export interface CoreUpdates {
 	current: string;
+	channel?: UpdateChannel;
 	available: CoreUpdate | null;
 	state: CoreUpdateState;
 	error: string | null;

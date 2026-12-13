@@ -18,7 +18,7 @@ import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { settingsApi } from "@/api/settings.api";
 import { updatesApi } from "@/api/updates.api";
-import { AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
+import { AppUpdates, CoreUpdates, UpdateChannel } from "@/interfaces/updates.interface";
 import { CoreUpdatePopup, useAppInstall, useAppVersion } from "@/layout/updates/updates.layout";
 import { Access as AccessData } from "@/interfaces/access.interface";
 import { githubApi } from "@/api/github.api";
@@ -331,6 +331,21 @@ const Server: React.FC<{
 		}
 	}
 
+	const [channelError, setChannelError] = useState<string | null>(null);
+	const [isChangingChannel, setIsChangingChannel] = useState(false);
+
+	const changeChannel = async (channel: UpdateChannel) => {
+		setIsChangingChannel(true);
+		setChannelError(null);
+		try {
+			setCore(await updatesApi.setChannel(channel));
+		} catch (caught) {
+			setChannelError(errorMessage(caught));
+		} finally {
+			setIsChangingChannel(false);
+		}
+	}
+
 	const check = async () => {
 		setIsChecking(true);
 		setCheckError(null);
@@ -437,6 +452,20 @@ const Server: React.FC<{
 								onClick={() => void check().catch(() => undefined)}
 							/>
 						</Row>
+						{core?.channel && (
+							<Row
+								title={t("settings.server.channel")}
+								text={<SwapWidget swapKey={channelError ? "error" : core.channel}>{channelError ?? t(`settings.server.channel-${core.channel}-text`)}</SwapWidget>}
+							>
+								<SegmentedControlWidget
+									label={t("settings.server.channel")}
+									options={(["stable", "alpha", "snapshot"] as const).map(channel => ({ value: channel, label: t(`settings.server.channel-${channel}`) }))}
+									value={core.channel}
+									size="small"
+									onChange={value => !isChangingChannel && !isUpdatingCore && void changeChannel(value)}
+								/>
+							</Row>
+						)}
 						<Row
 							title={t("settings.server.app", { version: appVersion ?? "" })}
 							text={(

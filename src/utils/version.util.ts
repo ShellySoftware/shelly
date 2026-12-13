@@ -1,5 +1,5 @@
 const partsOf = (version: string): number[] | null => {
-	const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
+	const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.]+)?$/.exec(version.trim());
 	return match ? match.slice(1).map(Number) : null;
 }
 

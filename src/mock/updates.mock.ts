@@ -12,6 +12,7 @@ export const appUpdatesMock = (): AppUpdates => ({
 
 export const coreUpdatesMock = (): CoreUpdates => ({
 	current: "0.1.0",
+	channel: "stable",
 	available: isQuiet() ? null : { version: "0.1.1", notes: [{ en: "Closes a hole in public site links.", ru: "Закрыта дыра в ссылках публичных сайтов." }], isCritical: true, requiresApp: null },
 	state: "idle",
 	error: null,

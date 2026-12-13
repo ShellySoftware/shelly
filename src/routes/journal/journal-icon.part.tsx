@@ -87,6 +87,7 @@ const EVENTS: Record<string, EventLook> = {
 	"disk-replaced": look(DiskIcon, "redo", "warning"),
 	"file-shared": look(SendIcon, "up", "warning"),
 	"file-shares-closed": look(SendIcon, "cross", "success"),
+	"update-channel": look(UploadIcon, "redo", "neutral"),
 	"update-started": look(UploadIcon, "up", "neutral"),
 	"update-installed": look(UploadIcon, "check", "success"),
 	"update-rolled-back": look(UploadIcon, "redo", "danger"),
