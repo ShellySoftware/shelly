@@ -16,6 +16,8 @@ const CHANGED_EVENT: &str = "island:changed";
 const DOCK_EVENT: &str = "island:dock";
 const WIDTH: f64 = 560.0;
 const HEIGHT: f64 = 720.0;
+const TALL_HEIGHT: f64 = 1200.0;
+const RING_ROOM: f64 = 10.0;
 const BAR_WIDTH: f64 = 420.0;
 const TICK: Duration = Duration::from_millis(40);
 const FULLSCREEN_EVERY: u32 = 10;
@@ -45,11 +47,13 @@ pub struct Dock {
     pub is_light: bool,
     pub is_hidden: bool,
     #[serde(skip)]
-    pub origin: (i32, i32)
+    pub origin: (i32, i32),
+    #[serde(skip)]
+    pub height: f64
 }
 
-const SCREEN_DOCK: Dock = Dock { edge: "screen", side: "center", bar: 0.0, is_light: false, is_hidden: false, origin: (0, 0) };
-const MENUBAR_DOCK: Dock = Dock { edge: "menubar", side: "center", bar: 0.0, is_light: false, is_hidden: false, origin: (0, 0) };
+const SCREEN_DOCK: Dock = Dock { edge: "screen", side: "center", bar: 0.0, is_light: false, is_hidden: false, origin: (0, 0), height: HEIGHT };
+const MENUBAR_DOCK: Dock = Dock { edge: "menubar", side: "center", bar: 0.0, is_light: false, is_hidden: false, origin: (0, 0), height: HEIGHT };
 pub const TRAY_ID: &str = "main";
 
 static HIT: Mutex<Option<HitArea>> = Mutex::new(None);
@@ -120,8 +124,14 @@ fn find_dock(window: &WebviewWindow) -> Dock {
         .map(|monitor| (monitor.position().x, monitor.position().y, monitor.position().x + monitor.size().width as i32, monitor.position().y + monitor.size().height as i32))
         .unwrap_or((rect.left, rect.top, rect.right, rect.bottom));
     let width = (BAR_WIDTH * scale).round() as i32;
-    let height = (HEIGHT * scale).round() as i32;
     let gap = (6.0 * scale).round() as i32;
+    let room = match bar.edge {
+        taskbar::TOP => screen_bottom - rect.bottom,
+        taskbar::LEFT | taskbar::RIGHT => bar.tray.map(|tray| tray.top).unwrap_or(rect.bottom) - gap - screen_top,
+        _ => rect.top - screen_top
+    } + rect.bottom.min(screen_bottom) - rect.top.max(screen_top);
+    let height = ((TALL_HEIGHT * scale).round() as i32).min(room.max((HEIGHT * scale).round() as i32 / 2));
+    let ring = (RING_ROOM * scale).round() as i32;
     let visible = |from: i32, to: i32, min: i32, max: i32| to.min(max) - from.max(min);
     let (edge, thickness, is_hidden, origin) = match bar.edge {
         taskbar::LEFT => ("left", rect.right - rect.left, visible(rect.left, rect.right, screen_left, screen_right) < gap, (rect.left, bar.tray.map(|tray| tray.top).unwrap_or(rect.bottom) - gap - height)),
@@ -132,15 +142,15 @@ fn find_dock(window: &WebviewWindow) -> Dock {
     let side = if edge == "left" || edge == "right" { "end" } else if taskbar::is_centered() { "start" } else { "end" };
     let origin = if edge == "top" || edge == "bottom" {
         let x = if side == "start" {
-            rect.left + ((if taskbar::has_widgets() { 176.0 } else { 10.0 }) * scale).round() as i32
+            rect.left + ((if taskbar::has_widgets() { 176.0 } else { 10.0 }) * scale).round() as i32 - ring
         } else {
-            bar.tray.map(|tray| tray.left).unwrap_or(rect.right - (220.0 * scale).round() as i32) - gap - width
+            bar.tray.map(|tray| tray.left).unwrap_or(rect.right - (220.0 * scale).round() as i32) - gap - width + ring
         };
         (x, origin.1)
     } else {
         origin
     };
-    Dock { edge, side, bar: (thickness as f64 / scale).round(), is_light: taskbar::is_light(), is_hidden, origin }
+    Dock { edge, side, bar: (thickness as f64 / scale).round(), is_light: taskbar::is_light(), is_hidden, origin, height: height as f64 / scale }
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -153,9 +163,9 @@ fn apply_dock(app: &AppHandle, window: &WebviewWindow, next: Dock) {
     if let Ok(mut current) = DOCK.lock() {
         *current = next;
     }
-    if previous.edge != next.edge {
+    if previous.edge != next.edge || (previous.height - next.height).abs() > 0.5 {
         let width = if next.edge == "screen" { WIDTH } else { BAR_WIDTH };
-        let _ = window.set_size(tauri::LogicalSize::new(width, HEIGHT));
+        let _ = window.set_size(tauri::LogicalSize::new(width, next.height));
     }
     if previous.origin != next.origin || previous.edge != next.edge {
         let _ = window.set_position(PhysicalPosition::new(next.origin.0, next.origin.1));

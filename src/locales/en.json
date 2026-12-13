@@ -2002,7 +2002,14 @@
 			"island-taskbar": "Island in the taskbar",
 			"island-taskbar-text": "A capsule in the free space of the taskbar: server status, memory and projects. Hover to expand. Hides over full-screen games and videos.",
 			"island-menubar": "Island in the menu bar",
-			"island-menubar-text": "The Shelly icon in the menu bar shows the server status. Click it to open a panel with memory, disks and projects."
+			"island-menubar-text": "The Shelly icon in the menu bar shows the server status. Click it to open a panel with memory, disks and projects.",
+			"agents-claude": "Claude Code in the island",
+			"agents-claude-text": "Shelly adds hooks to the Claude Code settings: the island shows what the agent does, when it waits for you and when it is done. Works in any terminal and editor.",
+			"agents-codex": "Codex in the island",
+			"agents-codex-text": "Shelly adds notify to the Codex settings: the island shows when Codex finishes a turn.",
+			"agents-sounds": "Agent sounds",
+			"agents-sounds-text": "A short signal when an agent waits for you and when it is done.",
+			"agents-missing": "Not found on this computer"
 		},
 		"github": {
 			"title": "GitHub",
@@ -2113,7 +2120,9 @@
 		"no-pool": "The server has no ZFS pool.",
 		"quota-below-used": "The limit is smaller than what the volume already holds.",
 		"wsl-missing": "The Windows Subsystem for Linux (WSL) is not turned on. Open PowerShell as administrator, run wsl --install --no-distribution, restart the computer and try again.",
-		"local-unsupported": "A server on this computer can be installed only on Windows for now."
+		"local-unsupported": "A server on this computer can be installed only on Windows for now.",
+		"agent-config": "Could not change the agent settings. Check that the settings file is not open in another program and holds valid JSON or TOML.",
+		"codex-notify-taken": "The Codex settings already have their own notify. Shelly did not replace it: remove it from ~/.codex/config.toml to see Codex in the island."
 	},
 	"device": {
 		"browser": "Browser"
@@ -2261,6 +2270,24 @@
 			"next": "Next",
 			"play": "Play",
 			"pause": "Pause"
+		},
+		"agents": {
+			"title": "Agents",
+			"think": "Thinking",
+			"work": "Working",
+			"edit": "Editing {{detail}}",
+			"read": "Reading {{detail}}",
+			"run": "Running {{detail}}",
+			"search": "Searching the code",
+			"web": "Searching the web",
+			"task": "Starting a helper",
+			"tool": "Working: {{tool}}",
+			"question": "{{agent}} is waiting for you",
+			"ask-run": "Wants to run {{detail}}",
+			"ask-edit": "Wants to edit {{detail}}",
+			"ask-tool": "Asks for permission: {{tool}}",
+			"done": "Done in {{time}}",
+			"done-codex": "Codex finished"
 		}
 	},
 	"widgets": {

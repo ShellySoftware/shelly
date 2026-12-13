@@ -81,6 +81,7 @@ pub fn run() {
             application::ui::widgets::setup(app.handle());
             application::media::setup(app.handle());
             backend::local::setup(app.handle());
+            application::agents::setup(app.handle());
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol(backend::pages::SCHEME, |context, request, responder| {

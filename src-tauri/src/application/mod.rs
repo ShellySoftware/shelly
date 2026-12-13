@@ -1,3 +1,4 @@
+pub mod agents;
 pub mod autostart;
 pub mod device;
 pub mod generation;

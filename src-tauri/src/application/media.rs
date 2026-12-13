@@ -199,9 +199,24 @@ mod system {
 
     static COVER: Mutex<Option<Cache>> = Mutex::new(None);
 
+    fn is_own(session: &GlobalSystemMediaTransportControlsSession) -> bool {
+        let id = session.SourceAppUserModelId().map(|id| id.to_string().to_lowercase()).unwrap_or_default();
+        id.contains("shelly") || id.contains("msedgewebview2")
+    }
+
+    fn is_playing(session: &GlobalSystemMediaTransportControlsSession) -> bool {
+        session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).map(|status| status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing).unwrap_or(false)
+    }
+
     fn session() -> Option<GlobalSystemMediaTransportControlsSession> {
         let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.join().ok()?;
-        manager.GetCurrentSession().ok()
+        let current = manager.GetCurrentSession().ok().filter(|session| !is_own(session));
+        if current.as_ref().is_some_and(is_playing) {
+            return current;
+        }
+        let sessions = manager.GetSessions().ok()?;
+        let playing = (0..sessions.Size().unwrap_or(0)).filter_map(|index| sessions.GetAt(index).ok()).find(|session| !is_own(session) && is_playing(session));
+        playing.or(current)
     }
 
     fn app_name(id: &str) -> String {

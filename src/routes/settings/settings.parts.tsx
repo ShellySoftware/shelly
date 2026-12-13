@@ -8,6 +8,7 @@ import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { autostartApi, AutostartState } from "@/api/autostart.api";
+import { AgentKind, agentsApi, AgentsState } from "@/api/agents.api";
 import { islandApi, IslandState } from "@/api/island.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
@@ -1738,6 +1739,22 @@ const App: React.FC = () => {
 	const [island, setIsland] = useState<IslandState | null>(null);
 	const islandKey = !island?.isTaskbar ? "settings.app.island" : navigator.userAgent.includes("Mac") ? "settings.app.island-menubar" : "settings.app.island-taskbar";
 	const [isChangingIsland, setIsChangingIsland] = useState(false);
+	const [agents, setAgents] = useState<AgentsState | null>(null);
+	const [changingAgent, setChangingAgent] = useState<AgentKind | "sounds" | null>(null);
+
+	useEffect(() => {
+		void agentsApi.state().then(setAgents).catch(() => undefined);
+		return agentsApi.onState(setAgents);
+	}, []);
+
+	const changeAgent = (agent: AgentKind | "sounds", isEnabled: boolean) => {
+		setChangingAgent(agent);
+		setAutostartError(null);
+		void (agent === "sounds" ? agentsApi.setSounds(isEnabled) : agentsApi.set(agent, isEnabled))
+			.then(setAgents)
+			.catch(caught => setAutostartError(errorMessage(caught)))
+			.finally(() => setChangingAgent(null));
+	}
 
 	useEffect(() => {
 		void islandApi.state().then(setIsland);
@@ -1820,6 +1837,34 @@ const App: React.FC = () => {
 							isChecked={island.isEnabled}
 							isDisabled={isChangingIsland}
 							onChange={changeIsland}
+						/>
+					</Row>
+				)}
+				{island?.isEnabled && agents && (["claude", "codex"] as const).map(agent => (
+					<Row
+						key={agent}
+						title={t(`settings.app.agents-${agent}`)}
+						badge="beta"
+						text={agents[agent].isAvailable || agents[agent].isEnabled ? t(`settings.app.agents-${agent}-text`) : t("settings.app.agents-missing")}
+					>
+						<ToggleSwitchWidget
+							label={t(`settings.app.agents-${agent}`)}
+							isChecked={agents[agent].isEnabled}
+							isDisabled={changingAgent !== null || !agents[agent].isAvailable && !agents[agent].isEnabled}
+							onChange={isEnabled => changeAgent(agent, isEnabled)}
+						/>
+					</Row>
+				))}
+				{island?.isEnabled && agents && (agents.claude.isEnabled || agents.codex.isEnabled) && (
+					<Row
+						title={t("settings.app.agents-sounds")}
+						text={t("settings.app.agents-sounds-text")}
+					>
+						<ToggleSwitchWidget
+							label={t("settings.app.agents-sounds")}
+							isChecked={agents.hasSounds}
+							isDisabled={changingAgent !== null}
+							onChange={isEnabled => changeAgent("sounds", isEnabled)}
 						/>
 					</Row>
 				)}

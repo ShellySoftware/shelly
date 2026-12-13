@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AGENT_NAMES, AgentFigure, agentText, agentTime, useAgents } from "./agent.parts";
 import islandStyles from "./island.module.scss";
 import { PauseIcon, PlayIcon, PlayNextIcon, PlayPreviousIcon } from "@/assets/icons/iconly/bold";
 import { IslandDock, IslandNotice, islandApi } from "@/api/island.api";
@@ -343,13 +344,16 @@ export const IslandRoute: React.FC = () => {
 		: tone === "failing" ? t("island.status.failing", { count: failingCount })
 		: t("island.status.online");
 	const media = playing?.value ?? null;
+	const { agents, lead, now: agentsNow } = useAgents();
+	const shownAgent = lead && (lead.state === "asking" || !pulse) ? lead : null;
+	const leadText = shownAgent ? agentText(shownAgent, t) : null;
 	const projectName = (id: string | null): string | null => {
 		const found = projects.find(project => project.id === id);
 		return found ? pickLocalized(found.name, i18n.language) : null;
 	}
 	const position = media?.position === null || media?.position === undefined || !playing ? null
 		: Math.min(media.duration ?? Infinity, media.position + (media.isPlaying ? Math.max(0, now - playing.at) / 1000 : 0));
-	const menubarTitle = pulse ? [pulse.label, pulse.text].filter(Boolean).join(": ") : media ? media.title : tone === "online" && memory !== null ? t("island.memory-short", { value: memory }) : statusText;
+	const menubarTitle = shownAgent && leadText ? `${AGENT_NAMES[shownAgent.agent]}: ${leadText}` : pulse ? [pulse.label, pulse.text].filter(Boolean).join(": ") : media ? media.title : tone === "online" && memory !== null ? t("island.memory-short", { value: memory }) : statusText;
 	const isMenubar = dock?.edge === "menubar";
 
 	useEffect(() => {
@@ -392,12 +396,34 @@ export const IslandRoute: React.FC = () => {
 					className={clsx(
 						islandStyles.island__capsule,
 						{
-							[islandStyles["island__capsule--pulse"]]: !!pulse
+							[islandStyles["island__capsule--pulse"]]: !!pulse,
+							[islandStyles["island__capsule--ask"]]: shownAgent?.state === "asking"
 						}
 					)}
 					onClick={() => openMain()}
 				>
-					{media && !pulse ? <Cover playing={media} /> : <span className={islandStyles.island__logo}>
+					{shownAgent ? (
+						<>
+							<AgentFigure agent={shownAgent} />
+							{!isVertical && (
+								<>
+									<span
+										key={`${shownAgent.key}-${shownAgent.state}`}
+										className={clsx(
+											islandStyles.island__status,
+											islandStyles.island__agentText,
+											islandStyles[`island__agentText--${shownAgent.state}`]
+										)}
+									>
+										{leadText}
+									</span>
+									{shownAgent.state === "working" && <span className={islandStyles.island__muted}>{agentTime(shownAgent, agentsNow)}</span>}
+									{shownAgent.state === "done" && shownAgent.project && <span className={islandStyles.island__muted}>· {shownAgent.project}</span>}
+									{agents.length > 1 && <span className={islandStyles.island__muted}>+{agents.length - 1}</span>}
+								</>
+							)}
+						</>
+					) : media && !pulse ? <Cover playing={media} /> : <span className={islandStyles.island__logo}>
 						<svg
 							viewBox="0 0 64 64"
 							fill="none"
@@ -409,7 +435,7 @@ export const IslandRoute: React.FC = () => {
 							{NAUTILUS.map(path => <path key={path} d={path} />)}
 						</svg>
 					</span>}
-					{media && !pulse ? (
+					{shownAgent ? null : media && !pulse ? (
 						isVertical ? (
 							<Bars
 								isPlaying={media.isPlaying}
@@ -465,6 +491,31 @@ export const IslandRoute: React.FC = () => {
 					className={islandStyles.island__panel}
 					aria-hidden={!isOpen}
 				>
+					{agents.length > 0 && (
+						<div className={islandStyles.island__card}>
+							<div className={islandStyles.island__cardHead}>
+								<span>{t("island.agents.title")}</span>
+							</div>
+							{agents.map(agent => (
+								<div
+									key={agent.key}
+									className={clsx(
+										islandStyles.island__agent,
+										{
+											[islandStyles["island__agent--ask"]]: agent.state === "asking"
+										}
+									)}
+								>
+									<AgentFigure agent={agent} />
+									<span className={islandStyles.island__agentBody}>
+										<b>{AGENT_NAMES[agent.agent]}</b>
+										<span className={islandStyles.island__muted}>{[agent.project, agentText(agent, t)].filter(Boolean).join(" · ")}</span>
+									</span>
+									<span className={islandStyles.island__muted}>{agentTime(agent, agentsNow)}</span>
+								</div>
+							))}
+						</div>
+					)}
 					{media && (
 						<div className={islandStyles.island__card}>
 							<div className={islandStyles.island__now}>
