@@ -10,7 +10,7 @@ const CONTROL_EVENT: &str = "media:control";
 const LEVEL_EVENT: &str = "media:level";
 const LEVEL_TICK: Duration = Duration::from_millis(33);
 const IDLE_TICK: Duration = Duration::from_millis(300);
-const POLL: Duration = Duration::from_millis(1000);
+const POLL: Duration = Duration::from_millis(500);
 const ACTIONS: [&str; 5] = ["play", "pause", "toggle", "next", "previous"];
 const PAUSE_SHOWN: Duration = Duration::from_secs(30);
 
@@ -208,8 +208,23 @@ mod system {
         session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).map(|status| status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing).unwrap_or(false)
     }
 
+    thread_local! {
+        static MANAGER: std::cell::RefCell<Option<GlobalSystemMediaTransportControlsSessionManager>> = const { std::cell::RefCell::new(None) };
+    }
+
+    fn manager() -> Option<GlobalSystemMediaTransportControlsSessionManager> {
+        MANAGER.with(|cell| {
+            if let Some(manager) = cell.borrow().as_ref() {
+                return Some(manager.clone());
+            }
+            let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.join().ok()?;
+            *cell.borrow_mut() = Some(manager.clone());
+            Some(manager)
+        })
+    }
+
     fn session() -> Option<GlobalSystemMediaTransportControlsSession> {
-        let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?.join().ok()?;
+        let manager = manager()?;
         let current = manager.GetCurrentSession().ok().filter(|session| !is_own(session));
         if current.as_ref().is_some_and(is_playing) {
             return current;
