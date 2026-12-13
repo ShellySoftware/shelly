@@ -2,6 +2,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::backend::api::ApiError;
 use crate::backend::installer::{self, Installed, Target};
+use crate::backend::local::{self, LocalState};
 
 #[tauri::command]
 pub async fn install_server(app: AppHandle, host: String, user: String, password: String, fingerprint: Option<String>, with_zfs: bool) -> Result<Installed, ApiError> {
@@ -15,4 +16,17 @@ pub async fn install_server(app: AppHandle, host: String, user: String, password
         let _ = app.emit("install:progress", payload);
     };
     installer::install(&progress, Target { host, port, user, password, fingerprint, with_zfs }).await
+}
+
+#[tauri::command]
+pub async fn local_server_state() -> LocalState {
+    local::state().await
+}
+
+#[tauri::command]
+pub async fn local_server_install(app: AppHandle) -> Result<Installed, ApiError> {
+    let progress = |payload| {
+        let _ = app.emit("install:progress", payload);
+    };
+    local::install(&app, &progress).await
 }

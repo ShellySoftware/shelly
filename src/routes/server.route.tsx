@@ -6,7 +6,7 @@ import { DeleteIcon } from "@/assets/icons/iconly/bold";
 import { serverApi } from "@/api/server.api";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useSavedServers } from "@/hooks/saved-servers.use";
-import { Installed } from "@/api/install.api";
+import { installApi, Installed } from "@/api/install.api";
 import { FoundServer, SavedServer } from "@/interfaces/access.interface";
 import { InstallRoute } from "@/routes/install.route";
 import { AuthLayout } from "@/layout/auth.layout";
@@ -26,6 +26,8 @@ export const ServerRoute: React.FC<{
 	const [saved, reloadSaved] = useSavedServers();
 	const [removing, setRemoving] = useState<string | null>(null);
 	const [isInstalling, setIsInstalling] = useState(false);
+	const [isLocal, setIsLocal] = useState(false);
+	const [canInstallLocal, setCanInstallLocal] = useState(false);
 	const [address, setAddress] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
@@ -46,6 +48,7 @@ export const ServerRoute: React.FC<{
 	useEffect(() => {
 		addressRef.current?.focus();
 		void search();
+		void installApi.localState().then(state => setCanInstallLocal(state.isSupported && !state.isRunning), () => setCanInstallLocal(false));
 	}, []);
 
 	const join = async (target: string) => {
@@ -93,6 +96,7 @@ export const ServerRoute: React.FC<{
 	if (isInstalling) {
 		return (
 			<InstallRoute
+				isLocal={isLocal}
 				onInstalled={result => void installed(result)}
 				onBack={() => setIsInstalling(false)}
 			/>
@@ -197,12 +201,42 @@ export const ServerRoute: React.FC<{
 							onClick={() => void search()}
 						/>
 					</div>
+					<RevealWidget isOpen={visible !== null && !isSearching && canInstallLocal}>
+						<button
+							type="button"
+							className={routesStyles.found__item}
+							disabled={isLoading}
+							onClick={() => {
+								setIsLocal(true);
+								setIsInstalling(true);
+							}}
+						>
+							<span className={routesStyles.found__body}>
+								<StyledTextWidget
+									size="s14"
+									weight="w500"
+								>
+									{t("server.install-local")}
+								</StyledTextWidget>
+								<StyledTextWidget
+									size="s12"
+									weight="w400"
+									className={routesStyles.muted}
+								>
+									{t("server.install-local-text")}
+								</StyledTextWidget>
+							</span>
+						</button>
+					</RevealWidget>
 					<RevealWidget isOpen={visible !== null && visible.length === 0 && !isSearching}>
 						<button
 							type="button"
 							className={routesStyles.found__item}
 							disabled={isLoading}
-							onClick={() => setIsInstalling(true)}
+							onClick={() => {
+								setIsLocal(false);
+								setIsInstalling(true);
+							}}
 						>
 							<span className={routesStyles.found__body}>
 								<StyledTextWidget

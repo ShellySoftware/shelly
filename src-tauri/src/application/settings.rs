@@ -30,6 +30,8 @@ pub struct Settings {
     #[serde(default)]
     pub island: Option<bool>,
     #[serde(default)]
+    pub local_server: Option<bool>,
+    #[serde(default)]
     pub widgets: Vec<crate::application::ui::widgets::PlacedWidget>
 }
 

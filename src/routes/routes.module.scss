@@ -157,6 +157,21 @@
 	gap: var(--spacing-extra-small);
 }
 
+.facts {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+}
+
 .found__item {
 	@include focus-ring;
 

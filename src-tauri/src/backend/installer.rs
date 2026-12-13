@@ -49,7 +49,7 @@ impl client::Handler for Checker {
     }
 }
 
-fn error(code: &str, details: Value) -> ApiError {
+pub(crate) fn error(code: &str, details: Value) -> ApiError {
     let mut error = ApiError::new(0, code);
     if let Value::Object(map) = details {
         error.details = map;
@@ -68,7 +68,7 @@ pub fn split_host(input: &str) -> Option<(String, u16)> {
     is_plain.then(|| (host.to_ascii_lowercase(), port))
 }
 
-fn strip_ansi(line: &str) -> String {
+pub(crate) fn strip_ansi(line: &str) -> String {
     let mut result = String::with_capacity(line.len());
     let mut chars = line.chars().peekable();
     while let Some(char) = chars.next() {
@@ -88,6 +88,56 @@ fn strip_ansi(line: &str) -> String {
         }
     }
     result
+}
+
+#[derive(Default)]
+pub(crate) struct Lines {
+    pub done: Option<(u16, Option<String>)>,
+    pub failure: Option<String>,
+    pub marker: Option<&'static str>
+}
+
+impl Lines {
+    pub fn read(&mut self, line: &str, emit: &(dyn Fn(Value) + Sync)) {
+        if let Some(step) = line.strip_prefix("@@step ") {
+            emit(json!({ "step": step.trim() }));
+        } else if let Some(rest) = line.strip_prefix("@@done ") {
+            let mut parts = rest.split_whitespace();
+            let port = parts.next().and_then(|port| port.parse::<u16>().ok());
+            let key = parts.next().filter(|key| *key != "-" && key.len() <= 32).map(str::to_string);
+            if let Some(port) = port {
+                self.done = Some((port, key));
+            }
+        } else if let Some(message) = line.strip_prefix("@@fail ") {
+            self.failure = Some(message.trim().chars().take(300).collect());
+        } else if line.trim() == "@@sudo-denied" {
+            self.marker = Some("sudo-denied");
+        } else if line.trim() == "@@no-sudo" {
+            self.marker = Some("no-sudo");
+        } else if !line.trim().is_empty() && !line.starts_with('▸') {
+            emit(json!({ "line": line.chars().take(300).collect::<String>() }));
+        }
+    }
+
+    pub fn failed(self, log: Vec<String>) -> ApiError {
+        let mut details = Map::new();
+        details.insert("log".to_string(), json!(log));
+        if let Some(message) = self.failure {
+            details.insert("message".to_string(), json!(message));
+        }
+        error("install-failed", Value::Object(details))
+    }
+}
+
+pub(crate) fn begin() -> Result<(), ApiError> {
+    if IS_INSTALLING.swap(true, Ordering::SeqCst) {
+        return Err(error("installing", json!({})));
+    }
+    Ok(())
+}
+
+pub(crate) fn end() {
+    IS_INSTALLING.store(false, Ordering::SeqCst);
 }
 
 struct Output {
@@ -168,9 +218,7 @@ fn install_command(target: &Target) -> String {
 }
 
 pub async fn install(progress: &(dyn Fn(Value) + Sync), target: Target) -> Result<Installed, ApiError> {
-    if IS_INSTALLING.swap(true, Ordering::SeqCst) {
-        return Err(error("installing", json!({})));
-    }
+    begin()?;
     progress(json!({ "step": "download" }));
     let result = match crate::backend::updates::latest_core().await {
         Ok(core) => {
@@ -179,7 +227,7 @@ pub async fn install(progress: &(dyn Fn(Value) + Sync), target: Target) -> Resul
         }
         Err(failure) => Err(failure)
     };
-    IS_INSTALLING.store(false, Ordering::SeqCst);
+    end();
     result
 }
 
@@ -192,44 +240,16 @@ async fn install_inner(emit: &(dyn Fn(Value) + Sync), target: &Target, core: &[u
         return Err(error("install-failed", json!({ "log": Vec::from(uploaded.lines) })));
     }
     emit(json!({ "step": "start" }));
-    let mut done: Option<(u16, Option<String>)> = None;
-    let mut failure: Option<String> = None;
-    let mut marker: Option<&'static str> = None;
+    let mut lines = Lines::default();
     let password = format!("{}\n", target.password);
-    let output = run(&handle, &install_command(target), password.as_bytes(), |line| {
-        if let Some(step) = line.strip_prefix("@@step ") {
-            emit(json!({ "step": step.trim() }));
-        } else if let Some(rest) = line.strip_prefix("@@done ") {
-            let mut parts = rest.split_whitespace();
-            let port = parts.next().and_then(|port| port.parse::<u16>().ok());
-            let key = parts.next().filter(|key| *key != "-" && key.len() <= 32).map(str::to_string);
-            if let Some(port) = port {
-                done = Some((port, key));
-            }
-        } else if let Some(message) = line.strip_prefix("@@fail ") {
-            failure = Some(message.trim().chars().take(300).collect());
-        } else if line.trim() == "@@sudo-denied" {
-            marker = Some("sudo-denied");
-        } else if line.trim() == "@@no-sudo" {
-            marker = Some("no-sudo");
-        } else if !line.trim().is_empty() && !line.starts_with('▸') {
-            emit(json!({ "line": line.chars().take(300).collect::<String>() }));
-        }
-    }).await.map_err(lost)?;
+    let output = run(&handle, &install_command(target), password.as_bytes(), |line| lines.read(line, emit)).await.map_err(lost)?;
     let _ = handle.disconnect(russh::Disconnect::ByApplication, "", "en").await;
-    if let Some(code) = marker {
+    if let Some(code) = lines.marker {
         return Err(error(code, json!({})));
     }
-    match (output.status, done) {
+    match (output.status, lines.done.clone()) {
         (Some(0), Some((port, setup_key))) => Ok(Installed { address: format!("http://{}:{port}", target.host), setup_key }),
-        _ => {
-            let mut details = Map::new();
-            details.insert("log".to_string(), json!(Vec::from(output.lines)));
-            if let Some(message) = failure {
-                details.insert("message".to_string(), json!(message));
-            }
-            Err(error("install-failed", Value::Object(details)))
-        }
+        _ => Err(lines.failed(Vec::from(output.lines)))
     }
 }
 

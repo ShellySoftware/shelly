@@ -2111,7 +2111,9 @@
 		"import-blocked": "The project will not run without the fixes marked red. Turn them on or fix the project.",
 		"terminal-busy": "A command is already running in this project's terminal.",
 		"no-pool": "The server has no ZFS pool.",
-		"quota-below-used": "The limit is smaller than what the volume already holds."
+		"quota-below-used": "The limit is smaller than what the volume already holds.",
+		"wsl-missing": "The Windows Subsystem for Linux (WSL) is not turned on. Open PowerShell as administrator, run wsl --install --no-distribution, restart the computer and try again.",
+		"local-unsupported": "A server on this computer can be installed only on Windows for now."
 	},
 	"device": {
 		"browser": "Browser"
@@ -2143,7 +2145,9 @@
 		"remove": "Remove {{server}}",
 		"none-new": "No new Shelly servers are visible on this network.",
 		"install": "Install Shelly on a computer in the network",
-		"install-text": "Ubuntu or Debian with SSH: the app sets everything up"
+		"install-text": "Ubuntu or Debian with SSH: the app sets everything up",
+		"install-local": "Install Shelly on this computer",
+		"install-local-text": "No separate server needed: Shelly sets everything up in WSL"
 	},
 	"install": {
 		"title": "Install Shelly",
@@ -2168,6 +2172,8 @@
 		"retry": "Try again",
 		"edit": "Change details",
 		"steps": {
+			"check": "Checking WSL",
+			"distro": "Installing Linux (Debian) in WSL",
 			"download": "Downloading the Shelly core",
 			"connect": "Connecting over SSH",
 			"upload": "Copying Shelly to the computer",
@@ -2180,6 +2186,18 @@
 			"core": "Building the core",
 			"database": "Database and Redis",
 			"service": "Starting the service"
+		},
+		"local": {
+			"title": "Server on this computer",
+			"subtitle": "Shelly installs a small Linux in WSL and runs the server inside it. Everything happens by itself, you only need to wait.",
+			"always-on": "Works while the computer is on",
+			"always-on-text": "When the computer is off or asleep, projects, movies and files are not available on the phone and TV.",
+			"resources": "About 0.7 GB of memory and 4 GB of disk",
+			"resources-text": "Plus what projects and files take. Shelly keeps the server running while the app runs.",
+			"backups": "Turn on backups",
+			"backups-text": "The data lives in a WSL virtual disk. If you buy a separate server later, move everything with a backup.",
+			"submit": "Install on this computer",
+			"running-hint": "Usually 5–15 minutes: Linux, Docker, Node.js and the database are downloaded. Do not close the app."
 		}
 	},
 	"updates": {

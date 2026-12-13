@@ -37,10 +37,9 @@ export const AutoSize = ({ axis, isOpen = true, className, children }: PropsWith
 		if (!content) return;
 		const observer = new ResizeObserver(([entry]) => {
 			const box = entry.borderBoxSize?.[0];
-			const size = axis === "height" ? box?.blockSize ?? content.offsetHeight : Math.ceil(box?.inlineSize ?? content.offsetWidth);
-			const last = lastRef.current;
+			const size = Math.ceil(axis === "height" ? box?.blockSize ?? content.offsetHeight : box?.inlineSize ?? content.offsetWidth);
+			if (lastRef.current === size) return;
 			lastRef.current = size;
-			if (last !== null && Math.abs(last - size) < 1) return;
 			setMeasured(size);
 			if (axis === "width") setRadius(radiusOf(content));
 		});

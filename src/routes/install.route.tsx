@@ -10,10 +10,11 @@ import { ButtonWidget, InputFloatingWidget, LoaderSpinnerWidget, NoticeWidget, R
 import { errorMessage } from "@/utils/api-error.util";
 
 const STEPS = ["download", "upload", "start", "system", "zfs", "docker", "node", "settings", "core", "database", "service"];
+const LOCAL_STEPS = ["check", "distro", "download", "upload", "start", "system", "docker", "node", "settings", "core", "database", "service"];
 
 type Phase = "form" | "confirm" | "running" | "failed";
 
-export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => void; onBack: () => void }> = ({ onInstalled, onBack }) => {
+export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => void; onBack: () => void; isLocal?: boolean }> = ({ onInstalled, onBack, isLocal = false }) => {
 	const { t } = useTranslation();
 	const [host, setHost] = useState("");
 	const [user, setUser] = useState("");
@@ -30,8 +31,8 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 	const isReady = !!host.trim() && !!user.trim() && !!password;
 
 	useEffect(() => {
-		hostRef.current?.focus();
-	}, []);
+		if (!isLocal) hostRef.current?.focus();
+	}, [isLocal]);
 
 	useEffect(() => (phase === "running" ? installApi.onProgress(progress => {
 		if (progress.step) {
@@ -49,7 +50,7 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 		setLine("");
 		setPhase("running");
 		try {
-			onInstalled(await installApi.run({ host: host.trim(), user: user.trim(), password, fingerprint: confirmed, withZfs }));
+			onInstalled(await (isLocal ? installApi.runLocal() : installApi.run({ host: host.trim(), user: user.trim(), password, fingerprint: confirmed, withZfs })));
 		} catch (caught) {
 			const problem = toApiError(caught);
 			const seen = typeof problem.details.fingerprint === "string" ? problem.details.fingerprint : null;
@@ -70,18 +71,62 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 	}
 
 	const log = failure && Array.isArray(failure.details.log) ? failure.details.log.filter((item): item is string => typeof item === "string" && !item.startsWith("@@")) : [];
-	const last = passed[passed.length - 1] ?? "connect";
+	const first = isLocal ? "check" : "connect";
+	const last = passed[passed.length - 1] ?? first;
 	const current = phase === "running" ? last : null;
 	const broken = phase === "failed" ? last : null;
 
 	return (
 		<AuthLayout
 			screen="install"
-			title={t("install.title")}
-			subtitle={t("install.subtitle")}
+			title={t(isLocal ? "install.local.title" : "install.title")}
+			subtitle={t(isLocal ? "install.local.subtitle" : "install.subtitle")}
 		>
 			<div className={routesStyles.form}>
-				<RevealWidget isOpen={phase === "form"}>
+				<RevealWidget isOpen={phase === "form" && isLocal}>
+					<div className={routesStyles.form}>
+						<ul className={routesStyles.facts}>
+							{(["always-on", "resources", "backups"] as const).map(fact => (
+								<li key={fact}>
+									<StyledTextWidget
+										size="s14"
+										weight="w500"
+									>
+										{t(`install.local.${fact}`)}
+									</StyledTextWidget>
+									<StyledTextWidget
+										size="s12"
+										weight="w400"
+										className={routesStyles.muted}
+									>
+										{t(`install.local.${fact}-text`)}
+									</StyledTextWidget>
+								</li>
+							))}
+						</ul>
+						<RevealWidget isOpen={!!error}>
+							<NoticeWidget>{error}</NoticeWidget>
+						</RevealWidget>
+						<div className={clsx(
+							routesStyles.submit,
+							routesStyles["submit--stack"]
+						)}>
+							<ButtonWidget
+								variant="primary"
+								borderRadius="12px"
+								text={t("install.local.submit")}
+								onClick={() => void start(null)}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("install.back")}
+								onClick={onBack}
+							/>
+						</div>
+					</div>
+				</RevealWidget>
+				<RevealWidget isOpen={phase === "form" && !isLocal}>
 					<form
 						className={routesStyles.form}
 						onSubmit={event => {
@@ -230,13 +275,13 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 							role="list"
 							className={routesStyles.progress}
 						>
-							{["connect", ...STEPS].map(step => {
+							{(isLocal ? LOCAL_STEPS : ["connect", ...STEPS]).map(step => {
 								const isCurrent = step === current;
 								const isBroken = step === broken;
 								return (
 									<RevealWidget
 										key={step}
-										isOpen={step === "connect" || passed.includes(step)}
+										isOpen={step === first || passed.includes(step)}
 									>
 										<div
 											role="listitem"
@@ -314,7 +359,7 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 								weight="w400"
 								className={routesStyles.muted}
 							>
-								{t("install.running-hint")}
+								{t(isLocal ? "install.local.running-hint" : "install.running-hint")}
 							</StyledTextWidget>
 						</RevealWidget>
 						<RevealWidget isOpen={phase === "failed" && !!failure}>
@@ -341,8 +386,8 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 									<ButtonWidget
 										variant="secondary"
 										borderRadius="12px"
-										text={t("install.edit")}
-										onClick={() => setPhase("form")}
+										text={t(isLocal ? "install.back" : "install.edit")}
+										onClick={() => (isLocal ? onBack() : setPhase("form"))}
 									/>
 								</div>
 							</div>

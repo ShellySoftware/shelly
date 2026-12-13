@@ -1,0 +1,365 @@
+use serde::Serialize;
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager};
+
+use crate::application::session::AppState;
+use crate::application::settings;
+use crate::backend::api::ApiError;
+use crate::backend::installer::{self, Installed};
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalState {
+    pub is_supported: bool,
+    pub has_wsl: bool,
+    pub is_installed: bool,
+    pub is_running: bool
+}
+
+fn remember(app: &AppHandle, is_local: bool) {
+    let state = app.state::<AppState>();
+    let Ok(mut stored) = state.settings.lock() else { return };
+    stored.local_server = Some(is_local);
+    let _ = settings::save(&state.data_dir, &stored);
+}
+
+fn is_remembered(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let stored = state.settings.lock().map(|settings| settings.local_server).unwrap_or(None);
+    stored.unwrap_or(false)
+}
+
+pub async fn state() -> LocalState {
+    tauri::async_runtime::spawn_blocking(wsl::state).await.unwrap_or(LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false })
+}
+
+pub async fn install(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<Installed, ApiError> {
+    installer::begin()?;
+    let result = install_inner(app, progress).await;
+    installer::end();
+    result
+}
+
+async fn core_archive(progress: &(dyn Fn(Value) + Sync)) -> Result<Vec<u8>, ApiError> {
+    if let Some(archive) = tauri::async_runtime::spawn_blocking(wsl::dev_archive).await.ok().flatten() {
+        progress(json!({ "line": "Shelly core from the local sources" }));
+        return Ok(archive);
+    }
+    let core = crate::backend::updates::latest_core().await?;
+    progress(json!({ "line": format!("Shelly core {}", core.version) }));
+    Ok(core.archive)
+}
+
+async fn install_inner(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<Installed, ApiError> {
+    let current = state().await;
+    if !current.is_supported {
+        return Err(installer::error("local-unsupported", json!({})));
+    }
+    if !current.has_wsl {
+        return Err(installer::error("wsl-missing", json!({})));
+    }
+    if !current.is_installed {
+        progress(json!({ "step": "distro" }));
+        let emit = |line: String| progress(json!({ "line": line }));
+        wsl::create(&emit)?;
+    }
+    progress(json!({ "step": "download" }));
+    let archive = core_archive(progress).await?;
+    progress(json!({ "step": "upload" }));
+    let port = wsl::free_port();
+    let (lines, log, status) = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            wsl::configure()?;
+            wsl::keep_alive();
+            wsl::upload(&archive)?;
+            progress(json!({ "step": "start" }));
+            let mut lines = installer::Lines::default();
+            let (log, status) = wsl::run_installer(port, |line| lines.read(line, progress))?;
+            Ok::<_, ApiError>((lines, log, status))
+        }).join().unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))
+    })?;
+    match (status, lines.done.clone()) {
+        (true, Some((port, setup_key))) => {
+            remember(app, true);
+            Ok(Installed { address: format!("http://localhost:{port}"), setup_key })
+        }
+        _ => Err(lines.failed(log))
+    }
+}
+
+pub fn setup(app: &AppHandle) {
+    if !is_remembered(app) {
+        return;
+    }
+    std::thread::spawn(wsl::keep_alive);
+}
+
+#[cfg(target_os = "windows")]
+mod wsl {
+    use std::collections::VecDeque;
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpListener, TcpStream};
+    use std::time::Duration;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Child, Command, Stdio};
+    use std::sync::Mutex;
+
+    use serde_json::json;
+
+    use super::LocalState;
+    use crate::backend::api::ApiError;
+    use crate::backend::installer;
+
+    const DISTRO: &str = "shelly-core";
+    const NO_WINDOW: u32 = 0x0800_0000;
+    const FIRST_PORT: u16 = 3100;
+    const LAST_PORT: u16 = 3199;
+    const LOG_LINES: usize = 60;
+    const WSL_CONF: &str = "grep -q '^appendWindowsPath=false' /etc/wsl.conf 2>/dev/null && exit 0; printf '[boot]\\nsystemd=true\\n\\n[interop]\\nappendWindowsPath=false\\n' > /etc/wsl.conf && exit 3";
+    const UPLOAD: &str = r#"rm -rf /root/.shelly-install && mkdir -p /root/.shelly-install && tar -xzf - -C /root/.shelly-install && sed -i 's/\r$//' /root/.shelly-install/scripts/*.sh"#;
+
+    static KEEPER: Mutex<Option<Child>> = Mutex::new(None);
+
+    fn wsl() -> Command {
+        let mut command = Command::new("wsl.exe");
+        command.env("WSL_UTF8", "1").creation_flags(NO_WINDOW).stdin(Stdio::null());
+        command
+    }
+
+    fn text(bytes: &[u8]) -> String {
+        String::from_utf8_lossy(bytes).replace('\0', "")
+    }
+
+    fn names(running: bool) -> Vec<String> {
+        let mut command = wsl();
+        command.args(if running { vec!["--list", "--running", "--quiet"] } else { vec!["--list", "--quiet"] });
+        command.output().map(|output| text(&output.stdout).lines().map(|line| line.trim().to_string()).filter(|line| !line.is_empty()).collect()).unwrap_or_default()
+    }
+
+    fn has_wsl() -> bool {
+        wsl().arg("--status").stdout(Stdio::null()).stderr(Stdio::null()).status().map(|status| status.success()).unwrap_or(false)
+    }
+
+    pub fn state() -> LocalState {
+        let has_wsl = has_wsl();
+        LocalState {
+            is_supported: true,
+            has_wsl,
+            is_installed: has_wsl && names(false).iter().any(|name| name == DISTRO),
+            is_running: has_wsl && names(true).iter().any(|name| name == DISTRO)
+        }
+    }
+
+    fn failed(log: Vec<String>) -> ApiError {
+        installer::error("install-failed", json!({ "log": log }))
+    }
+
+    fn as_root(script: &str) -> Command {
+        let mut command = wsl();
+        command.args(["-d", DISTRO, "-u", "root", "--", "sh", "-c", script]);
+        command
+    }
+
+    pub fn create(emit: &dyn Fn(String)) -> Result<(), ApiError> {
+        let mut child = wsl()
+            .args(["--install", "-d", "Debian", "--name", DISTRO, "--no-launch"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|_| failed(vec!["wsl.exe did not start".to_string()]))?;
+        let mut log: VecDeque<String> = VecDeque::new();
+        read_lines(child.stdout.take(), |line| {
+            emit(line.to_string());
+            log.push_back(line.to_string());
+            if log.len() > LOG_LINES {
+                log.pop_front();
+            }
+        });
+        let status = child.wait().map(|status| status.success()).unwrap_or(false);
+        if !status {
+            let mut errors = String::new();
+            if let Some(mut stderr) = child.stderr.take() {
+                let _ = stderr.read_to_string(&mut errors);
+            }
+            log.extend(text(errors.as_bytes()).lines().map(str::to_string));
+            return Err(failed(Vec::from(log)));
+        }
+        Ok(())
+    }
+
+    pub fn configure() -> Result<(), ApiError> {
+        match as_root(WSL_CONF).output().ok().and_then(|output| output.status.code()) {
+            Some(0) => Ok(()),
+            Some(3) => {
+                if let Ok(mut keeper) = KEEPER.lock() {
+                    if let Some(mut child) = keeper.take() {
+                        let _ = child.kill();
+                    }
+                }
+                let _ = wsl().args(["--terminate", DISTRO]).output();
+                Ok(())
+            }
+            _ => Err(failed(vec!["could not write /etc/wsl.conf".to_string()]))
+        }
+    }
+
+    fn read_lines(source: Option<impl Read>, mut on_line: impl FnMut(&str)) {
+        let Some(mut source) = source else { return };
+        let mut pending: Vec<u8> = Vec::new();
+        let mut buffer = [0u8; 4096];
+        let mut flush = |pending: &mut Vec<u8>| {
+            let line = installer::strip_ansi(&text(pending));
+            pending.clear();
+            if !line.trim().is_empty() {
+                on_line(line.trim_end());
+            }
+        };
+        while let Ok(count) = source.read(&mut buffer) {
+            if count == 0 {
+                break;
+            }
+            for byte in &buffer[..count] {
+                if *byte == b'\n' || *byte == b'\r' {
+                    flush(&mut pending);
+                } else {
+                    pending.push(*byte);
+                }
+            }
+        }
+        flush(&mut pending);
+    }
+
+    pub fn keep_alive() {
+        let Ok(mut keeper) = KEEPER.lock() else { return };
+        if let Some(child) = keeper.as_mut() {
+            if matches!(child.try_wait(), Ok(None)) {
+                return;
+            }
+        }
+        *keeper = wsl().args(["-d", DISTRO, "-u", "root", "--", "sleep", "infinity"]).stdout(Stdio::null()).stderr(Stdio::null()).spawn().ok();
+    }
+
+    pub fn upload(archive: &[u8]) -> Result<(), ApiError> {
+        let mut child = as_root(UPLOAD).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|_| failed(vec!["wsl.exe did not start".to_string()]))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(archive);
+        }
+        let output = child.wait_with_output().map_err(|_| failed(vec![]))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        Err(failed(text(&output.stderr).lines().map(str::to_string).collect()))
+    }
+
+    fn is_free(port: u16) -> bool {
+        let address = SocketAddr::from(([127, 0, 0, 1], port));
+        let ipv6 = SocketAddr::from(([0, 0, 0, 0, 0, 0, 0, 1], port));
+        let is_answering = |target: &SocketAddr| TcpStream::connect_timeout(target, Duration::from_millis(200)).is_ok();
+        !is_answering(&address) && !is_answering(&ipv6) && TcpListener::bind(address).is_ok() && TcpListener::bind(("0.0.0.0", port)).is_ok()
+    }
+
+    pub fn free_port() -> u16 {
+        (FIRST_PORT..=LAST_PORT).find(|port| is_free(*port)).unwrap_or(FIRST_PORT)
+    }
+
+    pub fn run_installer(port: u16, mut on_line: impl FnMut(&str)) -> Result<(Vec<String>, bool), ApiError> {
+        let script = format!("bash /root/.shelly-install/scripts/install.sh --machine --no-zfs --port={port} 2>&1");
+        let mut child = as_root(&script).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|_| failed(vec!["wsl.exe did not start".to_string()]))?;
+        let mut log: VecDeque<String> = VecDeque::new();
+        read_lines(child.stdout.take(), |line| {
+            on_line(line);
+            log.push_back(line.to_string());
+            if log.len() > LOG_LINES {
+                log.pop_front();
+            }
+        });
+        let status = child.wait().map(|status| status.success()).unwrap_or(false);
+        Ok((Vec::from(log), status))
+    }
+
+    pub fn dev_archive() -> Option<Vec<u8>> {
+        if !cfg!(debug_assertions) {
+            return None;
+        }
+        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../backend");
+        if !source.join("scripts/install.sh").is_file() {
+            return None;
+        }
+        let output = Command::new("tar.exe")
+            .creation_flags(NO_WINDOW)
+            .args(["-czf", "-", "--exclude", "./node_modules", "--exclude", "./data", "--exclude", "./dist", "--exclude", "./.git", "--exclude", "./.env", "-C"])
+            .arg(&source)
+            .arg(".")
+            .output()
+            .ok()?;
+        output.status.success().then_some(output.stdout)
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod wsl {
+    use super::LocalState;
+    use crate::backend::api::ApiError;
+    use crate::backend::installer;
+
+    pub fn state() -> LocalState {
+        LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false }
+    }
+
+    pub fn create(_emit: &dyn Fn(String)) -> Result<(), ApiError> {
+        Err(installer::error("local-unsupported", serde_json::json!({})))
+    }
+
+    pub fn keep_alive() {}
+
+    pub fn configure() -> Result<(), ApiError> {
+        Err(installer::error("local-unsupported", serde_json::json!({})))
+    }
+
+    pub fn upload(_archive: &[u8]) -> Result<(), ApiError> {
+        Err(installer::error("local-unsupported", serde_json::json!({})))
+    }
+
+    pub fn free_port() -> u16 {
+        3100
+    }
+
+    pub fn run_installer(_port: u16, _on_line: impl FnMut(&str)) -> Result<(Vec<String>, bool), ApiError> {
+        Err(installer::error("local-unsupported", serde_json::json!({})))
+    }
+
+    pub fn dev_archive() -> Option<Vec<u8>> {
+        None
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn installs_on_this_computer() {
+        let emit = |value: Value| println!("{value}");
+        let current = wsl::state();
+        println!("state wsl={} installed={} running={}", current.has_wsl, current.is_installed, current.is_running);
+        if !current.is_installed {
+            emit(json!({ "step": "distro" }));
+            wsl::create(&|line| println!("  {line}")).expect("distro");
+        }
+        wsl::configure().expect("configure");
+        wsl::keep_alive();
+        let archive = wsl::dev_archive().expect("archive");
+        println!("archive {} bytes", archive.len());
+        wsl::upload(&archive).expect("upload");
+        let port = wsl::free_port();
+        println!("port {port}");
+        let mut lines = installer::Lines::default();
+        let (log, status) = wsl::run_installer(port, |line| lines.read(line, &emit)).expect("installer");
+        println!("status {status} done {:?} failure {:?}", lines.done, lines.failure);
+        if !status {
+            println!("{}", log.join("\n"));
+        }
+        assert!(status && lines.done.is_some());
+    }
+}
