@@ -19,8 +19,18 @@ pub async fn install_server(app: AppHandle, host: String, user: String, password
 }
 
 #[tauri::command]
-pub async fn local_server_state() -> LocalState {
-    local::state().await
+pub async fn local_server_state(app: AppHandle) -> LocalState {
+    local::status(&app).await
+}
+
+#[tauri::command]
+pub async fn local_server_enable_wsl(app: AppHandle) -> Result<&'static str, ApiError> {
+    local::enable(&app).await
+}
+
+#[tauri::command]
+pub async fn local_server_restart_computer() {
+    local::restart_computer()
 }
 
 #[tauri::command]

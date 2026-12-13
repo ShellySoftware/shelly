@@ -27,12 +27,33 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 	const [failure, setFailure] = useState<ApiError | null>(null);
 	const [passed, setPassed] = useState<string[]>([]);
 	const [line, setLine] = useState("");
+	const [wsl, setWsl] = useState<"unknown" | "ready" | "missing" | "restart">("unknown");
+	const [isEnabling, setIsEnabling] = useState(false);
 	const hostRef = useRef<HTMLInputElement>(null);
 	const isReady = !!host.trim() && !!user.trim() && !!password;
 
 	useEffect(() => {
-		if (!isLocal) hostRef.current?.focus();
+		if (!isLocal) {
+			hostRef.current?.focus();
+			return;
+		}
+		void installApi.localState().then(state => {
+			setWsl(state.hasWsl ? "ready" : state.isPending ? "restart" : "missing");
+			if (state.hasWsl && state.isPending) void start(null);
+		}, () => setWsl("ready"));
 	}, [isLocal]);
+
+	const enableWsl = async () => {
+		setIsEnabling(true);
+		setError(null);
+		try {
+			setWsl(await installApi.enableWsl() === "ready" ? "ready" : "restart");
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsEnabling(false);
+		}
+	}
 
 	useEffect(() => (phase === "running" ? installApi.onProgress(progress => {
 		if (progress.step) {
@@ -60,6 +81,7 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 				setPhase("confirm");
 				return;
 			}
+			if (problem.code === "wsl-missing") setWsl("missing");
 			if (problem.code === "install-failed") {
 				setFailure(problem);
 				setPhase("failed");
@@ -104,6 +126,9 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 								</li>
 							))}
 						</ul>
+						<RevealWidget isOpen={wsl === "missing" || wsl === "restart"}>
+							<NoticeWidget tone="warning">{t(wsl === "restart" ? "install.local.wsl-restart" : "install.local.wsl-missing")}</NoticeWidget>
+						</RevealWidget>
 						<RevealWidget isOpen={!!error}>
 							<NoticeWidget>{error}</NoticeWidget>
 						</RevealWidget>
@@ -114,8 +139,10 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 							<ButtonWidget
 								variant="primary"
 								borderRadius="12px"
-								text={t("install.local.submit")}
-								onClick={() => void start(null)}
+								text={t(wsl === "missing" ? "install.local.wsl-enable" : wsl === "restart" ? "install.local.wsl-restart-button" : "install.local.submit")}
+								isLoading={isEnabling}
+								isDisabled={wsl === "unknown"}
+								onClick={() => (wsl === "missing" ? void enableWsl() : wsl === "restart" ? void installApi.restartComputer() : void start(null))}
 							/>
 							<ButtonWidget
 								variant="secondary"

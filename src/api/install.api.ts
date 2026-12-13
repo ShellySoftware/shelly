@@ -19,6 +19,7 @@ export interface LocalServerState {
 	hasWsl: boolean;
 	isInstalled: boolean;
 	isRunning: boolean;
+	isPending: boolean;
 }
 
 export interface InstallProgress {
@@ -30,6 +31,8 @@ export const installApi = {
 	run: (target: InstallTarget) => call<Installed>("install_server", { ...target }),
 	localState: () => call<LocalServerState>("local_server_state"),
 	runLocal: () => call<Installed>("local_server_install"),
+	enableWsl: () => call<"ready" | "restart">("local_server_enable_wsl"),
+	restartComputer: () => call<void>("local_server_restart_computer"),
 	startLocal: (port: number) => call<void>("local_server_start", { port }),
 	stopLocal: () => call<void>("local_server_stop"),
 	removeLocal: () => call<void>("local_server_remove"),

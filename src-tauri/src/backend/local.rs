@@ -13,7 +13,8 @@ pub struct LocalState {
     pub is_supported: bool,
     pub has_wsl: bool,
     pub is_installed: bool,
-    pub is_running: bool
+    pub is_running: bool,
+    pub is_pending: bool
 }
 
 fn remember(app: &AppHandle, is_local: bool) {
@@ -23,6 +24,22 @@ fn remember(app: &AppHandle, is_local: bool) {
     let _ = settings::save(&state.data_dir, &stored);
 }
 
+fn set_pending(app: &AppHandle, is_pending: bool) {
+    let state = app.state::<AppState>();
+    let Ok(mut stored) = state.settings.lock() else { return };
+    if stored.local_pending.unwrap_or(false) == is_pending {
+        return;
+    }
+    stored.local_pending = Some(is_pending);
+    let _ = settings::save(&state.data_dir, &stored);
+}
+
+fn is_pending(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let stored = state.settings.lock().map(|settings| settings.local_pending).unwrap_or(None);
+    stored.unwrap_or(false)
+}
+
 fn is_remembered(app: &AppHandle) -> bool {
     let state = app.state::<AppState>();
     let stored = state.settings.lock().map(|settings| settings.local_server).unwrap_or(None);
@@ -30,7 +47,29 @@ fn is_remembered(app: &AppHandle) -> bool {
 }
 
 pub async fn state() -> LocalState {
-    tauri::async_runtime::spawn_blocking(wsl::state).await.unwrap_or(LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false })
+    tauri::async_runtime::spawn_blocking(wsl::state).await.unwrap_or(LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false, is_pending: false })
+}
+
+pub async fn status(app: &AppHandle) -> LocalState {
+    LocalState { is_pending: is_pending(app), ..state().await }
+}
+
+pub async fn enable(app: &AppHandle) -> Result<&'static str, ApiError> {
+    if state().await.has_wsl {
+        return Ok("ready");
+    }
+    match tauri::async_runtime::spawn_blocking(wsl::enable).await {
+        Ok(Ok(_)) => {
+            set_pending(app, true);
+            Ok("restart")
+        }
+        Ok(Err(true)) => Err(installer::error("wsl-denied", json!({}))),
+        _ => Err(installer::error("wsl-enable-failed", json!({})))
+    }
+}
+
+pub fn restart_computer() {
+    wsl::restart_computer();
 }
 
 pub async fn install(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<Installed, ApiError> {
@@ -51,6 +90,7 @@ async fn core_archive(progress: &(dyn Fn(Value) + Sync)) -> Result<Vec<u8>, ApiE
 }
 
 async fn install_inner(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<Installed, ApiError> {
+    set_pending(app, false);
     let current = state().await;
     if !current.is_supported {
         return Err(installer::error("local-unsupported", json!({})));
@@ -170,8 +210,42 @@ mod wsl {
             is_supported: true,
             has_wsl,
             is_installed: has_wsl && names(false).iter().any(|name| name == DISTRO),
-            is_running: has_wsl && names(true).iter().any(|name| name == DISTRO)
+            is_running: has_wsl && names(true).iter().any(|name| name == DISTRO),
+            is_pending: false
         }
+    }
+
+    pub fn enable() -> Result<u32, bool> {
+        use windows::core::w;
+        use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED};
+        use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
+        use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
+        use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
+
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC,
+            lpVerb: w!("runas"),
+            lpFile: w!("wsl.exe"),
+            lpParameters: w!("--install --no-distribution"),
+            nShow: SW_HIDE.0,
+            ..Default::default()
+        };
+        unsafe { ShellExecuteExW(&mut info) }.map_err(|error| error.code() == ERROR_CANCELLED.to_hresult())?;
+        if info.hProcess.is_invalid() {
+            return Err(false);
+        }
+        let mut code = 1u32;
+        unsafe {
+            WaitForSingleObject(info.hProcess, INFINITE);
+            let _ = GetExitCodeProcess(info.hProcess, &mut code);
+            let _ = CloseHandle(info.hProcess);
+        }
+        if code == 0 || code == 3010 { Ok(code) } else { Err(false) }
+    }
+
+    pub fn restart_computer() {
+        let _ = Command::new("shutdown.exe").args(["/r", "/t", "0"]).creation_flags(NO_WINDOW).spawn();
     }
 
     fn failed(log: Vec<String>) -> ApiError {
@@ -354,7 +428,7 @@ mod wsl {
     use crate::backend::installer;
 
     pub fn state() -> LocalState {
-        LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false }
+        LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false, is_pending: false }
     }
 
     pub fn create(_emit: &dyn Fn(String)) -> Result<(), ApiError> {
@@ -362,6 +436,12 @@ mod wsl {
     }
 
     pub fn keep_alive() {}
+
+    pub fn enable() -> Result<u32, bool> {
+        Err(false)
+    }
+
+    pub fn restart_computer() {}
 
     pub fn stop() {}
 

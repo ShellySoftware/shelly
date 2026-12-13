@@ -2143,7 +2143,9 @@
 		"codex-notify-taken": "The Codex settings already have their own notify. Shelly did not replace it: remove it from ~/.codex/config.toml to see Codex in the island.",
 		"local-missing": "The server on this computer is gone. Choose another server or install it again.",
 		"local-start-failed": "The server did not answer in two minutes. Try again or restart the computer.",
-		"local-remove-failed": "Could not remove the server. Close programs that use WSL and try again."
+		"local-remove-failed": "Could not remove the server. Close programs that use WSL and try again.",
+		"wsl-denied": "Windows did not get administrator permission. Press “Turn on WSL” again and confirm the prompt.",
+		"wsl-enable-failed": "Could not turn on WSL. Check that virtualization is on in the BIOS and try again."
 	},
 	"device": {
 		"browser": "Browser"
@@ -2227,7 +2229,11 @@
 			"backups": "Turn on backups",
 			"backups-text": "The data lives in a WSL virtual disk. If you buy a separate server later, move everything with a backup.",
 			"submit": "Install on this computer",
-			"running-hint": "Usually 5–15 minutes: Linux, Docker, Node.js and the database are downloaded. Do not close the app."
+			"running-hint": "Usually 5–15 minutes: Linux, Docker, Node.js and the database are downloaded. Do not close the app.",
+			"wsl-missing": "The server needs the Windows Subsystem for Linux (WSL), and it is off on this computer. Shelly turns it on: Windows asks for administrator permission, then a restart is needed.",
+			"wsl-enable": "Turn on WSL",
+			"wsl-restart": "WSL is on. Restart the computer and open Shelly again — the installation continues by itself.",
+			"wsl-restart-button": "Restart the computer"
 		}
 	},
 	"updates": {

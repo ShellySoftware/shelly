@@ -32,6 +32,8 @@ pub struct Settings {
     #[serde(default)]
     pub local_server: Option<bool>,
     #[serde(default)]
+    pub local_pending: Option<bool>,
+    #[serde(default)]
     pub agents_token: Option<String>,
     #[serde(default)]
     pub agent_sounds: Option<bool>,

@@ -48,7 +48,13 @@ export const ServerRoute: React.FC<{
 	useEffect(() => {
 		addressRef.current?.focus();
 		void search();
-		void installApi.localState().then(state => setCanInstallLocal(state.isSupported && !state.isRunning), () => setCanInstallLocal(false));
+		void installApi.localState().then(state => {
+			setCanInstallLocal(state.isSupported && !state.isRunning);
+			if (state.isPending && state.hasWsl) {
+				setIsLocal(true);
+				setIsInstalling(true);
+			}
+		}, () => setCanInstallLocal(false));
 	}, []);
 
 	const join = async (target: string) => {
