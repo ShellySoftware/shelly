@@ -325,6 +325,13 @@ mod tests {
 
     #[test]
     #[ignore]
+    fn downloads_the_signed_wsl_image() {
+        let image = tauri::async_runtime::block_on(latest_wsl_image()).map_err(|error| error.code).unwrap().expect("a wsl-v release");
+        println!("wsl image {} · {} bytes", image.version, image.archive.len());
+    }
+
+    #[test]
+    #[ignore]
     fn checks_the_feed_from_the_environment() {
         let info = tauri::async_runtime::block_on(check(Some("0.0.5".to_string()))).map_err(|error| error.code).unwrap();
         println!("{}", serde_json::to_string(&info).unwrap());
