@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { useTranslation } from "react-i18next";
 import islandStyles from "./island.module.scss";
 import { PauseIcon, PlayIcon, PlayNextIcon, PlayPreviousIcon } from "@/assets/icons/iconly/bold";
-import { IslandDock, islandApi } from "@/api/island.api";
+import { IslandDock, IslandNotice, islandApi } from "@/api/island.api";
 import { MediaAction, mediaApi, NowPlaying } from "@/api/media.api";
 import { overviewApi } from "@/api/overview.api";
 import { realtimeApi } from "@/api/realtime.api";
@@ -17,10 +17,22 @@ const REFRESH_MS = 30_000;
 const OPEN_DELAY_MS = 120;
 const CLOSE_DELAY_MS = 320;
 const PULSE_MS = 5_000;
+const NOTICE_MS = 6_000;
+const NOTICE_LIMIT = 3;
 const PROJECT_LIMIT = 5;
 const HIT_PADDING = 4;
 
-type Pulse = { key: number; text: string; tone: "danger" | "success" }
+type PulseTone = "danger" | "success" | "warning" | "neutral"
+
+type Pulse = { key: number; text: string; tone: PulseTone; label?: string }
+
+const NOTICE_TONES: Record<IslandNotice["kind"], PulseTone> = {
+	snapshot: "success",
+	disk: "warning",
+	project: "neutral",
+	"sign-in": "neutral",
+	update: "success"
+}
 
 const MEDIA_GLYPHS: Record<"previous" | "next" | "play" | "pause", React.FC<{ size?: number }>> = {
 	previous: PlayPreviousIcon,
@@ -195,17 +207,36 @@ export const IslandRoute: React.FC = () => {
 	const capsuleRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 	const isOpenRef = useRef(false);
-	const failingRef = useRef<Set<string> | null>(null);
 	const connectedRef = useRef<boolean | null>(null);
 	const timerRef = useRef<number>(0);
 	const isSuppressedRef = useRef(false);
 	const pulseTimerRef = useRef<number>(0);
 
-	const showPulse = useCallback((text: string, tone: Pulse["tone"]) => {
-		window.clearTimeout(pulseTimerRef.current);
-		setPulse({ key: Date.now(), text, tone });
-		pulseTimerRef.current = window.setTimeout(() => setPulse(null), PULSE_MS);
+	const queueRef = useRef<{ pulse: Omit<Pulse, "key">; duration: number }[]>([]);
+
+	const nextPulse = useCallback(() => {
+		const next = queueRef.current.shift();
+		if (!next) {
+			pulseTimerRef.current = 0;
+			setPulse(null);
+			return;
+		}
+		setPulse({ ...next.pulse, key: Date.now() });
+		pulseTimerRef.current = window.setTimeout(nextPulse, next.duration);
 	}, []);
+
+	const showPulse = useCallback((text: string, tone: PulseTone, label?: string, duration = PULSE_MS) => {
+		queueRef.current.push({ pulse: { text, tone, label }, duration });
+		if (queueRef.current.length === 1 && !pulseTimerRef.current) nextPulse();
+	}, [nextPulse]);
+
+	useEffect(() => islandApi.onNotice(notices => {
+		if (notices.length > NOTICE_LIMIT) {
+			showPulse(t("island.pulse.many", { count: notices.length }), "neutral", undefined, NOTICE_MS);
+			return;
+		}
+		for (const notice of notices) showPulse(notice.text, notice.isAlert && notice.kind === "project" ? "danger" : NOTICE_TONES[notice.kind] ?? "neutral", notice.title, NOTICE_MS);
+	}), [showPulse, t]);
 
 	const load = useCallback(() => {
 		void Promise.all([
@@ -215,15 +246,8 @@ export const IslandRoute: React.FC = () => {
 			setOverview(value);
 			setAddress(nextAddress);
 			setIsLoaded(true);
-			if (!value) return;
-			const failing = new Set(value.projects.filter(project => project.isFailing).map(project => project.id));
-			const previous = failingRef.current;
-			failingRef.current = failing;
-			if (!previous) return;
-			const fresh = value.projects.find(project => project.isFailing && !previous.has(project.id));
-			if (fresh) showPulse(t("island.pulse.failing", { name: pickLocalized(fresh.name, i18n.language) }), "danger");
 		});
-	}, [i18n.language, showPulse, t]);
+	}, []);
 
 	useEffect(() => {
 		document.documentElement.style.background = "transparent";
@@ -325,7 +349,7 @@ export const IslandRoute: React.FC = () => {
 	}
 	const position = media?.position === null || media?.position === undefined || !playing ? null
 		: Math.min(media.duration ?? Infinity, media.position + (media.isPlaying ? Math.max(0, now - playing.at) / 1000 : 0));
-	const menubarTitle = media ? media.title : tone === "online" && memory !== null ? t("island.memory-short", { value: memory }) : statusText;
+	const menubarTitle = pulse ? [pulse.label, pulse.text].filter(Boolean).join(": ") : media ? media.title : tone === "online" && memory !== null ? t("island.memory-short", { value: memory }) : statusText;
 	const isMenubar = dock?.edge === "menubar";
 
 	useEffect(() => {
@@ -417,6 +441,7 @@ export const IslandRoute: React.FC = () => {
 								islandStyles[`island__pulse--${pulse.tone}`]
 							)}
 						>
+							{pulse.label && <b className={islandStyles.island__pulseLabel}>{pulse.label}</b>}
 							{pulse.text}
 						</span>
 					) : (

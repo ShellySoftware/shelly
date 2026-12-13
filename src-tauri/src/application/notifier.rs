@@ -1,17 +1,20 @@
 use reqwest::Method;
 use serde_json::Value;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tauri::{AppHandle, Manager};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::application::locale::Language;
 use crate::application::session::AppState;
+use crate::application::ui::island;
 use crate::backend::api;
 
 const MAIN_WINDOW: &str = "main";
 const SHOWN_ONE_BY_ONE: usize = 3;
 const TITLE_LIMIT: usize = 100;
 const TEXT_LIMIT: usize = 300;
+const NOTICE_EVENT: &str = "island:notice";
 
 #[derive(Default)]
 pub struct Notifier {
@@ -20,6 +23,17 @@ pub struct Notifier {
 
 struct Item {
     id: u64,
+    kind: String,
+    is_alert: bool,
+    title: String,
+    text: String
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Notice {
+    kind: String,
+    is_alert: bool,
     title: String,
     text: String
 }
@@ -60,7 +74,9 @@ fn unread(list: &Value, language: Language) -> Vec<Item> {
                 .filter(|item| !item.get("isRead").and_then(Value::as_bool).unwrap_or(true))
                 .filter_map(|item| {
                     let id = item.get("id").and_then(Value::as_str)?.parse::<u64>().ok()?;
-                    Some(Item { id, title: pick(item.get("title")?), text: pick(item.get("text")?) })
+                    let kind = item.get("kind").and_then(Value::as_str).unwrap_or("project").to_string();
+                    let is_alert = item.get("journalId").map(|value| !value.is_null()).unwrap_or(false);
+                    Some(Item { id, kind, is_alert, title: pick(item.get("title")?), text: pick(item.get("text")?) })
                 })
                 .collect()
         })
@@ -100,6 +116,11 @@ pub fn on_updated(app: &AppHandle) {
         let language = language(&app);
         let mut fresh: Vec<Item> = unread(&list, language).into_iter().filter(|item| item.id > previous).collect();
         fresh.sort_by_key(|item| item.id);
+        if island::state(&app).is_enabled {
+            let notices: Vec<Notice> = fresh.into_iter().map(|item| Notice { kind: item.kind, is_alert: item.is_alert, title: shorten(&item.title, TITLE_LIMIT), text: shorten(&item.text, TEXT_LIMIT) }).collect();
+            let _ = app.emit(NOTICE_EVENT, notices);
+            return;
+        }
         if fresh.len() > SHOWN_ONE_BY_ONE {
             let text = match language {
                 Language::Russian => format!("Новых уведомлений: {}", fresh.len()),

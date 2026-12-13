@@ -2223,8 +2223,8 @@
 			"online": "Server is running"
 		},
 		"pulse": {
-			"failing": "{{name}}: failed",
-			"back": "Server is back online"
+			"back": "Server is back online",
+			"many": "{{count}} new notifications"
 		},
 		"memory-short": "RAM {{value}}%",
 		"memory": "Memory",

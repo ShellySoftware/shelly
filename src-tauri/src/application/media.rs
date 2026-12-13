@@ -69,12 +69,10 @@ fn paused_since(was_paused: Option<Instant>, is_same: bool, is_playing: bool) ->
     if is_playing {
         return None;
     }
-    if is_same {
-        if let Some(at) = was_paused {
-            return Some(at);
-        }
+    if !is_same {
+        return Some(Instant::now().checked_sub(PAUSE_SHOWN).unwrap_or_else(Instant::now));
     }
-    Some(Instant::now())
+    Some(was_paused.unwrap_or_else(Instant::now))
 }
 
 fn pick(state: &MediaState) -> Option<NowPlaying> {

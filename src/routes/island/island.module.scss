@@ -118,6 +118,12 @@
 		flex-shrink: 0;
 	}
 
+	&__pulseLabel {
+		margin-right: 6px;
+		font-weight: 600;
+		color: var(--base-color-text-primary);
+	}
+
 	&__muted {
 		overflow: hidden;
 		font-size: 12px;
@@ -281,8 +287,11 @@
 	}
 
 	&__pulse {
+		flex: 0 1 auto;
+		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
+		white-space: nowrap;
 		animation: island-pulse-in 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 
 		&--danger {
@@ -291,6 +300,14 @@
 
 		&--success {
 			color: var(--base-color-success);
+		}
+
+		&--warning {
+			color: var(--base-color-warning);
+		}
+
+		&--neutral {
+			color: var(--base-color-text-secondary);
 		}
 	}
 
