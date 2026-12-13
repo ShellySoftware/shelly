@@ -50,6 +50,10 @@ const ICONS: Record<MapNodeKind, IconComponent> = {
 	device: MonitorIcon
 }
 
+const BACK_MARGIN = 18;
+const BACK_LANE_GAP = 10;
+const BACK_RADIUS = 8;
+const BACK_EXIT = 12;
 const EDGE_KINDS: MapEdgeKind[] = ["calls", "reads", "writes", "sends"];
 const MIN_SCALE = 0.4;
 const MAX_SCALE = 2;
@@ -479,12 +483,46 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 				return;
 			}
 			align(schema, SCHEMA_ALIGNED.map(index => index === 0 ? schema.interface.map(node => node.id) : [...schema.data, ...schema.outside].map(node => node.id)), schema.edges);
-			setLines(routeEdges(schema.edges, boxOf, edge => {
+			const forward = schema.edges.filter(edge => schema.columnOf(edge.from) <= schema.columnOf(edge.to));
+			const backward = schema.edges.filter(edge => schema.columnOf(edge.from) > schema.columnOf(edge.to));
+			const routedForward: Line[] = routeEdges(forward, boxOf, edge => {
 				const from = schema.columnOf(edge.from);
 				const left = columnBox(from);
 				const right = columnBox(schema.columnOf(edge.to));
 				return left && right ? { key: String(from), left: left.right, right: right.left } : null;
-			}));
+			});
+			const columnBottom = (index: number) => {
+				const element = columnRefs.current[index];
+				return element ? offsetIn(element, scene).y + element.offsetHeight : null;
+			}
+			const routedBack = backward.flatMap((edge, index): Line[] => {
+				const a = boxOf(edge.from);
+				const b = boxOf(edge.to);
+				const near = columnBox(schema.columnOf(edge.to));
+				const far = columnBox(schema.columnOf(edge.from));
+				const bottoms = [columnBottom(schema.columnOf(edge.to)), columnBottom(schema.columnOf(edge.from))].flatMap(value => value ?? []);
+				if (!a || !b || !near || !far || bottoms.length === 0) return [];
+				const y1 = a.bottom - BACK_EXIT;
+				const y2 = (b.top + b.bottom) / 2;
+				const right = far.right + BACK_MARGIN + index * BACK_LANE_GAP;
+				const left = near.left - BACK_MARGIN - index * BACK_LANE_GAP;
+				const bottom = Math.max(...bottoms) + BACK_MARGIN + index * BACK_LANE_GAP;
+				const r = BACK_RADIUS;
+				const d = [
+					`M ${a.right} ${y1}`,
+					`H ${right - r}`,
+					`Q ${right} ${y1} ${right} ${y1 + r}`,
+					`V ${bottom - r}`,
+					`Q ${right} ${bottom} ${right - r} ${bottom}`,
+					`H ${left + r}`,
+					`Q ${left} ${bottom} ${left} ${bottom - r}`,
+					`V ${y2 + r}`,
+					`Q ${left} ${y2} ${left + r} ${y2}`,
+					`H ${b.left - 6}`
+				].join(" ");
+				return [{ key: `${edge.from}>${edge.to}>${edge.kind}`, kind: edge.kind, label: edge.label, d, labelX: a.right + 8, labelY: y1, endX: b.left, endY: y2 }];
+			});
+			setLines([...routedForward, ...routedBack]);
 		}
 		const settle = () => {
 			measure();
