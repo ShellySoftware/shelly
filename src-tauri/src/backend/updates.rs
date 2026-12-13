@@ -13,6 +13,7 @@ pub const PROGRESS_EVENT: &str = "app-update:progress";
 const RELEASES_URL: &str = "https://api.github.com/repos/ShellySoftware/shelly/releases?per_page=100";
 const RELEASE_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyRjI0QzE5Nzk5RkIxRTkKUldUcHNaOTVHVXp5MGhTdEsyUnFsR3VsaEJ3YkJVc25OWUN4R2Rudk1qV3lzVHdtM0Fhd21JVncK";
 const CORE_TAG_PREFIX: &str = "core-v";
+const WSL_TAG_PREFIX: &str = "wsl-v";
 const CORE_ARCHIVE_LIMIT: u64 = 300 * 1024 * 1024;
 const CORE_TIMEOUT: Duration = Duration::from_secs(60 * 10);
 const MANIFEST: &str = "shelly-release.json";
@@ -234,6 +235,11 @@ pub struct CoreRelease {
     pub archive: Vec<u8>
 }
 
+pub struct WslImage {
+    pub version: u32,
+    pub archive: Vec<u8>
+}
+
 fn decoded(value: &str) -> Option<String> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(value.trim()).ok()?;
@@ -291,6 +297,26 @@ pub async fn latest_core() -> Result<CoreRelease, ApiError> {
         return Ok(CoreRelease { version: version.to_string(), archive: bytes });
     }
     Err(ApiError::new(0, "no-core-release"))
+}
+
+pub async fn latest_wsl_image() -> Result<Option<WslImage>, ApiError> {
+    let failed = || ApiError::new(0, "core-download");
+    let source = source();
+    let all = published().await.map_err(|_| failed())?;
+    let newest = all
+        .iter()
+        .filter_map(|release| release.tag_name.strip_prefix(WSL_TAG_PREFIX).and_then(|number| number.parse::<u32>().ok()).map(|number| (number, release)))
+        .max_by_key(|(number, _)| *number);
+    let Some((version, release)) = newest else { return Ok(None) };
+    let name = format!("shelly-wsl-{version}.tar.gz");
+    let archive = release.assets.iter().find(|asset| asset.name == name).ok_or_else(failed)?;
+    let signature = release.assets.iter().find(|asset| asset.name == format!("{name}.sig")).ok_or_else(failed)?;
+    let signature = client().get(&signature.browser_download_url).send().await.map_err(|_| failed())?.text().await.map_err(|_| failed())?;
+    let bytes = download(&archive.browser_download_url).await?;
+    if !is_signed(&bytes, &signature, &source.public_key) {
+        return Err(ApiError::new(0, "update-signature"));
+    }
+    Ok(Some(WslImage { version, archive: bytes }))
 }
 
 #[cfg(test)]

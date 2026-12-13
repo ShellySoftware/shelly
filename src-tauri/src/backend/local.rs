@@ -101,7 +101,15 @@ async fn install_inner(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Re
     if !current.is_installed {
         progress(json!({ "step": "distro" }));
         let emit = |line: String| progress(json!({ "line": line }));
-        wsl::create(&emit)?;
+        match crate::backend::updates::latest_wsl_image().await {
+            Ok(Some(image)) => {
+                progress(json!({ "line": format!("Shelly Linux image {}", image.version) }));
+                let folder = app.path().app_local_data_dir().map_err(|_| installer::error("install-failed", json!({})))?.join("wsl");
+                tauri::async_runtime::spawn_blocking(move || wsl::import(&folder, &image.archive)).await.unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))?;
+            }
+            Err(error) if error.code == "update-signature" => return Err(error),
+            _ => wsl::create(&emit)?
+        }
     }
     progress(json!({ "step": "download" }));
     let archive = core_archive(progress).await?;
@@ -285,6 +293,20 @@ mod wsl {
         Ok(())
     }
 
+    pub fn import(folder: &std::path::Path, archive: &[u8]) -> Result<(), ApiError> {
+        let disk = folder.join(DISTRO);
+        let file = folder.join("shelly-wsl.tar.gz");
+        std::fs::create_dir_all(&disk).map_err(|_| failed(vec!["could not create the WSL folder".to_string()]))?;
+        std::fs::write(&file, archive).map_err(|_| failed(vec!["could not save the Linux image".to_string()]))?;
+        let output = wsl().arg("--import").arg(DISTRO).arg(&disk).arg(&file).args(["--version", "2"]).output();
+        let _ = std::fs::remove_file(&file);
+        match output {
+            Ok(output) if output.status.success() => Ok(()),
+            Ok(output) => Err(failed(text(&[output.stdout, output.stderr].concat()).lines().map(str::to_string).filter(|line| !line.trim().is_empty()).collect())),
+            Err(_) => Err(failed(vec!["wsl.exe did not start".to_string()]))
+        }
+    }
+
     pub fn configure() -> Result<(), ApiError> {
         match as_root(WSL_CONF).output().ok().and_then(|output| output.status.code()) {
             Some(0) => Ok(()),
@@ -436,6 +458,10 @@ mod wsl {
     }
 
     pub fn keep_alive() {}
+
+    pub fn import(_folder: &std::path::Path, _archive: &[u8]) -> Result<(), ApiError> {
+        Err(installer::error("local-unsupported", serde_json::json!({})))
+    }
 
     pub fn enable() -> Result<u32, bool> {
         Err(false)
