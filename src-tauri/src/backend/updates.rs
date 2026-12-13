@@ -10,7 +10,7 @@ use tauri_plugin_updater::UpdaterExt;
 use crate::backend::api::ApiError;
 
 pub const PROGRESS_EVENT: &str = "app-update:progress";
-const RELEASES_URL: &str = "https://api.github.com/repos/ShellySoftware/shelly/releases?per_page=100";
+const RELEASES_URL: &str = "https://api.github.com/repos/ShellyStudio/shelly/releases?per_page=100";
 const RELEASE_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyRjI0QzE5Nzk5RkIxRTkKUldUcHNaOTVHVXp5MGhTdEsyUnFsR3VsaEJ3YkJVc25OWUN4R2Rudk1qV3lzVHdtM0Fhd21JVncK";
 const CORE_TAG_PREFIX: &str = "core-v";
 const LINUX_TAG_PREFIX: &str = "linux-v";

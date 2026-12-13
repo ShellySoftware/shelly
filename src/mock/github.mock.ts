@@ -12,7 +12,7 @@ let loginStartedAt = 0;
 const repositories: GithubRepository[] = [
 	{ fullName: "owner/photos", isPrivate: true, defaultBranch: "main", updatedAt: Date.now() - DAY, description: "Photos from the phone, sorted by date" },
 	{ fullName: "owner/recipes", isPrivate: false, defaultBranch: "main", updatedAt: Date.now() - 3 * DAY, description: "Family recipes" },
-	{ fullName: "ShellySoftware/example-notes", isPrivate: false, defaultBranch: "main", updatedAt: Date.now() - 12 * DAY, description: "A Shelly project to start from" }
+	{ fullName: "ShellyStudio/example-notes", isPrivate: false, defaultBranch: "main", updatedAt: Date.now() - 12 * DAY, description: "A Shelly project to start from" }
 ];
 
 export const githubAccountMock = (): GithubAccount | null => account;

@@ -40,7 +40,7 @@ jobs:
           path: shelly
       - uses: actions/checkout@v4
         with:
-          repository: ShellySoftware/shelly-sdk
+          repository: ShellyStudio/shelly-sdk
           path: shelly-sdk
       - uses: actions/setup-node@v4
         with:
@@ -61,13 +61,13 @@ jobs:
       - name: Dependencies
         working-directory: shelly
         run: npm ci
-      - name: A token for the releases of ShellySoftware/shelly
+      - name: A token for the releases of ShellyStudio/shelly
         id: releases
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ secrets.SHELLY_RELEASES_APP_ID }}
           private-key: ${{ secrets.SHELLY_RELEASES_APP_KEY }}
-          owner: ShellySoftware
+          owner: ShellyStudio
           repositories: shelly
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -94,20 +94,20 @@ jobs:
           export SHELLY_SETUP="$(cygpath -w "$(realpath "$setup")")"
           node ../node_modules/@tauri-apps/cli/tauri.js build --no-bundle
           cp src-tauri/target/release/shelly-setup.exe "Shelly-Setup-$version.exe"
-          gh release upload "$GITHUB_REF_NAME" "Shelly-Setup-$version.exe" --clobber --repo ShellySoftware/shelly
+          gh release upload "$GITHUB_REF_NAME" "Shelly-Setup-$version.exe" --clobber --repo ShellyStudio/shelly
 
   publish:
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: A token for the releases of ShellySoftware/shelly
+      - name: A token for the releases of ShellyStudio/shelly
         id: releases
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ secrets.SHELLY_RELEASES_APP_ID }}
           private-key: ${{ secrets.SHELLY_RELEASES_APP_KEY }}
-          owner: ShellySoftware
+          owner: ShellyStudio
           repositories: shelly
       - name: Attach the release notes and publish
         env:

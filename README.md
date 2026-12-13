@@ -8,12 +8,12 @@
 
 Files, photos, backups and the apps you build yourself — on a computer you own, without the terminal.
 
-[![Latest release](https://img.shields.io/github/v/release/ShellySoftware/shelly?filter=v*&label=app&color=ff3b3b)](https://github.com/ShellySoftware/shelly/releases/latest)
-[![Core release](https://img.shields.io/github/v/release/ShellySoftware/shelly?filter=core-v*&label=core&color=111111)](https://github.com/ShellySoftware/shelly/releases)
+[![Latest release](https://img.shields.io/github/v/release/ShellyStudio/shelly?filter=v*&label=app&color=ff3b3b)](https://github.com/ShellyStudio/shelly/releases/latest)
+[![Core release](https://img.shields.io/github/v/release/ShellyStudio/shelly?filter=core-v*&label=core&color=111111)](https://github.com/ShellyStudio/shelly/releases)
 [![Platforms](https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-3b82f6)](#download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
-[Download](#download) · [Features](#features) · [Build a project](#build-your-own-project) · [Development](#development) · [SDK](https://github.com/ShellySoftware/shelly-sdk)
+[Download](#download) · [Features](#features) · [Build a project](#build-your-own-project) · [Development](#development) · [SDK](https://github.com/ShellyStudio/shelly-sdk)
 
 <br>
 
@@ -76,7 +76,7 @@ Shelly turns a spare PC or mini computer into a home server and lets you run it 
 
 ## Download
 
-Get the app for your system from the [latest release](https://github.com/ShellySoftware/shelly/releases/latest): `.msi` / `.exe` for Windows, `.dmg` for macOS and `.AppImage` / `.deb` for Linux.
+Get the app for your system from the [latest release](https://github.com/ShellyStudio/shelly/releases/latest): `.msi` / `.exe` for Windows, `.dmg` for macOS and `.AppImage` / `.deb` for Linux.
 
 **The server** can be any 64-bit computer with **Ubuntu** or **Debian** that you can reach over SSH. Open the app, choose *Install Shelly on a computer in the network*, enter its address, user and password — Shelly downloads the latest signed core, installs Docker, Node.js and optionally ZFS, and starts itself. It usually takes 5–15 minutes. Updates for the app and for the server come separately and are offered in the app.
 
@@ -134,15 +134,15 @@ jobs.every("tidy-inbox", "1h", async () => {
 });
 ```
 
-Packages come from `package.json` or `requirements.txt`; install scripts never run, and Python packages are installed only as ready-made wheels. The [Shelly SDK](https://github.com/ShellySoftware/shelly-sdk) gives projects HTTP routes and WebSockets, a SQLite database, a key-value store, background jobs, settings, files on your volumes, devices, live updates and notifications.
+Packages come from `package.json` or `requirements.txt`; install scripts never run, and Python packages are installed only as ready-made wheels. The [Shelly SDK](https://github.com/ShellyStudio/shelly-sdk) gives projects HTTP routes and WebSockets, a SQLite database, a key-value store, background jobs, settings, files on your volumes, devices, live updates and notifications.
 
 ## Development
 
 The app is [Tauri 2](https://tauri.app) with React and TypeScript. It needs the SDK types next to it:
 
 ```sh
-git clone https://github.com/ShellySoftware/shelly.git
-git clone https://github.com/ShellySoftware/shelly-sdk.git
+git clone https://github.com/ShellyStudio/shelly.git
+git clone https://github.com/ShellyStudio/shelly-sdk.git
 cd shelly
 npm ci
 npm run tauri dev
@@ -163,4 +163,4 @@ Both are signed with the same key; the app and the core refuse updates that are 
 
 ## License
 
-The Shelly app and the [SDK](https://github.com/ShellySoftware/shelly-sdk) are open source under the [MIT License](LICENSE). The server core is distributed as signed builds under the Shelly Core License, which comes inside every core release — it is free to use on your own computers.
+The Shelly app and the [SDK](https://github.com/ShellyStudio/shelly-sdk) are open source under the [MIT License](LICENSE). The server core is distributed as signed builds under the Shelly Core License, which comes inside every core release — it is free to use on your own computers.

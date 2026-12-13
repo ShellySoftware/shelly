@@ -11,7 +11,7 @@ const SAMPLE_TYPES: Record<string, string> = {
 }
 
 if (!existsSync(path.join(sdkDir, "typescript", "index.d.ts"))) {
-	throw new Error(`The @shelly/sdk types are not found in ${sdkDir}. Clone ShellySoftware/shelly-sdk next to this folder as ../shelly-sdk or set SHELLY_SDK_DIR.`);
+	throw new Error(`The @shelly/sdk types are not found in ${sdkDir}. Clone ShellyStudio/shelly-sdk next to this folder as ../shelly-sdk or set SHELLY_SDK_DIR.`);
 }
 
 const previewSamples = (): Plugin => ({
