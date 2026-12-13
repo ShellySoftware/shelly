@@ -39,6 +39,16 @@ pub async fn local_server_start(app: AppHandle, port: u16) -> Result<(), ApiErro
 }
 
 #[tauri::command]
+pub async fn local_server_memory() -> local::MemoryLimit {
+    local::memory().await
+}
+
+#[tauri::command]
+pub async fn local_server_set_memory(limit_gb: Option<u32>, port: u16) -> Result<local::MemoryLimit, ApiError> {
+    local::set_memory(limit_gb, port).await
+}
+
+#[tauri::command]
 pub async fn local_server_stop(app: AppHandle) {
     local::stop(&app).await
 }

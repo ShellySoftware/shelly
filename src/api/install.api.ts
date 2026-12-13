@@ -22,6 +22,11 @@ export interface LocalServerState {
 	isPending: boolean;
 }
 
+export interface LocalMemory {
+	limitGb: number | null;
+	totalGb: number;
+}
+
 export interface InstallProgress {
 	step?: string;
 	line?: string;
@@ -34,6 +39,8 @@ export const installApi = {
 	enableWsl: () => call<"ready" | "restart">("local_server_enable_wsl"),
 	restartComputer: () => call<void>("local_server_restart_computer"),
 	startLocal: (port: number) => call<void>("local_server_start", { port }),
+	localMemory: () => call<LocalMemory>("local_server_memory"),
+	setLocalMemory: (limitGb: number | null, port: number) => call<LocalMemory>("local_server_set_memory", { limitGb, port }),
 	stopLocal: () => call<void>("local_server_stop"),
 	removeLocal: () => call<void>("local_server_remove"),
 	onProgress: (handler: (progress: InstallProgress) => void) => subscribe<InstallProgress>("install:progress", handler)

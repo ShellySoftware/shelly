@@ -2,6 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
+import { IS_MAC } from "@/constants/shortcut.constant";
 import { CheckIcon, CloseIcon } from "@/assets/icons/custom";
 import { ApiError, toApiError } from "@/api/http.api";
 import { installApi, Installed } from "@/api/install.api";
@@ -102,7 +103,7 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 		<AuthLayout
 			screen="install"
 			title={t(isLocal ? "install.local.title" : "install.title")}
-			subtitle={t(isLocal ? "install.local.subtitle" : "install.subtitle")}
+			subtitle={t(isLocal ? (IS_MAC ? "install.local.subtitle-mac" : "install.local.subtitle") : "install.subtitle")}
 		>
 			<div className={routesStyles.form}>
 				<RevealWidget isOpen={phase === "form" && isLocal}>
@@ -121,13 +122,13 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 										weight="w400"
 										className={routesStyles.muted}
 									>
-										{t(`install.local.${fact}-text`)}
+										{t(`install.local.${fact}-text${IS_MAC && fact !== "always-on" ? "-mac" : ""}`)}
 									</StyledTextWidget>
 								</li>
 							))}
 						</ul>
 						<RevealWidget isOpen={wsl === "missing" || wsl === "restart"}>
-							<NoticeWidget tone="warning">{t(wsl === "restart" ? "install.local.wsl-restart" : "install.local.wsl-missing")}</NoticeWidget>
+							<NoticeWidget tone="warning">{t(wsl === "restart" ? "install.local.wsl-restart" : IS_MAC ? "install.local.mac-old" : "install.local.wsl-missing")}</NoticeWidget>
 						</RevealWidget>
 						<RevealWidget isOpen={!!error}>
 							<NoticeWidget>{error}</NoticeWidget>
@@ -139,9 +140,9 @@ export const InstallRoute: React.FC<{ onInstalled: (installed: Installed) => voi
 							<ButtonWidget
 								variant="primary"
 								borderRadius="12px"
-								text={t(wsl === "missing" ? "install.local.wsl-enable" : wsl === "restart" ? "install.local.wsl-restart-button" : "install.local.submit")}
+								text={t(wsl === "missing" && !IS_MAC ? "install.local.wsl-enable" : wsl === "restart" ? "install.local.wsl-restart-button" : "install.local.submit")}
 								isLoading={isEnabling}
-								isDisabled={wsl === "unknown"}
+								isDisabled={wsl === "unknown" || (IS_MAC && wsl === "missing")}
 								onClick={() => (wsl === "missing" ? void enableWsl() : wsl === "restart" ? void installApi.restartComputer() : void start(null))}
 							/>
 							<ButtonWidget

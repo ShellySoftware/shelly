@@ -3,13 +3,14 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import settingsStyles from "./settings.module.scss";
+import { IS_MAC } from "@/constants/shortcut.constant";
 import { Theme, useTheme } from "@/hooks/theme.use";
 import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { autostartApi, AutostartState } from "@/api/autostart.api";
 import { AgentKind, agentsApi, AgentsState } from "@/api/agents.api";
-import { installApi } from "@/api/install.api";
+import { installApi, LocalMemory } from "@/api/install.api";
 import { islandApi, IslandState } from "@/api/island.api";
 import { serverApi } from "@/api/server.api";
 import { backupApi } from "@/api/backup.api";
@@ -640,18 +641,48 @@ const Server: React.FC<{
 
 Server.displayName = "Settings.Server";
 
+const MEMORY_CHOICES = [2, 4, 8, 16];
+
 const LocalServer: React.FC = () => {
 	const { t } = useTranslation();
 	const [isLocal, setIsLocal] = useState(false);
+	const [port, setPort] = useState<number | null>(null);
+	const [memory, setMemory] = useState<LocalMemory | null>(null);
+	const [pendingLimit, setPendingLimit] = useState<number | null | undefined>(undefined);
+	const [isApplying, setIsApplying] = useState(false);
 	const [busy, setBusy] = useState<"stop" | "remove" | null>(null);
 	const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		void Promise.all([serverApi.address(), installApi.localState()])
-			.then(([address, state]) => setIsLocal(localPort(address) !== null && state.isInstalled))
+			.then(([address, state]) => {
+				const found = localPort(address);
+				setPort(found);
+				setIsLocal(found !== null && state.isInstalled);
+				if (found !== null && state.isInstalled) void installApi.localMemory().then(setMemory).catch(() => undefined);
+			})
 			.catch(() => setIsLocal(false));
 	}, []);
+
+	const applyMemory = async () => {
+		if (pendingLimit === undefined || port === null) return;
+		setIsApplying(true);
+		setError(null);
+		try {
+			setMemory(await installApi.setLocalMemory(pendingLimit, port));
+			setPendingLimit(undefined);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		} finally {
+			setIsApplying(false);
+		}
+	}
+
+	const memoryOptions = [
+		{ value: "auto", label: t("settings.local.memory-auto") },
+		...MEMORY_CHOICES.filter(gb => !memory?.totalGb || gb < memory.totalGb).map(gb => ({ value: String(gb), label: t("settings.local.memory-gb", { gb }) }))
+	];
 
 	const stop = async () => {
 		setBusy("stop");
@@ -695,6 +726,20 @@ const LocalServer: React.FC = () => {
 				)}
 			>
 				<div className={settingsStyles.rows}>
+					{memory && (
+						<Row
+							title={t("settings.local.memory")}
+							text={t(IS_MAC ? "settings.local.memory-text-mac" : memory.limitGb ? "settings.local.memory-text" : "settings.local.memory-auto-text", { gb: memory.limitGb ?? Math.floor(memory.totalGb / 2), total: memory.totalGb })}
+						>
+							<SegmentedControlWidget
+								label={t("settings.local.memory")}
+								options={memoryOptions}
+								value={memory.limitGb ? String(memory.limitGb) : "auto"}
+								size="small"
+								onChange={value => busy === null && setPendingLimit(value === "auto" ? null : Number(value))}
+							/>
+						</Row>
+					)}
 					<Row
 						title={t("settings.local.stop")}
 						text={t("settings.local.stop-text")}
@@ -727,6 +772,41 @@ const LocalServer: React.FC = () => {
 					</RevealWidget>
 				</div>
 			</CardWidget>
+			<PopupWidget
+				isOpen={pendingLimit !== undefined}
+				title={t("settings.local.memory-title")}
+				closeLabel={t("settings.close")}
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("settings.cancel")}
+							isDisabled={isApplying}
+							onClick={() => setPendingLimit(undefined)}
+						/>
+						<ButtonWidget
+							variant="primary"
+							borderRadius="12px"
+							text={t("settings.local.memory-apply")}
+							isLoading={isApplying}
+							onClick={() => void applyMemory()}
+						/>
+					</>
+				)}
+				onClose={() => !isApplying && setPendingLimit(undefined)}
+			>
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={settingsStyles.text}
+				>
+					{t(IS_MAC ? "settings.local.memory-confirm-mac" : "settings.local.memory-confirm", { limit: pendingLimit ? t("settings.local.memory-gb", { gb: pendingLimit }) : t("settings.local.memory-auto") })}
+				</StyledTextWidget>
+				<RevealWidget isOpen={!!error}>
+					<NoticeWidget tone="warning">{error}</NoticeWidget>
+				</RevealWidget>
+			</PopupWidget>
 			<PopupWidget
 				isOpen={isConfirmingRemove}
 				title={t("settings.local.remove-title")}

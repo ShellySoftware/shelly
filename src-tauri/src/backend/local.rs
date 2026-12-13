@@ -1,3 +1,7 @@
+use std::io::Read;
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::time::Duration;
+
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
@@ -15,6 +19,65 @@ pub struct LocalState {
     pub is_installed: bool,
     pub is_running: bool,
     pub is_pending: bool
+}
+
+const FIRST_PORT: u16 = 3100;
+const LAST_PORT: u16 = 3199;
+pub(crate) const LOG_LINES: usize = 60;
+const START_TIMEOUT: Duration = Duration::from_secs(180);
+
+pub(crate) fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).replace('\0', "")
+}
+
+pub(crate) fn read_lines(source: Option<impl Read>, mut on_line: impl FnMut(&str)) {
+    let Some(mut source) = source else { return };
+    let mut pending: Vec<u8> = Vec::new();
+    let mut buffer = [0u8; 4096];
+    let mut flush = |pending: &mut Vec<u8>| {
+        let line = installer::strip_ansi(&text(pending));
+        pending.clear();
+        if !line.trim().is_empty() {
+            on_line(line.trim_end());
+        }
+    };
+    while let Ok(count) = source.read(&mut buffer) {
+        if count == 0 {
+            break;
+        }
+        for byte in &buffer[..count] {
+            if *byte == b'\n' || *byte == b'\r' {
+                flush(&mut pending);
+            } else {
+                pending.push(*byte);
+            }
+        }
+    }
+    flush(&mut pending);
+}
+
+fn is_answering(port: u16) -> bool {
+    let targets = [SocketAddr::from(([127, 0, 0, 1], port)), SocketAddr::from(([0, 0, 0, 0, 0, 0, 0, 1], port))];
+    targets.iter().any(|target| TcpStream::connect_timeout(target, Duration::from_millis(200)).is_ok())
+}
+
+fn is_free(port: u16) -> bool {
+    !is_answering(port) && TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port))).is_ok() && TcpListener::bind(("0.0.0.0", port)).is_ok()
+}
+
+pub fn free_port() -> u16 {
+    (FIRST_PORT..=LAST_PORT).find(|port| is_free(*port)).unwrap_or(FIRST_PORT)
+}
+
+pub fn wait_port(port: u16) -> bool {
+    let deadline = std::time::Instant::now() + START_TIMEOUT;
+    while std::time::Instant::now() < deadline {
+        if is_answering(port) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    false
 }
 
 fn remember(app: &AppHandle, is_local: bool) {
@@ -47,7 +110,7 @@ fn is_remembered(app: &AppHandle) -> bool {
 }
 
 pub async fn state() -> LocalState {
-    tauri::async_runtime::spawn_blocking(wsl::state).await.unwrap_or(LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false, is_pending: false })
+    tauri::async_runtime::spawn_blocking(host::state).await.unwrap_or(LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false, is_pending: false })
 }
 
 pub async fn status(app: &AppHandle) -> LocalState {
@@ -58,7 +121,7 @@ pub async fn enable(app: &AppHandle) -> Result<&'static str, ApiError> {
     if state().await.has_wsl {
         return Ok("ready");
     }
-    match tauri::async_runtime::spawn_blocking(wsl::enable).await {
+    match tauri::async_runtime::spawn_blocking(host::enable).await {
         Ok(Ok(_)) => {
             set_pending(app, true);
             Ok("restart")
@@ -69,7 +132,7 @@ pub async fn enable(app: &AppHandle) -> Result<&'static str, ApiError> {
 }
 
 pub fn restart_computer() {
-    wsl::restart_computer();
+    host::restart_computer();
 }
 
 pub async fn install(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<Installed, ApiError> {
@@ -80,7 +143,7 @@ pub async fn install(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Resu
 }
 
 async fn core_archive(progress: &(dyn Fn(Value) + Sync)) -> Result<Vec<u8>, ApiError> {
-    if let Some(archive) = tauri::async_runtime::spawn_blocking(wsl::dev_archive).await.ok().flatten() {
+    if let Some(archive) = tauri::async_runtime::spawn_blocking(host::dev_archive).await.ok().flatten() {
         progress(json!({ "line": "Shelly core from the local sources" }));
         return Ok(archive);
     }
@@ -100,29 +163,20 @@ async fn install_inner(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Re
     }
     if !current.is_installed {
         progress(json!({ "step": "distro" }));
-        let emit = |line: String| progress(json!({ "line": line }));
-        match crate::backend::updates::latest_wsl_image().await {
-            Ok(Some(image)) => {
-                progress(json!({ "line": format!("Shelly Linux image {}", image.version) }));
-                let folder = app.path().app_local_data_dir().map_err(|_| installer::error("install-failed", json!({})))?.join("wsl");
-                tauri::async_runtime::spawn_blocking(move || wsl::import(&folder, &image.archive)).await.unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))?;
-            }
-            Err(error) if error.code == "update-signature" => return Err(error),
-            _ => wsl::create(&emit)?
-        }
+        create_server(app, progress).await?;
     }
     progress(json!({ "step": "download" }));
     let archive = core_archive(progress).await?;
     progress(json!({ "step": "upload" }));
-    let port = wsl::free_port();
+    let port = free_port();
     let (lines, log, status) = std::thread::scope(|scope| {
         scope.spawn(|| {
-            wsl::configure()?;
-            wsl::keep_alive();
-            wsl::upload(&archive)?;
+            host::configure()?;
+            host::keep_alive();
+            host::upload(&archive)?;
             progress(json!({ "step": "start" }));
             let mut lines = installer::Lines::default();
-            let (log, status) = wsl::run_installer(port, |line| lines.read(line, progress))?;
+            let (log, status) = host::run_installer(port, |line| lines.read(line, progress))?;
             Ok::<_, ApiError>((lines, log, status))
         }).join().unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))
     })?;
@@ -135,58 +189,189 @@ async fn install_inner(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Re
     }
 }
 
+fn local_root(app: &AppHandle) -> Result<std::path::PathBuf, ApiError> {
+    app.path().app_local_data_dir().map_err(|_| installer::error("install-failed", json!({})))
+}
+
+#[cfg(target_os = "windows")]
+async fn create_server(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<(), ApiError> {
+    let emit = |line: String| progress(json!({ "line": line }));
+    match crate::backend::updates::latest_wsl_image().await {
+        Ok(Some(image)) => {
+            progress(json!({ "line": format!("Shelly Linux image {}", image.version) }));
+            let folder = local_root(app)?.join("wsl");
+            tauri::async_runtime::spawn_blocking(move || wsl::import(&folder, &image.archive)).await.unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))
+        }
+        Err(error) if error.code == "update-signature" => Err(error),
+        _ => wsl::create(&emit)
+    }
+}
+
+#[cfg(target_os = "macos")]
+async fn create_server(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<(), ApiError> {
+    let emit = |line: String| progress(json!({ "line": line }));
+    crate::backend::lima::create(local_root(app)?.join("vm"), &emit).await
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+async fn create_server(_app: &AppHandle, _progress: &(dyn Fn(Value) + Sync)) -> Result<(), ApiError> {
+    Err(installer::error("local-unsupported", json!({})))
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryLimit {
+    pub limit_gb: Option<u32>,
+    pub total_gb: u32
+}
+
+pub async fn memory() -> MemoryLimit {
+    tauri::async_runtime::spawn_blocking(|| MemoryLimit { limit_gb: host::memory_limit(), total_gb: host::total_memory_gb() })
+        .await
+        .unwrap_or(MemoryLimit { limit_gb: None, total_gb: 0 })
+}
+
+pub async fn set_memory(limit_gb: Option<u32>, port: u16) -> Result<MemoryLimit, ApiError> {
+    let total = host::total_memory_gb();
+    if limit_gb.is_some_and(|limit| limit < 2 || (total > 0 && limit >= total)) {
+        return Err(installer::error("local-memory-invalid", json!({})));
+    }
+    let is_up = tauri::async_runtime::spawn_blocking(move || {
+        host::set_memory_limit(limit_gb)?;
+        host::restart_all();
+        Ok::<_, ApiError>(wait_port(port))
+    }).await.unwrap_or_else(|_| Err(installer::error("local-start-failed", json!({}))))?;
+    if !is_up {
+        return Err(installer::error("local-start-failed", json!({})));
+    }
+    Ok(memory().await)
+}
+
+fn section_of(line: &str) -> Option<String> {
+    let trimmed = line.trim();
+    (trimmed.starts_with('[') && trimmed.ends_with(']')).then(|| trimmed[1..trimmed.len() - 1].trim().to_lowercase())
+}
+
+fn is_memory_line(line: &str) -> bool {
+    line.split_once('=').is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case("memory"))
+}
+
+fn memory_in(text: &str) -> Option<u32> {
+    let mut section = String::new();
+    for line in text.lines() {
+        if let Some(name) = section_of(line) {
+            section = name;
+            continue;
+        }
+        if section == "wsl2" && is_memory_line(line) {
+            let value = line.split_once('=')?.1.trim().to_uppercase();
+            let number: f64 = value.trim_end_matches(char::is_alphabetic).trim().parse().ok()?;
+            let gb = if value.ends_with("MB") { number / 1024.0 } else if value.ends_with("TB") { number * 1024.0 } else { number };
+            return Some(gb.round() as u32);
+        }
+    }
+    None
+}
+
+fn insert_setting(lines: &mut Vec<String>, setting: &Option<String>) {
+    let Some(setting) = setting else { return };
+    let at = lines.iter().rposition(|line| !line.trim().is_empty()).map(|index| index + 1).unwrap_or(lines.len());
+    lines.insert(at, setting.clone());
+}
+
+fn with_memory(text: &str, limit_gb: Option<u32>) -> String {
+    let setting = limit_gb.map(|limit| format!("memory={limit}GB"));
+    let mut lines: Vec<String> = Vec::new();
+    let mut section = String::new();
+    let mut has_section = false;
+    for line in text.lines() {
+        if let Some(name) = section_of(line) {
+            if section == "wsl2" {
+                insert_setting(&mut lines, &setting);
+            }
+            has_section |= name == "wsl2";
+            section = name;
+            lines.push(line.to_string());
+            continue;
+        }
+        if section == "wsl2" && is_memory_line(line) {
+            continue;
+        }
+        lines.push(line.to_string());
+    }
+    if section == "wsl2" {
+        insert_setting(&mut lines, &setting);
+    }
+    if !has_section {
+        if let Some(setting) = setting {
+            if lines.last().is_some_and(|line| !line.trim().is_empty()) {
+                lines.push(String::new());
+            }
+            lines.push("[wsl2]".to_string());
+            lines.push(setting);
+        }
+    }
+    let mut result = lines.join("\r\n");
+    result.push_str("\r\n");
+    result
+}
+
 pub async fn start(app: &AppHandle, port: u16) -> Result<(), ApiError> {
     if !state().await.is_installed {
         return Err(installer::error("local-missing", json!({})));
     }
     remember(app, true);
     let is_up = tauri::async_runtime::spawn_blocking(move || {
-        wsl::keep_alive();
-        wsl::wait_port(port)
+        host::keep_alive();
+        wait_port(port)
     }).await.unwrap_or(false);
     if is_up { Ok(()) } else { Err(installer::error("local-start-failed", json!({}))) }
 }
 
 pub async fn stop(app: &AppHandle) {
     remember(app, false);
-    let _ = tauri::async_runtime::spawn_blocking(wsl::stop).await;
+    let _ = tauri::async_runtime::spawn_blocking(host::stop).await;
 }
 
 pub async fn remove(app: &AppHandle) -> Result<(), ApiError> {
     remember(app, false);
-    let is_removed = tauri::async_runtime::spawn_blocking(wsl::remove).await.unwrap_or(false);
+    let is_removed = tauri::async_runtime::spawn_blocking(host::remove).await.unwrap_or(false);
     if is_removed { Ok(()) } else { Err(installer::error("local-remove-failed", json!({}))) }
 }
 
 pub fn setup(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if let Ok(root) = local_root(app) {
+        crate::backend::lima::init(root.join("vm"));
+    }
     if !is_remembered(app) {
         return;
     }
-    std::thread::spawn(wsl::keep_alive);
+    std::thread::spawn(host::keep_alive);
 }
+
+#[cfg(target_os = "windows")]
+use wsl as host;
+
+#[cfg(target_os = "macos")]
+use crate::backend::lima as host;
 
 #[cfg(target_os = "windows")]
 mod wsl {
     use std::collections::VecDeque;
     use std::io::{Read, Write};
-    use std::net::{SocketAddr, TcpListener, TcpStream};
-    use std::time::Duration;
     use std::os::windows::process::CommandExt;
     use std::process::{Child, Command, Stdio};
     use std::sync::Mutex;
 
     use serde_json::json;
 
-    use super::LocalState;
+    use super::{read_lines, text, LocalState, LOG_LINES};
     use crate::backend::api::ApiError;
     use crate::backend::installer;
 
     const DISTRO: &str = "shelly-core";
     const NO_WINDOW: u32 = 0x0800_0000;
-    const FIRST_PORT: u16 = 3100;
-    const LAST_PORT: u16 = 3199;
-    const LOG_LINES: usize = 60;
-    const START_TIMEOUT: Duration = Duration::from_secs(120);
     const WSL_CONF: &str = "grep -q '^appendWindowsPath=false' /etc/wsl.conf 2>/dev/null && exit 0; printf '[boot]\\nsystemd=true\\n\\n[interop]\\nappendWindowsPath=false\\n' > /etc/wsl.conf && exit 3";
     const UPLOAD: &str = r#"rm -rf /root/.shelly-install && mkdir -p /root/.shelly-install && tar -xzf - -C /root/.shelly-install && sed -i 's/\r$//' /root/.shelly-install/scripts/*.sh"#;
 
@@ -196,10 +381,6 @@ mod wsl {
         let mut command = Command::new("wsl.exe");
         command.env("WSL_UTF8", "1").creation_flags(NO_WINDOW).stdin(Stdio::null());
         command
-    }
-
-    fn text(bytes: &[u8]) -> String {
-        String::from_utf8_lossy(bytes).replace('\0', "")
     }
 
     fn names(running: bool) -> Vec<String> {
@@ -318,32 +499,6 @@ mod wsl {
         }
     }
 
-    fn read_lines(source: Option<impl Read>, mut on_line: impl FnMut(&str)) {
-        let Some(mut source) = source else { return };
-        let mut pending: Vec<u8> = Vec::new();
-        let mut buffer = [0u8; 4096];
-        let mut flush = |pending: &mut Vec<u8>| {
-            let line = installer::strip_ansi(&text(pending));
-            pending.clear();
-            if !line.trim().is_empty() {
-                on_line(line.trim_end());
-            }
-        };
-        while let Ok(count) = source.read(&mut buffer) {
-            if count == 0 {
-                break;
-            }
-            for byte in &buffer[..count] {
-                if *byte == b'\n' || *byte == b'\r' {
-                    flush(&mut pending);
-                } else {
-                    pending.push(*byte);
-                }
-            }
-        }
-        flush(&mut pending);
-    }
-
     pub fn keep_alive() {
         let Ok(mut keeper) = KEEPER.lock() else { return };
         if let Some(child) = keeper.as_mut() {
@@ -362,6 +517,38 @@ mod wsl {
         }
     }
 
+    fn wslconfig() -> Option<std::path::PathBuf> {
+        std::env::var_os("USERPROFILE").map(|home| std::path::PathBuf::from(home).join(".wslconfig"))
+    }
+
+    pub fn memory_limit() -> Option<u32> {
+        super::memory_in(&std::fs::read_to_string(wslconfig()?).ok()?)
+    }
+
+    pub fn set_memory_limit(limit_gb: Option<u32>) -> Result<(), ApiError> {
+        let path = wslconfig().ok_or_else(|| failed(vec!["no user profile".to_string()]))?;
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        if text.is_empty() && limit_gb.is_none() {
+            return Ok(());
+        }
+        std::fs::write(&path, super::with_memory(&text, limit_gb)).map_err(|_| failed(vec!["could not write .wslconfig".to_string()]))
+    }
+
+    pub fn total_memory_gb() -> u32 {
+        use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut status = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+        if unsafe { GlobalMemoryStatusEx(&mut status) }.is_err() {
+            return 0;
+        }
+        (status.ullTotalPhys as f64 / 1024.0 / 1024.0 / 1024.0).round() as u32
+    }
+
+    pub fn restart_all() {
+        release();
+        let _ = wsl().arg("--shutdown").output();
+        keep_alive();
+    }
+
     pub fn stop() {
         release();
         let _ = wsl().args(["--terminate", DISTRO]).output();
@@ -371,17 +558,6 @@ mod wsl {
         release();
         let _ = wsl().args(["--terminate", DISTRO]).output();
         wsl().args(["--unregister", DISTRO]).output().map(|output| output.status.success()).unwrap_or(false) && !names(false).iter().any(|name| name == DISTRO)
-    }
-
-    pub fn wait_port(port: u16) -> bool {
-        let deadline = std::time::Instant::now() + START_TIMEOUT;
-        while std::time::Instant::now() < deadline {
-            if is_answering(port) {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(500));
-        }
-        false
     }
 
     pub fn upload(archive: &[u8]) -> Result<(), ApiError> {
@@ -394,19 +570,6 @@ mod wsl {
             return Ok(());
         }
         Err(failed(text(&output.stderr).lines().map(str::to_string).collect()))
-    }
-
-    fn is_answering(port: u16) -> bool {
-        let targets = [SocketAddr::from(([127, 0, 0, 1], port)), SocketAddr::from(([0, 0, 0, 0, 0, 0, 0, 1], port))];
-        targets.iter().any(|target| TcpStream::connect_timeout(target, Duration::from_millis(200)).is_ok())
-    }
-
-    fn is_free(port: u16) -> bool {
-        !is_answering(port) && TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port))).is_ok() && TcpListener::bind(("0.0.0.0", port)).is_ok()
-    }
-
-    pub fn free_port() -> u16 {
-        (FIRST_PORT..=LAST_PORT).find(|port| is_free(*port)).unwrap_or(FIRST_PORT)
     }
 
     pub fn run_installer(port: u16, mut on_line: impl FnMut(&str)) -> Result<(Vec<String>, bool), ApiError> {
@@ -443,25 +606,21 @@ mod wsl {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
-mod wsl {
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+mod host {
     use super::LocalState;
     use crate::backend::api::ApiError;
     use crate::backend::installer;
+
+    fn unsupported() -> ApiError {
+        installer::error("local-unsupported", serde_json::json!({}))
+    }
 
     pub fn state() -> LocalState {
         LocalState { is_supported: false, has_wsl: false, is_installed: false, is_running: false, is_pending: false }
     }
 
-    pub fn create(_emit: &dyn Fn(String)) -> Result<(), ApiError> {
-        Err(installer::error("local-unsupported", serde_json::json!({})))
-    }
-
     pub fn keep_alive() {}
-
-    pub fn import(_folder: &std::path::Path, _archive: &[u8]) -> Result<(), ApiError> {
-        Err(installer::error("local-unsupported", serde_json::json!({})))
-    }
 
     pub fn enable() -> Result<u32, bool> {
         Err(false)
@@ -471,28 +630,34 @@ mod wsl {
 
     pub fn stop() {}
 
+    pub fn memory_limit() -> Option<u32> {
+        None
+    }
+
+    pub fn set_memory_limit(_limit_gb: Option<u32>) -> Result<(), ApiError> {
+        Err(unsupported())
+    }
+
+    pub fn total_memory_gb() -> u32 {
+        0
+    }
+
+    pub fn restart_all() {}
+
     pub fn remove() -> bool {
         false
     }
 
-    pub fn wait_port(_port: u16) -> bool {
-        false
-    }
-
     pub fn configure() -> Result<(), ApiError> {
-        Err(installer::error("local-unsupported", serde_json::json!({})))
+        Err(unsupported())
     }
 
     pub fn upload(_archive: &[u8]) -> Result<(), ApiError> {
-        Err(installer::error("local-unsupported", serde_json::json!({})))
-    }
-
-    pub fn free_port() -> u16 {
-        3100
+        Err(unsupported())
     }
 
     pub fn run_installer(_port: u16, _on_line: impl FnMut(&str)) -> Result<(Vec<String>, bool), ApiError> {
-        Err(installer::error("local-unsupported", serde_json::json!({})))
+        Err(unsupported())
     }
 
     pub fn dev_archive() -> Option<Vec<u8>> {
@@ -503,6 +668,26 @@ mod wsl {
 #[cfg(all(test, target_os = "windows"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_other_wslconfig_settings() {
+        let text = "[wsl2]\r\nprocessors=4\r\nmemory=6GB\r\n\r\n[experimental]\r\nautoMemoryReclaim=gradual\r\n";
+        assert_eq!(memory_in(text), Some(6));
+        let changed = with_memory(text, Some(4));
+        assert_eq!(changed, "[wsl2]\r\nprocessors=4\r\nmemory=4GB\r\n\r\n[experimental]\r\nautoMemoryReclaim=gradual\r\n");
+        assert_eq!(memory_in(&changed), Some(4));
+        let removed = with_memory(text, None);
+        assert_eq!(memory_in(&removed), None);
+        assert!(removed.contains("processors=4") && removed.contains("autoMemoryReclaim=gradual"));
+    }
+
+    #[test]
+    fn adds_the_wsl2_section_when_missing() {
+        assert_eq!(with_memory("", Some(4)), "[wsl2]\r\nmemory=4GB\r\n");
+        assert_eq!(with_memory("[experimental]\nsparseVhd=true\n", Some(8)), "[experimental]\r\nsparseVhd=true\r\n\r\n[wsl2]\r\nmemory=8GB\r\n");
+        assert_eq!(memory_in("[wsl2]\nmemory = 4096MB\n"), Some(4));
+        assert_eq!(memory_in("[experimental]\nmemory=4GB\n"), None);
+    }
 
     #[test]
     #[ignore]
@@ -519,7 +704,7 @@ mod tests {
         let archive = wsl::dev_archive().expect("archive");
         println!("archive {} bytes", archive.len());
         wsl::upload(&archive).expect("upload");
-        let port = wsl::free_port();
+        let port = free_port();
         println!("port {port}");
         let mut lines = installer::Lines::default();
         let (log, status) = wsl::run_installer(port, |line| lines.read(line, &emit)).expect("installer");

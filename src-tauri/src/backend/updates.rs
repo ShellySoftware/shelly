@@ -299,6 +299,11 @@ pub async fn latest_core() -> Result<CoreRelease, ApiError> {
     Err(ApiError::new(0, "no-core-release"))
 }
 
+#[cfg(any(target_os = "macos", test))]
+pub async fn download_file(url: &str) -> Result<Vec<u8>, ApiError> {
+    download(url).await
+}
+
 pub async fn latest_wsl_image() -> Result<Option<WslImage>, ApiError> {
     let failed = || ApiError::new(0, "core-download");
     let source = source();

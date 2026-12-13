@@ -2,6 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import routesStyles from "./routes.module.scss";
+import { IS_MAC } from "@/constants/shortcut.constant";
 import { DeleteIcon } from "@/assets/icons/iconly/bold";
 import { serverApi } from "@/api/server.api";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -229,7 +230,7 @@ export const ServerRoute: React.FC<{
 									weight="w400"
 									className={routesStyles.muted}
 								>
-									{t("server.install-local-text")}
+									{t(IS_MAC ? "server.install-local-text-mac" : "server.install-local-text")}
 								</StyledTextWidget>
 							</span>
 						</button>

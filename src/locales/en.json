@@ -2051,7 +2051,17 @@
 			"remove-button": "Remove",
 			"remove-title": "Remove the server from this computer?",
 			"remove-confirm": "Projects, files, users and settings of this server are deleted for good and can be brought back only from a backup. The disk space is freed.",
-			"remove-confirm-button": "Remove for good"
+			"remove-confirm-button": "Remove for good",
+			"memory": "Memory",
+			"memory-auto": "Auto",
+			"memory-gb": "{{gb}} GB",
+			"memory-text": "Linux on this computer takes no more than {{gb}} GB of {{total}} GB. The limit is shared by all of WSL, Docker Desktop included.",
+			"memory-auto-text": "Without its own limit Windows gives Linux up to half of the memory — about {{gb}} GB of {{total}} GB.",
+			"memory-title": "Change the server memory?",
+			"memory-confirm": "Shelly writes the limit “{{limit}}” to .wslconfig and restarts WSL. The server is unavailable for about 10 seconds, and other Linux programs on this computer, such as Docker Desktop, stop and start again. Other WSL settings stay as they are.",
+			"memory-apply": "Apply and restart",
+			"memory-text-mac": "The server virtual machine takes {{gb}} GB of the Mac's {{total}} GB of memory.",
+			"memory-confirm-mac": "Shelly stops the server virtual machine, sets its memory to “{{limit}}” and starts it again. The server is unavailable for about a minute."
 		}
 	},
 	"errors": {
@@ -2152,7 +2162,8 @@
 		"local-start-failed": "The server did not answer in two minutes. Try again or restart the computer.",
 		"local-remove-failed": "Could not remove the server. Close programs that use WSL and try again.",
 		"wsl-denied": "Windows did not get administrator permission. Press “Turn on WSL” again and confirm the prompt.",
-		"wsl-enable-failed": "Could not turn on WSL. Check that virtualization is on in the BIOS and try again."
+		"wsl-enable-failed": "Could not turn on WSL. Check that virtualization is on in the BIOS and try again.",
+		"local-memory-invalid": "This limit does not fit: it needs 2 GB or more and less than all of the computer's memory."
 	},
 	"device": {
 		"browser": "Browser"
@@ -2186,7 +2197,8 @@
 		"install": "Install Shelly on a computer in the network",
 		"install-text": "Ubuntu or Debian with SSH: the app sets everything up",
 		"install-local": "Install Shelly on this computer",
-		"install-local-text": "No separate server needed: Shelly sets everything up in WSL"
+		"install-local-text": "No separate server needed: Shelly sets everything up in WSL",
+		"install-local-text-mac": "No separate server: Shelly sets everything up in a virtual machine"
 	},
 	"install": {
 		"title": "Install Shelly",
@@ -2240,7 +2252,11 @@
 			"wsl-missing": "The server needs the Windows Subsystem for Linux (WSL), and it is off on this computer. Shelly turns it on: Windows asks for administrator permission, then a restart is needed.",
 			"wsl-enable": "Turn on WSL",
 			"wsl-restart": "WSL is on. Restart the computer and open Shelly again — the installation continues by itself.",
-			"wsl-restart-button": "Restart the computer"
+			"wsl-restart-button": "Restart the computer",
+			"subtitle-mac": "Shelly downloads Lima, sets up a small Linux virtual machine on the built-in macOS virtualization and runs the server inside it. Everything happens by itself, you only need to wait.",
+			"resources-text-mac": "Plus what projects and files take. The virtual machine runs in the background until you stop it in the settings.",
+			"backups-text-mac": "The data lives in the virtual machine disk. If you buy a separate server later, move everything with a backup.",
+			"mac-old": "A server on this Mac needs macOS 13 Ventura or newer — it has the built-in virtualization Linux runs on."
 		}
 	},
 	"updates": {
