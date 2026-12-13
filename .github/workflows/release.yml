@@ -52,7 +52,9 @@ jobs:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: shelly/src-tauri
+          workspaces: |
+            shelly/src-tauri
+            shelly/installer/src-tauri
       - name: Linux packages
         if: matrix.platform == 'ubuntu-22.04'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -80,6 +82,19 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+      - name: The Shelly installer with the standard installer inside
+        if: matrix.platform == 'windows-latest'
+        working-directory: shelly/installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.releases.outputs.token }}
+        run: |
+          version="$(node -p "require('../src-tauri/tauri.conf.json').version")"
+          setup="$(ls ../src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)"
+          export SHELLY_SETUP="$(cygpath -w "$(realpath "$setup")")"
+          node ../node_modules/@tauri-apps/cli/tauri.js build --no-bundle
+          cp src-tauri/target/release/shelly-setup.exe "Shelly-Setup-$version.exe"
+          gh release upload "$GITHUB_REF_NAME" "Shelly-Setup-$version.exe" --clobber --repo ShellySoftware/shelly
 
   publish:
     needs: build

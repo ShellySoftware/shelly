@@ -38,7 +38,9 @@ pub struct Settings {
     #[serde(default)]
     pub agent_sounds: Option<bool>,
     #[serde(default)]
-    pub widgets: Vec<crate::application::ui::widgets::PlacedWidget>
+    pub widgets: Vec<crate::application::ui::widgets::PlacedWidget>,
+    #[serde(default)]
+    pub welcomed: Option<bool>
 }
 
 impl Settings {

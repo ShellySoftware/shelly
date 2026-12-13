@@ -22,6 +22,70 @@ pub fn app_set_language(app: AppHandle, language: String) -> Result<(), ApiError
     Ok(())
 }
 
+#[tauri::command]
+pub fn app_language(app: AppHandle) -> Option<String> {
+    let state = app.state::<AppState>();
+    let settings = state.settings.lock().ok()?;
+    settings.language.as_deref().and_then(Language::parse).map(|language| language.code().to_string())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Welcome {
+    is_needed: bool,
+    can_add_to_menu: bool
+}
+
+fn appimage() -> Option<std::path::PathBuf> {
+    if cfg!(target_os = "linux") {
+        std::env::var_os("APPIMAGE").map(std::path::PathBuf::from)
+    } else {
+        None
+    }
+}
+
+#[tauri::command]
+pub fn app_welcome(app: AppHandle) -> Welcome {
+    let state = app.state::<AppState>();
+    let is_fresh = state.settings.lock().map(|settings| settings.welcomed != Some(true) && settings.servers.is_empty()).unwrap_or(false);
+    Welcome { is_needed: !cfg!(windows) && is_fresh, can_add_to_menu: appimage().is_some() }
+}
+
+#[tauri::command]
+pub fn app_finish_welcome(app: AppHandle, is_in_menu: bool) -> Result<(), ApiError> {
+    if is_in_menu {
+        if let Some(image) = appimage() {
+            add_to_menu(&app, &image).map_err(|_| ApiError::new(0, "storage"))?;
+        }
+    }
+    let state = app.state::<AppState>();
+    let mut settings = state.settings.lock().map_err(|_| ApiError::new(0, "storage"))?;
+    settings.welcomed = Some(true);
+    settings::save(&state.data_dir, &settings).map_err(|_| ApiError::new(0, "storage"))
+}
+
+const MENU_ICON: &[u8] = include_bytes!("../../icons/128x128@2x.png");
+
+fn menu_entry(image: &str, icon: &str) -> String {
+    let quoted = image.replace('\\', "\\\\").replace('"', "\\\"").replace('`', "\\`").replace('$', "\\$");
+    let line = |text: &str| text.replace(['\n', '\r'], " ");
+    format!(
+        "[Desktop Entry]\nType=Application\nName=Shelly\nComment=Home server\nExec=\"{quoted}\"\nIcon={}\nTerminal=false\nCategories=Utility;Network;\nStartupWMClass=shelly\n",
+        line(icon)
+    )
+}
+
+fn add_to_menu(app: &AppHandle, image: &std::path::Path) -> Result<(), String> {
+    let data = app.path().data_dir().map_err(|error| error.to_string())?;
+    let icon = app.state::<AppState>().data_dir.join("shelly.png");
+    std::fs::create_dir_all(icon.parent().ok_or("storage")?).map_err(|error| error.to_string())?;
+    std::fs::write(&icon, MENU_ICON).map_err(|error| error.to_string())?;
+    let folder = data.join("applications");
+    std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    let entry = menu_entry(&image.display().to_string(), &icon.display().to_string());
+    std::fs::write(folder.join("shelly.desktop"), entry).map_err(|error| error.to_string())
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceNotifications {
@@ -95,4 +159,18 @@ pub fn app_open_github(path: String) -> Result<(), ApiError> {
     #[cfg(all(unix, not(target_os = "macos")))]
     let result = std::process::Command::new("xdg-open").arg(&url).spawn();
     result.map(|_| ()).map_err(|_| ApiError::new(0, "unknown"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::menu_entry;
+
+    #[test]
+    fn writes_a_menu_entry_for_the_appimage() {
+        let entry = menu_entry("/home/me/Apps/Shelly \"new\"$.AppImage", "/home/me/.local/share/app.shelly.desktop/shelly.png");
+        assert!(entry.starts_with("[Desktop Entry]\n"));
+        assert!(entry.contains("Exec=\"/home/me/Apps/Shelly \\\"new\\\"\\$.AppImage\"\n"));
+        assert!(entry.contains("Icon=/home/me/.local/share/app.shelly.desktop/shelly.png\n"));
+        assert!(entry.contains("Name=Shelly\n"));
+    }
 }

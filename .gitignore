@@ -6,6 +6,8 @@ docs/
 *.tsbuildinfo
 
 src-tauri/target/
+installer/src-tauri/target/
+installer/src-tauri/gen/
 src-tauri/gen/
 
 .env

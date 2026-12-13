@@ -19,6 +19,30 @@
 	color: var(--base-color-text-secondary);
 }
 
+.welcome {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-large);
+
+	&__row {
+		display: flex;
+		gap: var(--spacing-medium);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	&__text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	&__hint {
+		color: var(--base-color-text-secondary);
+	}
+}
+
 .submit {
 	display: flex;
 	gap: var(--spacing-medium);

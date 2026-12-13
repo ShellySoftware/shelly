@@ -37,6 +37,16 @@
 			"start": "Start the server"
 		}
 	},
+	"welcome": {
+		"title": "Welcome to Shelly",
+		"subtitle": "A couple of settings before you start. You can change them later in Settings.",
+		"language": "Language",
+		"autostart": "Start when I sign in",
+		"autostart-text": "Shelly starts in the tray and stays connected to the server.",
+		"menu": "Add to the app menu",
+		"menu-text": "Shelly shows up among your apps, and you can pin it to the dock or panel.",
+		"continue": "Continue"
+	},
 	"navigation": {
 		"label": "Sections",
 		"overview": "Overview",

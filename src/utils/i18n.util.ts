@@ -35,9 +35,15 @@ export const setLanguage = (language: Language): void => {
 export const nextLanguage = (language: string): Language => LANGUAGES[(LANGUAGES.indexOf(language as Language) + 1) % LANGUAGES.length];
 
 export const initI18n = (): void => {
-	const language = storedLanguage() ?? browserLanguage();
+	const stored = storedLanguage();
+	const language = stored ?? browserLanguage();
 	document.documentElement.lang = language;
-	void appApi.setLanguage(language).catch(() => undefined);
+	if (stored) void appApi.setLanguage(language).catch(() => undefined);
+	else void appApi.language().then(saved => {
+		const chosen = LANGUAGES.find(item => item === saved);
+		if (chosen) setLanguage(chosen);
+		else void appApi.setLanguage(language).catch(() => undefined);
+	}, () => undefined);
 	window.addEventListener("storage", event => {
 		if (event.key !== LANGUAGE_KEY) return;
 		const changed = storedLanguage();

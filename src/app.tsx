@@ -27,6 +27,8 @@ import { ServerRoute } from "@/routes/server.route";
 import { SettingsRoute } from "@/routes/settings/settings.route";
 import { SetupRoute } from "@/routes/setup.route";
 import { SignInRoute } from "@/routes/sign-in.route";
+import { WelcomeRoute } from "@/routes/welcome.route";
+import { appApi, Welcome } from "@/api/app.api";
 import { ButtonWidget, NoticeWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { localPort } from "@/utils/local-server.util";
@@ -55,6 +57,11 @@ export const App: React.FC = () => {
 	const [isChoosingServer, setIsChoosingServer] = useState(false);
 	const [installedKey, setInstalledKey] = useState<string | null>(null);
 	const [criticalUpdate, setCriticalUpdate] = useState<AppUpdate | null>(null);
+	const [welcome, setWelcome] = useState<Welcome | null | undefined>(undefined);
+
+	useEffect(() => {
+		void appApi.welcome().then(value => setWelcome(value.isNeeded ? value : null), () => setWelcome(null));
+	}, []);
 
 	useEffect(() => {
 		void updatesApi.app(null).then(updates => {
@@ -146,6 +153,15 @@ export const App: React.FC = () => {
 			<UpdateScreen
 				update={criticalUpdate}
 				onSkip={() => setCriticalUpdate(null)}
+			/>
+		);
+	}
+	if (welcome === undefined) return null;
+	if (welcome) {
+		return (
+			<WelcomeRoute
+				welcome={welcome}
+				onDone={() => setWelcome(null)}
 			/>
 		);
 	}
