@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-route
 import routesStyles from "@/routes/routes.module.scss";
 import { RealtimeProvider } from "@/context/realtime.context";
 import { ApiError, toApiError } from "@/api/http.api";
+import { installApi } from "@/api/install.api";
 import { islandApi } from "@/api/island.api";
 import { ownerApi } from "@/api/owner.api";
 import { realtimeApi } from "@/api/realtime.api";
@@ -28,6 +29,7 @@ import { SetupRoute } from "@/routes/setup.route";
 import { SignInRoute } from "@/routes/sign-in.route";
 import { ButtonWidget, NoticeWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { localPort } from "@/utils/local-server.util";
 import { session } from "@/utils/session.util";
 
 const EditorRoute = React.lazy(() => import("@/routes/editor/editor.route").then(module => ({ default: module.EditorRoute })));
@@ -60,6 +62,9 @@ export const App: React.FC = () => {
 		}).catch(() => undefined);
 	}, []);
 	const attemptRef = useRef(0);
+	const [stoppedPort, setStoppedPort] = useState<number | null>(null);
+	const [isStarting, setIsStarting] = useState(false);
+	const [startError, setStartError] = useState<string | null>(null);
 
 	const load = useCallback(async (canLocate = true): Promise<void> => {
 		try {
@@ -91,6 +96,28 @@ export const App: React.FC = () => {
 		const timer = setTimeout(() => void load(), RETRY_DELAYS_MS[Math.min(attemptRef.current - 1, RETRY_DELAYS_MS.length - 1)]);
 		return () => clearTimeout(timer);
 	}, [error, load]);
+
+	useEffect(() => {
+		const port = error?.code === "network" ? localPort(server) : null;
+		if (port === null) {
+			setStoppedPort(null);
+			return;
+		}
+		void installApi.localState().then(state => setStoppedPort(state.isInstalled && !state.isRunning ? port : null), () => setStoppedPort(null));
+	}, [error, server]);
+
+	const startLocal = async (port: number) => {
+		setIsStarting(true);
+		setStartError(null);
+		try {
+			await installApi.startLocal(port);
+			await load();
+		} catch (caught) {
+			setStartError(errorMessage(caught));
+		} finally {
+			setIsStarting(false);
+		}
+	}
 
 	useEffect(() => {
 		if (isSignedIn) setIsSetUp(true);
@@ -151,6 +178,36 @@ export const App: React.FC = () => {
 					</Routes>
 				</BrowserRouter>
 			</RealtimeProvider>
+		);
+	}
+	if (gate instanceof ApiError && stoppedPort !== null) {
+		return (
+			<AuthLayout
+				screen="connection"
+				title={t("connection.local.title")}
+				subtitle={t("connection.local.subtitle")}
+			>
+				{startError && <NoticeWidget tone="warning">{startError}</NoticeWidget>}
+				<div className={clsx(
+					routesStyles.submit,
+					routesStyles["submit--stack"]
+				)}>
+					<ButtonWidget
+						variant="primary"
+						borderRadius="12px"
+						text={t("connection.local.start")}
+						isLoading={isStarting}
+						onClick={() => void startLocal(stoppedPort)}
+					/>
+					<ButtonWidget
+						variant="secondary"
+						borderRadius="12px"
+						text={t("server.change")}
+						isDisabled={isStarting}
+						onClick={() => setIsChoosingServer(true)}
+					/>
+				</div>
+			</AuthLayout>
 		);
 	}
 	if (gate instanceof ApiError) {

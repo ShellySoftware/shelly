@@ -24,6 +24,21 @@ pub async fn local_server_state() -> LocalState {
 }
 
 #[tauri::command]
+pub async fn local_server_start(app: AppHandle, port: u16) -> Result<(), ApiError> {
+    local::start(&app, port).await
+}
+
+#[tauri::command]
+pub async fn local_server_stop(app: AppHandle) {
+    local::stop(&app).await
+}
+
+#[tauri::command]
+pub async fn local_server_remove(app: AppHandle) -> Result<(), ApiError> {
+    local::remove(&app).await
+}
+
+#[tauri::command]
 pub async fn local_server_install(app: AppHandle) -> Result<Installed, ApiError> {
     let progress = |payload| {
         let _ = app.emit("install:progress", payload);

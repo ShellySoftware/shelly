@@ -9,7 +9,9 @@ import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { autostartApi, AutostartState } from "@/api/autostart.api";
 import { AgentKind, agentsApi, AgentsState } from "@/api/agents.api";
+import { installApi } from "@/api/install.api";
 import { islandApi, IslandState } from "@/api/island.api";
+import { serverApi } from "@/api/server.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -31,6 +33,7 @@ import {
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 import { Language, setLanguage } from "@/utils/i18n.util";
+import { localPort } from "@/utils/local-server.util";
 import { serverHost } from "@/utils/server-host.util";
 
 const NOTIFICATIONS: NotificationKey[] = ["disk", "sign-in", "task-failed", "project-stopped", "update"];
@@ -471,6 +474,7 @@ const Server: React.FC<{
 					</Row>
 				</div>
 			</CardWidget>
+			<LocalServer />
 			<Access current={server.address} />
 			<CoreUpdatePopup
 				status={core}
@@ -606,6 +610,133 @@ const Server: React.FC<{
 }
 
 Server.displayName = "Settings.Server";
+
+const LocalServer: React.FC = () => {
+	const { t } = useTranslation();
+	const [isLocal, setIsLocal] = useState(false);
+	const [busy, setBusy] = useState<"stop" | "remove" | null>(null);
+	const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		void Promise.all([serverApi.address(), installApi.localState()])
+			.then(([address, state]) => setIsLocal(localPort(address) !== null && state.isInstalled))
+			.catch(() => setIsLocal(false));
+	}, []);
+
+	const stop = async () => {
+		setBusy("stop");
+		setError(null);
+		try {
+			await installApi.stopLocal();
+			window.location.reload();
+		} catch (caught) {
+			setError(errorMessage(caught));
+			setBusy(null);
+		}
+	}
+
+	const remove = async () => {
+		setBusy("remove");
+		setError(null);
+		try {
+			await installApi.removeLocal();
+			const current = (await serverApi.list()).find(item => item.isCurrent);
+			if (current) await serverApi.remove(current.key);
+			window.location.reload();
+		} catch (caught) {
+			setError(errorMessage(caught));
+			setBusy(null);
+		}
+	}
+
+	if (!isLocal) return null;
+
+	return (
+		<>
+			<CardWidget
+				title={t("settings.local.title")}
+				action={(
+					<TagWidget
+						tone="success"
+						hasDot
+					>
+						{t("settings.local.running")}
+					</TagWidget>
+				)}
+			>
+				<div className={settingsStyles.rows}>
+					<Row
+						title={t("settings.local.stop")}
+						text={t("settings.local.stop-text")}
+					>
+						<ButtonWidget
+							variant="secondary"
+							size="small"
+							borderRadius="12px"
+							text={t("settings.local.stop-button")}
+							isLoading={busy === "stop"}
+							isDisabled={busy !== null}
+							onClick={() => void stop()}
+						/>
+					</Row>
+					<Row
+						title={t("settings.local.remove")}
+						text={t("settings.local.remove-text")}
+					>
+						<ButtonWidget
+							variant="danger"
+							size="small"
+							borderRadius="12px"
+							text={t("settings.local.remove-button")}
+							isDisabled={busy !== null}
+							onClick={() => setIsConfirmingRemove(true)}
+						/>
+					</Row>
+					<RevealWidget isOpen={!!error && !isConfirmingRemove}>
+						<NoticeWidget tone="warning">{error}</NoticeWidget>
+					</RevealWidget>
+				</div>
+			</CardWidget>
+			<PopupWidget
+				isOpen={isConfirmingRemove}
+				title={t("settings.local.remove-title")}
+				closeLabel={t("settings.close")}
+				tone="danger"
+				footer={(
+					<>
+						<ButtonWidget
+							variant="secondary"
+							borderRadius="12px"
+							text={t("settings.cancel")}
+							isDisabled={busy === "remove"}
+							onClick={() => setIsConfirmingRemove(false)}
+						/>
+						<ButtonWidget
+							variant="danger"
+							borderRadius="12px"
+							text={t("settings.local.remove-confirm-button")}
+							isLoading={busy === "remove"}
+							onClick={() => void remove()}
+						/>
+					</>
+				)}
+				onClose={() => busy !== "remove" && setIsConfirmingRemove(false)}
+			>
+				<StyledTextWidget
+					size="s14"
+					weight="w400"
+					className={settingsStyles.text}
+				>
+					{t("settings.local.remove-confirm")}
+				</StyledTextWidget>
+				<RevealWidget isOpen={!!error}>
+					<NoticeWidget tone="warning">{error}</NoticeWidget>
+				</RevealWidget>
+			</PopupWidget>
+		</>
+	);
+}
 
 const Access: React.FC<{ current: string }> = ({ current }) => {
 	const { t } = useTranslation();

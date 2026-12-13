@@ -53,6 +53,9 @@ macro_rules! handler {
             crate::commands::install::install_server,
             crate::commands::install::local_server_state,
             crate::commands::install::local_server_install,
+            crate::commands::install::local_server_remove,
+            crate::commands::install::local_server_start,
+            crate::commands::install::local_server_stop,
             crate::commands::server::server_locate,
 
             crate::commands::session::session_is_signed_in,

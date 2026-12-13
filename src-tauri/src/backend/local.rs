@@ -87,6 +87,29 @@ async fn install_inner(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Re
     }
 }
 
+pub async fn start(app: &AppHandle, port: u16) -> Result<(), ApiError> {
+    if !state().await.is_installed {
+        return Err(installer::error("local-missing", json!({})));
+    }
+    remember(app, true);
+    let is_up = tauri::async_runtime::spawn_blocking(move || {
+        wsl::keep_alive();
+        wsl::wait_port(port)
+    }).await.unwrap_or(false);
+    if is_up { Ok(()) } else { Err(installer::error("local-start-failed", json!({}))) }
+}
+
+pub async fn stop(app: &AppHandle) {
+    remember(app, false);
+    let _ = tauri::async_runtime::spawn_blocking(wsl::stop).await;
+}
+
+pub async fn remove(app: &AppHandle) -> Result<(), ApiError> {
+    remember(app, false);
+    let is_removed = tauri::async_runtime::spawn_blocking(wsl::remove).await.unwrap_or(false);
+    if is_removed { Ok(()) } else { Err(installer::error("local-remove-failed", json!({}))) }
+}
+
 pub fn setup(app: &AppHandle) {
     if !is_remembered(app) {
         return;
@@ -115,6 +138,7 @@ mod wsl {
     const FIRST_PORT: u16 = 3100;
     const LAST_PORT: u16 = 3199;
     const LOG_LINES: usize = 60;
+    const START_TIMEOUT: Duration = Duration::from_secs(120);
     const WSL_CONF: &str = "grep -q '^appendWindowsPath=false' /etc/wsl.conf 2>/dev/null && exit 0; printf '[boot]\\nsystemd=true\\n\\n[interop]\\nappendWindowsPath=false\\n' > /etc/wsl.conf && exit 3";
     const UPLOAD: &str = r#"rm -rf /root/.shelly-install && mkdir -p /root/.shelly-install && tar -xzf - -C /root/.shelly-install && sed -i 's/\r$//' /root/.shelly-install/scripts/*.sh"#;
 
@@ -191,12 +215,7 @@ mod wsl {
         match as_root(WSL_CONF).output().ok().and_then(|output| output.status.code()) {
             Some(0) => Ok(()),
             Some(3) => {
-                if let Ok(mut keeper) = KEEPER.lock() {
-                    if let Some(mut child) = keeper.take() {
-                        let _ = child.kill();
-                    }
-                }
-                let _ = wsl().args(["--terminate", DISTRO]).output();
+                stop();
                 Ok(())
             }
             _ => Err(failed(vec!["could not write /etc/wsl.conf".to_string()]))
@@ -239,6 +258,36 @@ mod wsl {
         *keeper = wsl().args(["-d", DISTRO, "-u", "root", "--", "sleep", "infinity"]).stdout(Stdio::null()).stderr(Stdio::null()).spawn().ok();
     }
 
+    fn release() {
+        if let Ok(mut keeper) = KEEPER.lock() {
+            if let Some(mut child) = keeper.take() {
+                let _ = child.kill();
+            }
+        }
+    }
+
+    pub fn stop() {
+        release();
+        let _ = wsl().args(["--terminate", DISTRO]).output();
+    }
+
+    pub fn remove() -> bool {
+        release();
+        let _ = wsl().args(["--terminate", DISTRO]).output();
+        wsl().args(["--unregister", DISTRO]).output().map(|output| output.status.success()).unwrap_or(false) && !names(false).iter().any(|name| name == DISTRO)
+    }
+
+    pub fn wait_port(port: u16) -> bool {
+        let deadline = std::time::Instant::now() + START_TIMEOUT;
+        while std::time::Instant::now() < deadline {
+            if is_answering(port) {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        false
+    }
+
     pub fn upload(archive: &[u8]) -> Result<(), ApiError> {
         let mut child = as_root(UPLOAD).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|_| failed(vec!["wsl.exe did not start".to_string()]))?;
         if let Some(mut stdin) = child.stdin.take() {
@@ -251,11 +300,13 @@ mod wsl {
         Err(failed(text(&output.stderr).lines().map(str::to_string).collect()))
     }
 
+    fn is_answering(port: u16) -> bool {
+        let targets = [SocketAddr::from(([127, 0, 0, 1], port)), SocketAddr::from(([0, 0, 0, 0, 0, 0, 0, 1], port))];
+        targets.iter().any(|target| TcpStream::connect_timeout(target, Duration::from_millis(200)).is_ok())
+    }
+
     fn is_free(port: u16) -> bool {
-        let address = SocketAddr::from(([127, 0, 0, 1], port));
-        let ipv6 = SocketAddr::from(([0, 0, 0, 0, 0, 0, 0, 1], port));
-        let is_answering = |target: &SocketAddr| TcpStream::connect_timeout(target, Duration::from_millis(200)).is_ok();
-        !is_answering(&address) && !is_answering(&ipv6) && TcpListener::bind(address).is_ok() && TcpListener::bind(("0.0.0.0", port)).is_ok()
+        !is_answering(port) && TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port))).is_ok() && TcpListener::bind(("0.0.0.0", port)).is_ok()
     }
 
     pub fn free_port() -> u16 {
@@ -311,6 +362,16 @@ mod wsl {
     }
 
     pub fn keep_alive() {}
+
+    pub fn stop() {}
+
+    pub fn remove() -> bool {
+        false
+    }
+
+    pub fn wait_port(_port: u16) -> bool {
+        false
+    }
 
     pub fn configure() -> Result<(), ApiError> {
         Err(installer::error("local-unsupported", serde_json::json!({})))

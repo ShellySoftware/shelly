@@ -30,7 +30,12 @@
 		"title": "No connection to the server",
 		"subtitle": "Couldn't reach the Shelly server. Shelly keeps trying by itself — as soon as the server is up, everything opens.",
 		"lost": "No connection · reconnecting",
-		"lost-hint": "What you see may be outdated. Shelly reconnects and refreshes it by itself."
+		"lost-hint": "What you see may be outdated. Shelly reconnects and refreshes it by itself.",
+		"local": {
+			"title": "The server on this computer is stopped",
+			"subtitle": "Start it to open projects, movies and files. It takes up to a minute.",
+			"start": "Start the server"
+		}
 	},
 	"navigation": {
 		"label": "Sections",
@@ -2027,7 +2032,20 @@
 			"expired": "The code has expired. Try again.",
 			"denied": "Access was not allowed on GitHub."
 		},
-		"subtitle-basic": "Sign-in and sessions, the server itself, GitHub, notifications and the look of the app."
+		"subtitle-basic": "Sign-in and sessions, the server itself, GitHub, notifications and the look of the app.",
+		"local": {
+			"title": "Server on this computer",
+			"running": "Running",
+			"stop": "Stop the server",
+			"stop-text": "Projects, movies and files are unavailable until you start the server again. It does not start by itself after a restart either.",
+			"stop-button": "Stop",
+			"remove": "Remove the server from this computer",
+			"remove-text": "Removes Linux, the core, projects and all files of this server. If you need the data, make a backup first.",
+			"remove-button": "Remove",
+			"remove-title": "Remove the server from this computer?",
+			"remove-confirm": "Projects, files, users and settings of this server are deleted for good and can be brought back only from a backup. The disk space is freed.",
+			"remove-confirm-button": "Remove for good"
+		}
 	},
 	"errors": {
 		"network": "The server doesn't respond. Check the address and that Shelly is running.",
@@ -2122,7 +2140,10 @@
 		"wsl-missing": "The Windows Subsystem for Linux (WSL) is not turned on. Open PowerShell as administrator, run wsl --install --no-distribution, restart the computer and try again.",
 		"local-unsupported": "A server on this computer can be installed only on Windows for now.",
 		"agent-config": "Could not change the agent settings. Check that the settings file is not open in another program and holds valid JSON or TOML.",
-		"codex-notify-taken": "The Codex settings already have their own notify. Shelly did not replace it: remove it from ~/.codex/config.toml to see Codex in the island."
+		"codex-notify-taken": "The Codex settings already have their own notify. Shelly did not replace it: remove it from ~/.codex/config.toml to see Codex in the island.",
+		"local-missing": "The server on this computer is gone. Choose another server or install it again.",
+		"local-start-failed": "The server did not answer in two minutes. Try again or restart the computer.",
+		"local-remove-failed": "Could not remove the server. Close programs that use WSL and try again."
 	},
 	"device": {
 		"browser": "Browser"
