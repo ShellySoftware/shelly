@@ -5,7 +5,7 @@ import { AGENT_NAMES, AgentFigure, agentText, agentTime, useAgents } from "./age
 import islandStyles from "./island.module.scss";
 import { PauseIcon, PlayIcon, PlayNextIcon, PlayPreviousIcon } from "@/assets/icons/iconly/bold";
 import { IslandDock, IslandNotice, islandApi } from "@/api/island.api";
-import { MediaAction, mediaApi, NowPlaying } from "@/api/media.api";
+import { FILES_MEDIA_SOURCE, MediaAction, mediaApi, NowPlaying } from "@/api/media.api";
 import { overviewApi } from "@/api/overview.api";
 import { realtimeApi } from "@/api/realtime.api";
 import { serverApi } from "@/api/server.api";
@@ -348,6 +348,7 @@ export const IslandRoute: React.FC = () => {
 	const shownAgent = lead && (lead.state === "asking" || !pulse) ? lead : null;
 	const leadText = shownAgent ? agentText(shownAgent, t) : null;
 	const projectName = (id: string | null): string | null => {
+		if (id === FILES_MEDIA_SOURCE) return t("files.title");
 		const found = projects.find(project => project.id === id);
 		return found ? pickLocalized(found.name, i18n.language) : null;
 	}

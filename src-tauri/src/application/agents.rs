@@ -195,9 +195,20 @@ fn on_claude(event: &Value) {
     }
     if name == "Notification" {
         let message = event.get("message").and_then(Value::as_str).unwrap_or_default().to_lowercase();
-        let is_permission = message.contains("permission");
+        let kind = event.get("notification_type").and_then(Value::as_str).unwrap_or_default();
+        let is_permission = kind == "permission_prompt" || message.contains("permission");
+        let is_idle = kind == "idle_prompt" || message.contains("waiting for your input");
         let Ok(mut agents) = AGENTS.lock() else { return };
         let Some(item) = agents.iter_mut().find(|item| item.key == key) else { return };
+        if is_idle {
+            if item.state != "done" {
+                item.state = "done";
+                item.tool = None;
+                item.detail = None;
+                item.updated_at = now();
+            }
+            return;
+        }
         if item.state != "working" {
             return;
         }

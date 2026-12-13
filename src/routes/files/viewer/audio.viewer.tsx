@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
 import { AudioTags, flacEnd, id3Size, readFlac, readId3, TAG_LIMIT } from "./audio-tags.util";
-import { fetchRange, useMediaState, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
+import { fetchRange, thumbnailOf, useCoverFile, useIslandMedia, useMediaState, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
 import { clockOf } from "./video.viewer";
 import { MusicIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "./viewer-icons";
 import { extensionOf, previewKind } from "@/utils/file-preview.util";
@@ -41,11 +41,13 @@ const peaksOf = async (url: string): Promise<number[]> => {
 	}
 }
 
-export const AudioViewer: React.FC<ViewerProps> = ({ url, entry, siblings, onOpen }) => {
+export const AudioViewer: React.FC<ViewerProps> = ({ url, entry, volume: drive, siblings, onOpen }) => {
 	const { t } = useTranslation();
 	const audioRef = useRef<HTMLAudioElement>(null);
 	const [tags, setTags] = useState<AudioTags | null>(null);
 	const [cover, setCover] = useState<string | null>(null);
+	const [thumbnail, setThumbnail] = useState<string | null>(null);
+	const coverFile = useCoverFile(drive, entry, siblings);
 	const [peaks, setPeaks] = useState<number[] | null>(null);
 	const [volume, setVolume] = useState(0.8);
 	const [isFailed, setIsFailed] = useState(false);
@@ -53,20 +55,31 @@ export const AudioViewer: React.FC<ViewerProps> = ({ url, entry, siblings, onOpe
 	const index = tracks.findIndex(item => item.path === entry.path);
 	const next = tracks[index + 1] ?? null;
 	const previous = index > 0 ? tracks[index - 1] : null;
-	const { time, duration, isPlaying } = useMediaState(audioRef, url, {
+	const mediaState = useMediaState(audioRef, url, {
 		onEnded: () => next && onOpen(next),
 		onError: () => setIsFailed(true)
+	});
+	const { time, duration, isPlaying } = mediaState;
+	useIslandMedia(audioRef, {
+		title: tags?.title ?? entry.name.replace(/\.[^.]+$/, ""),
+		subtitle: [tags?.artist, tags?.album].filter(Boolean).join(" — ") || null,
+		cover: thumbnail ?? coverFile.thumbnail,
+		state: mediaState,
+		onNext: next ? () => onOpen(next) : null,
+		onPrevious: previous ? () => onOpen(previous) : null
 	});
 
 	useEffect(() => {
 		let isActive = true;
 		let made: string | null = null;
+		setThumbnail(null);
 		void tagsOf(url, entry.name).catch(() => null).then(found => {
 			if (!isActive || !found) return;
 			setTags(found);
 			if (found.cover) {
 				made = URL.createObjectURL(found.cover);
 				setCover(made);
+				void thumbnailOf(found.cover).catch(() => null).then(small => isActive && setThumbnail(small));
 			}
 		});
 		if (entry.sizeBytes <= WAVE_LIMIT) void peaksOf(url).then(found => isActive && setPeaks(found)).catch(() => undefined);

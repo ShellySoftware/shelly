@@ -10,6 +10,7 @@ use crate::backend::pages;
 
 pub const SCHEME: &str = "shelly-file";
 const PREVIEW_LIMIT: usize = 8;
+const DEV_ORIGIN: &str = "http://localhost:5180";
 const APP_ORIGINS: [&str; 3] = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
 const FORWARDED_RESPONSE: [header::HeaderName; 3] = [header::CONTENT_TYPE, header::CONTENT_RANGE, header::ACCEPT_RANGES];
 
@@ -52,7 +53,8 @@ fn target_of(app: &AppHandle, key: &str) -> Option<(String, String)> {
 
 fn allowed_origin(request: &Request<Vec<u8>>) -> Option<HeaderValue> {
     let origin = request.headers().get(header::ORIGIN)?;
-    APP_ORIGINS.contains(&origin.to_str().ok()?).then(|| origin.clone())
+    let text = origin.to_str().ok()?;
+    (APP_ORIGINS.contains(&text) || (cfg!(debug_assertions) && text == DEV_ORIGIN)).then(|| origin.clone())
 }
 
 fn answer(status: StatusCode, origin: Option<&HeaderValue>) -> Response<Vec<u8>> {

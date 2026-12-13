@@ -2,6 +2,8 @@ import clsx from "clsx";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import viewerStyles from "./viewer.module.scss";
+import { filesApi } from "@/api/files.api";
+import { FILES_MEDIA_SOURCE, MediaAction, mediaApi } from "@/api/media.api";
 import { useLatest } from "@/hooks/latest.use";
 import { FileEntry } from "@/interfaces/files.interface";
 import { IconComponent } from "@/interfaces/base-widgets.interface";
@@ -188,4 +190,107 @@ export const useMediaState = (ref: React.RefObject<HTMLMediaElement | null>, sou
 	}, [ref, source]);
 
 	return state;
+}
+
+export const useIslandMedia = (ref: React.RefObject<HTMLMediaElement | null>, info: { title: string; subtitle: string | null; cover?: string | null; state: MediaState; onNext?: (() => void) | null; onPrevious?: (() => void) | null }): void => {
+	const handlersRef = useLatest(info);
+	const { title, subtitle, cover = null, state } = info;
+	const mark = Math.floor(state.time / 10);
+
+	useEffect(() => {
+		mediaApi.setShelly(FILES_MEDIA_SOURCE, FILES_MEDIA_SOURCE, {
+			title,
+			subtitle,
+			cover,
+			isPlaying: state.isPlaying,
+			position: state.time,
+			duration: state.duration || null
+		});
+	}, [title, subtitle, cover, state.isPlaying, state.duration, mark]);
+
+	useEffect(() => {
+		const player = ref.current;
+		const act = (action: MediaAction) => {
+			const element = ref.current;
+			if (!element) return;
+			if (action === "next") handlersRef.current.onNext?.();
+			else if (action === "previous") handlersRef.current.onPrevious?.();
+			else if (action === "pause" || (action === "toggle" && !element.paused)) element.pause();
+			else void element.play().catch(() => undefined);
+		}
+		const stop = mediaApi.onControl(control => control.project === FILES_MEDIA_SOURCE && act(control.action));
+		return () => {
+			stop();
+			mediaApi.setShelly(FILES_MEDIA_SOURCE, FILES_MEDIA_SOURCE, null);
+			if (!player || player.isConnected) return;
+			player.pause();
+			player.removeAttribute("src");
+			player.load();
+		}
+	}, [ref]);
+}
+
+const THUMB_SIZE = 160;
+
+export const frameOf = (source: CanvasImageSource, width: number, height: number): string | null => {
+	if (!width || !height) return null;
+	const side = Math.min(width, height);
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.min(THUMB_SIZE, side);
+	canvas.height = canvas.width;
+	const context = canvas.getContext("2d");
+	if (!context) return null;
+	context.drawImage(source, (width - side) / 2, (height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+	try {
+		return canvas.toDataURL("image/jpeg", 0.85);
+	} catch {
+		return null;
+	}
+}
+
+export const thumbnailOf = async (picture: Blob): Promise<string | null> => {
+	const bitmap = await createImageBitmap(picture);
+	try {
+		return frameOf(bitmap, bitmap.width, bitmap.height);
+	} finally {
+		bitmap.close();
+	}
+}
+
+const COVER_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+const OWN_COVERS = ["", "-poster", ".poster", "-cover", ".cover", "-thumb", ".thumb"];
+const FOLDER_COVERS = ["poster", "cover", "folder", "front"];
+
+export const coverFileOf = (name: string, siblings: FileEntry[]): FileEntry | null => {
+	const stem = name.replace(/\.[^.]+$/, "").toLowerCase();
+	const images = new Map(siblings.filter(item => COVER_EXTENSIONS.includes(item.name.split(".").pop()?.toLowerCase() ?? "")).map(item => [item.name.replace(/\.[^.]+$/, "").toLowerCase(), item]));
+	const names = [...OWN_COVERS.map(suffix => stem + suffix), ...FOLDER_COVERS];
+	return names.map(candidate => images.get(candidate)).find(Boolean) ?? null;
+}
+
+export const useCoverFile = (volume: string, entry: FileEntry, siblings: FileEntry[]): { isFound: boolean; thumbnail: string | null } => {
+	const file = coverFileOf(entry.name, siblings);
+	const path = file?.path ?? null;
+	const [thumbnail, setThumbnail] = useState<string | null>(null);
+
+	useEffect(() => {
+		setThumbnail(null);
+		if (!path) return;
+		let isActive = true;
+		let url: string | null = null;
+		void filesApi.previewOpen(volume, path)
+			.then(async found => {
+				url = found;
+				if (!found || !isActive) return null;
+				return thumbnailOf(await (await fetch(found)).blob());
+			})
+			.catch(() => null)
+			.then(small => isActive && setThumbnail(small))
+			.finally(() => url && filesApi.previewClose(url));
+		return () => {
+			isActive = false;
+		}
+	}, [volume, path]);
+
+	return { isFound: path !== null, thumbnail };
 }

@@ -1,5 +1,7 @@
 import { command, subscribe } from "@/api/tauri.api";
 
+export const FILES_MEDIA_SOURCE = "shelly:files";
+
 export type MediaAction = "play" | "pause" | "toggle" | "next" | "previous";
 
 export interface PageMedia {

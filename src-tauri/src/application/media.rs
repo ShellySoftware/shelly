@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
+pub const FILES_SOURCE: &str = "shelly:files";
 const CHANGED_EVENT: &str = "media:changed";
 const CONTROL_EVENT: &str = "media:control";
 const LEVEL_EVENT: &str = "media:level";

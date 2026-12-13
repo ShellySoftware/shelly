@@ -2,7 +2,7 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import viewerStyles from "./viewer.module.scss";
-import { fetchText, useMediaState, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
+import { fetchText, frameOf, useCoverFile, useIslandMedia, useMediaState, ViewerHint, ViewerMessage, ViewerProps } from "./viewer.shared";
 import { BackIcon, ForwardIcon, FullscreenIcon, MuteIcon, PauseIcon, PictureInPictureIcon, PlayIcon, VolumeIcon } from "./viewer-icons";
 import { filesApi } from "@/api/files.api";
 import { FileEntry } from "@/interfaces/files.interface";
@@ -12,6 +12,7 @@ import { ButtonWidget } from "@/widget";
 const SPEEDS = [1, 1.25, 1.5, 2, 0.5, 0.75];
 const SUBTITLE_BYTES = 2 * 1024 * 1024;
 const RETRIES = 1;
+const FRAME_AT = 3;
 
 export const clockOf = (seconds: number): string => {
 	if (!Number.isFinite(seconds)) return "0:00";
@@ -81,7 +82,7 @@ export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, sibling
 		continueAtRef.current = timeRef.current;
 		onReopen();
 	}
-	const { time, duration, buffered, isPlaying } = useMediaState(videoRef, url, {
+	const mediaState = useMediaState(videoRef, url, {
 		onReady: element => {
 			const continueAt = continueAtRef.current;
 			continueAtRef.current = null;
@@ -105,6 +106,32 @@ export const VideoViewer: React.FC<ViewerProps> = ({ url, entry, volume, sibling
 			setFailure("interrupted");
 		}
 	});
+	const { time, duration, buffered, isPlaying } = mediaState;
+	const [thumbnail, setThumbnail] = useState<string | null>(null);
+	const coverFile = useCoverFile(volume, entry, siblings);
+	useIslandMedia(videoRef, { title: entry.name.replace(/\.[^.]+$/, ""), subtitle: null, cover: coverFile.isFound ? coverFile.thumbnail : thumbnail, state: mediaState });
+
+	useEffect(() => {
+		setThumbnail(null);
+		if (coverFile.isFound) return;
+		const probe = document.createElement("video");
+		const capture = () => setThumbnail(frameOf(probe, probe.videoWidth, probe.videoHeight));
+		const seek = () => {
+			probe.currentTime = Number.isFinite(probe.duration) ? Math.min(FRAME_AT, probe.duration / 2) : FRAME_AT;
+		}
+		probe.crossOrigin = "anonymous";
+		probe.muted = true;
+		probe.preload = "metadata";
+		probe.addEventListener("loadedmetadata", seek, { once: true });
+		probe.addEventListener("seeked", capture, { once: true });
+		probe.src = url;
+		return () => {
+			probe.removeEventListener("loadedmetadata", seek);
+			probe.removeEventListener("seeked", capture);
+			probe.removeAttribute("src");
+			probe.load();
+		}
+	}, [entry.path, coverFile.isFound]);
 	if (time > 0) timeRef.current = time;
 	const savedAt = Math.floor(time / 5);
 
