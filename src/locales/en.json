@@ -1247,6 +1247,39 @@
 			"remove": "Remove from desktop",
 			"size": "{{width}} × {{height}}",
 			"placed": "On the desktop"
+		},
+		"window": {
+			"title": "Own window",
+			"text": "The project opens as its own program: {{width}} × {{height}}, with its own taskbar button.",
+			"with-shortcut": "A shortcut is on the desktop and in Start. A double click opens the window even when Shelly is closed.",
+			"open": "Open in a window",
+			"shortcut": "Create a shortcut",
+			"shortcut-remove": "Remove the shortcut",
+			"shortcut-failed": "The shortcut could not be created.",
+			"retry": "Try again",
+			"start": "Start",
+			"remove-shortcut": "Remove the shortcut",
+			"open-shelly": "Open Shelly",
+			"offline": {
+				"title": "The server does not answer",
+				"text": "Check that the server is on and the computer is online, then try again."
+			},
+			"missing": {
+				"title": "“{{name}}” is gone",
+				"text": "It was removed from the server or you no longer have access to it. You can remove the shortcut."
+			},
+			"signed-out": {
+				"title": "Sign in to Shelly",
+				"text": "Open Shelly and sign in to the server, then the project window will work."
+			},
+			"stopped": {
+				"title": "“{{name}}” is stopped",
+				"text": "Start the project to open it."
+			},
+			"no-page": {
+				"title": "“{{name}}” has no interface",
+				"text": "The project has no ui/index.html page."
+			}
 		}
 	},
 	"editor": {

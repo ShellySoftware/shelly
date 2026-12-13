@@ -1,0 +1,299 @@
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+
+use crate::application::session::AppState;
+
+pub const WINDOW_PREFIX: &str = "project-";
+pub const OPEN_ARGUMENT: &str = "--open-project";
+const FILE_NAME: &str = "project-windows.json";
+const ICONS_FOLDER: &str = "project-icons";
+const DEFAULT_SIZE: Size = Size { width: 1100.0, height: 720.0 };
+const SIDE_MIN: f64 = 320.0;
+const SIDE_MAX: f64 = 3840.0;
+const ICON_LIMIT: usize = 512 * 1024;
+const NAME_LIMIT: usize = 80;
+
+static LOCK: Mutex<()> = Mutex::new(());
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
+pub struct Size {
+    pub width: f64,
+    pub height: f64
+}
+
+#[derive(Serialize, Deserialize, Default, Clone)]
+struct Remembered {
+    size: Option<Size>,
+    #[serde(default)]
+    shortcuts: Vec<PathBuf>
+}
+
+fn file(app: &AppHandle) -> PathBuf {
+    app.state::<AppState>().data_dir.join(FILE_NAME)
+}
+
+fn load(app: &AppHandle) -> HashMap<String, Remembered> {
+    std::fs::read_to_string(file(app)).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+fn change(app: &AppHandle, id: &str, edit: impl FnOnce(&mut Remembered)) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|_| "storage".to_string())?;
+    let mut all = load(app);
+    edit(all.entry(id.to_string()).or_default());
+    all.retain(|_, item| item.size.is_some() || !item.shortcuts.is_empty());
+    let text = serde_json::to_string_pretty(&all).map_err(|error| error.to_string())?;
+    std::fs::write(file(app), text).map_err(|error| error.to_string())
+}
+
+fn clamp(size: Size) -> Size {
+    Size { width: size.width.clamp(SIDE_MIN, SIDE_MAX), height: size.height.clamp(SIDE_MIN, SIDE_MAX) }
+}
+
+pub fn label_of(id: &str) -> String {
+    format!("{WINDOW_PREFIX}{id}")
+}
+
+pub fn project_of_args(args: &[String]) -> Option<String> {
+    let index = args.iter().position(|arg| arg == OPEN_ARGUMENT)?;
+    args.get(index + 1).filter(|id| crate::backend::pages::is_project_id(id)).cloned()
+}
+
+pub fn open(app: &AppHandle, id: &str, size: Option<Size>) -> Result<(), String> {
+    if !crate::backend::pages::is_project_id(id) {
+        return Err("invalid-input".to_string());
+    }
+    let label = label_of(id);
+    if let Some(window) = app.get_webview_window(&label) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(());
+    }
+    let remembered = load(app).remove(id).unwrap_or_default();
+    let size = clamp(remembered.size.or(size).unwrap_or(DEFAULT_SIZE));
+    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(format!("project-window?id={id}").into()))
+        .title("Shelly")
+        .inner_size(size.width, size.height)
+        .min_inner_size(SIDE_MIN, SIDE_MIN.min(240.0))
+        .center()
+        .drag_and_drop(false)
+        .visible(false)
+        .build()
+        .map_err(|error| error.to_string())?;
+    crate::application::ui::window::browser_defaults::lock(&window);
+    if let Some(path) = icon_path(app, id).filter(|path| path.exists()) {
+        apply_icon(&window, &path, id);
+    }
+    let handle = app.clone();
+    let project = id.to_string();
+    let watched = window.clone();
+    window.on_window_event(move |event| {
+        if let WindowEvent::Resized(_) = event {
+            if watched.is_maximized().unwrap_or(false) || watched.is_minimized().unwrap_or(false) {
+                return;
+            }
+            let Ok(scale) = watched.scale_factor() else { return };
+            let Ok(inner) = watched.inner_size() else { return };
+            let size = Size { width: (inner.width as f64 / scale).round(), height: (inner.height as f64 / scale).round() };
+            let _ = change(&handle, &project, |item| item.size = Some(clamp(size)));
+        }
+    });
+    let _ = window.show();
+    let _ = window.set_focus();
+    Ok(())
+}
+
+fn icon_path(app: &AppHandle, id: &str) -> Option<PathBuf> {
+    Some(app.state::<AppState>().data_dir.join(ICONS_FOLDER).join(format!("{id}.ico")))
+}
+
+pub fn ico_of(png: &[u8]) -> Option<Vec<u8>> {
+    if png.len() < 24 || png.len() > ICON_LIMIT || &png[..8] != b"\x89PNG\r\n\x1a\n" {
+        return None;
+    }
+    let width = u32::from_be_bytes(png[16..20].try_into().ok()?);
+    let height = u32::from_be_bytes(png[20..24].try_into().ok()?);
+    if width != height || width == 0 || width > 256 {
+        return None;
+    }
+    let side = if width == 256 { 0 } else { width as u8 };
+    let mut ico = vec![0, 0, 1, 0, 1, 0, side, side, 0, 0, 1, 0, 32, 0];
+    ico.extend_from_slice(&(png.len() as u32).to_le_bytes());
+    ico.extend_from_slice(&22u32.to_le_bytes());
+    ico.extend_from_slice(png);
+    Some(ico)
+}
+
+fn save_icon(app: &AppHandle, id: &str, png: &[u8]) -> Result<PathBuf, String> {
+    let ico = ico_of(png).ok_or_else(|| "invalid-input".to_string())?;
+    let path = icon_path(app, id).ok_or_else(|| "storage".to_string())?;
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+    }
+    std::fs::write(&path, ico).map_err(|error| error.to_string())?;
+    Ok(path)
+}
+
+fn apply_icon(window: &tauri::WebviewWindow, path: &Path, id: &str) {
+    if let Ok(image) = tauri::image::Image::from_path(path) {
+        let _ = window.set_icon(image);
+    }
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        let title = window.title().unwrap_or_default();
+        shell::group_window(hwnd.0, id, &title, path);
+    }
+}
+
+pub fn set_icon(app: &AppHandle, id: &str, png: &[u8]) -> Result<(), String> {
+    if !crate::backend::pages::is_project_id(id) {
+        return Err("invalid-input".to_string());
+    }
+    let path = save_icon(app, id, png)?;
+    if let Some(window) = app.get_webview_window(&label_of(id)) {
+        apply_icon(&window, &path, id);
+    }
+    Ok(())
+}
+
+pub fn has_shortcut(app: &AppHandle, id: &str) -> bool {
+    load(app).get(id).map(|item| item.shortcuts.iter().any(|path| path.exists())).unwrap_or(false)
+}
+
+fn file_name_of(name: &str) -> String {
+    let clean: String = name.chars().filter(|letter| !"<>:\"/\\|?*".contains(*letter) && !letter.is_control()).take(NAME_LIMIT).collect();
+    let trimmed = clean.trim().trim_end_matches('.').to_string();
+    if trimmed.is_empty() { "Shelly".to_string() } else { trimmed }
+}
+
+#[cfg(windows)]
+pub fn create_shortcut(app: &AppHandle, id: &str, name: &str, png: &[u8]) -> Result<(), String> {
+    if !crate::backend::pages::is_project_id(id) {
+        return Err("invalid-input".to_string());
+    }
+    let icon = save_icon(app, id, png)?;
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let folders = [
+        app.path().desktop_dir().ok(),
+        std::env::var_os("APPDATA").map(|root| PathBuf::from(root).join("Microsoft").join("Windows").join("Start Menu").join("Programs"))
+    ];
+    let file = format!("{}.lnk", file_name_of(name));
+    let mut made = Vec::new();
+    for folder in folders.into_iter().flatten() {
+        let path = folder.join(&file);
+        shell::write_shortcut(&path, &exe, &format!("{OPEN_ARGUMENT} {id}"), &icon, id, name)?;
+        made.push(path);
+    }
+    remove_shortcut(app, id)?;
+    change(app, id, |item| item.shortcuts = made)
+}
+
+#[cfg(not(windows))]
+pub fn create_shortcut(_app: &AppHandle, _id: &str, _name: &str, _png: &[u8]) -> Result<(), String> {
+    Err("unsupported".to_string())
+}
+
+pub fn remove_shortcut(app: &AppHandle, id: &str) -> Result<(), String> {
+    let paths = load(app).get(id).map(|item| item.shortcuts.clone()).unwrap_or_default();
+    for path in &paths {
+        let _ = std::fs::remove_file(path);
+    }
+    change(app, id, |item| item.shortcuts.clear())
+}
+
+#[cfg(windows)]
+mod shell {
+    use std::path::Path;
+
+    use windows::core::{Interface, HSTRING, PCWSTR};
+    use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand, PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource};
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+
+    fn app_id(id: &str) -> String {
+        format!("Shelly.Project.{id}")
+    }
+
+    pub fn group_window(hwnd: *mut core::ffi::c_void, id: &str, title: &str, icon: &Path) {
+        let Ok(exe) = std::env::current_exe() else { return };
+        unsafe {
+            let Ok(store) = SHGetPropertyStoreForWindow::<IPropertyStore>(HWND(hwnd)) else { return };
+            let command = format!("\"{}\" {} {id}", exe.display(), super::OPEN_ARGUMENT);
+            let _ = store.SetValue(&PKEY_AppUserModel_RelaunchCommand, &PROPVARIANT::from(command.as_str()));
+            let _ = store.SetValue(&PKEY_AppUserModel_RelaunchDisplayNameResource, &PROPVARIANT::from(title));
+            let _ = store.SetValue(&PKEY_AppUserModel_RelaunchIconResource, &PROPVARIANT::from(format!("{},0", icon.display()).as_str()));
+            let _ = store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(app_id(id).as_str()));
+            let _ = store.Commit();
+        }
+    }
+
+    pub fn write_shortcut(path: &Path, exe: &Path, arguments: &str, icon: &Path, id: &str, name: &str) -> Result<(), String> {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(|error| error.to_string())?;
+            link.SetPath(&HSTRING::from(exe.as_os_str())).map_err(|error| error.to_string())?;
+            link.SetArguments(&HSTRING::from(arguments)).map_err(|error| error.to_string())?;
+            link.SetIconLocation(&HSTRING::from(icon.as_os_str()), 0).map_err(|error| error.to_string())?;
+            link.SetDescription(&HSTRING::from(name)).map_err(|error| error.to_string())?;
+            if let Some(folder) = exe.parent() {
+                let _ = link.SetWorkingDirectory(&HSTRING::from(folder.as_os_str()));
+            }
+            let store: IPropertyStore = link.cast().map_err(|error| error.to_string())?;
+            store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(app_id(id).as_str())).map_err(|error| error.to_string())?;
+            store.Commit().map_err(|error| error.to_string())?;
+            let file: IPersistFile = link.cast().map_err(|error| error.to_string())?;
+            file.Save(PCWSTR(HSTRING::from(path.as_os_str()).as_ptr()), true).map_err(|error| error.to_string())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wraps_a_square_png_into_an_ico() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+        png.extend_from_slice(&256u32.to_be_bytes());
+        png.extend_from_slice(&256u32.to_be_bytes());
+        let ico = ico_of(&png).expect("an ico");
+        assert_eq!(&ico[..8], &[0, 0, 1, 0, 1, 0, 0, 0]);
+        assert_eq!(u32::from_le_bytes(ico[14..18].try_into().unwrap()) as usize, png.len());
+        assert_eq!(&ico[22..], png.as_slice());
+        assert!(ico_of(b"not a picture").is_none());
+    }
+
+    #[test]
+    fn reads_the_project_from_the_arguments() {
+        let args = |list: &[&str]| list.iter().map(|item| item.to_string()).collect::<Vec<_>>();
+        assert_eq!(project_of_args(&args(&["shelly.exe", "--open-project", "music"])).as_deref(), Some("music"));
+        assert_eq!(project_of_args(&args(&["shelly.exe", "--open-project", "../x"])), None);
+        assert_eq!(project_of_args(&args(&["shelly.exe"])), None);
+    }
+
+    #[test]
+    fn makes_a_safe_shortcut_name() {
+        assert_eq!(file_name_of("Кино: <лучшее>"), "Кино лучшее");
+        assert_eq!(file_name_of("  ..."), "Shelly");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn writes_a_windows_shortcut() {
+        let folder = std::env::temp_dir().join("shelly-shortcut-check");
+        let _ = std::fs::create_dir_all(&folder);
+        let path = folder.join("Кино.lnk");
+        let exe = std::env::current_exe().unwrap();
+        shell::write_shortcut(&path, &exe, "--open-project cinema", &folder.join("cinema.ico"), "cinema", "Кино").unwrap();
+        let exists = path.exists();
+        let _ = std::fs::remove_dir_all(&folder);
+        assert!(exists);
+    }
+}

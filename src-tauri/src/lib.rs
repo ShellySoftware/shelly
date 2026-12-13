@@ -45,8 +45,13 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(application::autostart::plugin())
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            application::ui::tray::show_main_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            match application::ui::project_window::project_of_args(&args) {
+                Some(project) => {
+                    let _ = application::ui::project_window::open(app, &project, None);
+                }
+                None => application::ui::tray::show_main_window(app)
+            }
         }))
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
@@ -57,6 +62,7 @@ pub fn run() {
             app.manage(backend::previews::Previews::default());
             app.manage(restore::MainWindowRestore::default());
             application::ui::tray::create_tray(app.handle())?;
+            let opened_project = application::ui::project_window::project_of_args(&std::env::args().collect::<Vec<_>>());
             application::session::start_realtime(app.handle());
             if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
                 let event_window = window.clone();
@@ -72,7 +78,7 @@ pub fn run() {
                 browser_defaults::lock(&window);
                 fit_main_window_to_monitor(&window);
                 restore::track(&window);
-                if !application::autostart::is_launched_by_system() {
+                if !application::autostart::is_launched_by_system() && opened_project.is_none() {
                     let _ = window.show();
                 }
             }
@@ -82,6 +88,9 @@ pub fn run() {
             application::media::setup(app.handle());
             backend::local::setup(app.handle());
             application::agents::setup(app.handle());
+            if let Some(project) = opened_project {
+                let _ = application::ui::project_window::open(app.handle(), &project, None);
+            }
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol(backend::pages::SCHEME, |context, request, responder| {

@@ -12,6 +12,7 @@ pub mod island;
 pub mod media;
 pub mod owner;
 pub mod pages;
+pub mod project_window;
 pub mod realtime;
 pub mod server;
 pub mod session;

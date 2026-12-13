@@ -5,6 +5,7 @@ import { App } from "@/app";
 import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
 import { IslandRoute } from "@/routes/island/island.route";
+import { ProjectWindowRoute } from "@/routes/project-window/project-window.route";
 import { WidgetRoute } from "@/routes/widget/widget.route";
 import { blockBrowserMenu, blockBrowserShortcuts } from "@/utils/browser-defaults.util";
 import { initI18n } from "@/utils/i18n.util";
@@ -27,8 +28,9 @@ blockBrowserMenu();
 
 const isIsland = window.location.pathname === "/island";
 const isWidget = window.location.pathname === "/widget";
+const isProjectWindow = window.location.pathname === "/project-window";
 
-createRoot(document.getElementById("root")!).render(isIsland ? <IslandRoute /> : isWidget ? <WidgetRoute /> : (
+createRoot(document.getElementById("root")!).render(isIsland ? <IslandRoute /> : isWidget ? <WidgetRoute /> : isProjectWindow ? <ProjectWindowRoute /> : (
 	<React.StrictMode>
 		<MotionConfig reducedMotion="user">
 			<WindowLayout>

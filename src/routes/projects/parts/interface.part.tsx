@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ExternalIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
 import { mediaApi, pageMediaOf } from "@/api/media.api";
+import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
 import { PlacedWidget, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
@@ -12,9 +13,11 @@ import { Project } from "@/interfaces/projects.interface";
 import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
 import { projectInterface } from "@/utils/project-code.util";
+import { projectIconPng } from "@/utils/project-icon.util";
 import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
 
 const TOAST_LENGTH = 200;
+const IS_WINDOWS = /Windows/i.test(navigator.userAgent);
 const TOAST_MS = 4000;
 const LIVE_LEASE_MS = 60_000;
 
@@ -43,6 +46,9 @@ export const Interface: React.FC<{
 	const [toast, setToast] = useState<{ text: string; tone: "neutral" | "success" | "warning"; key: number } | null>(null);
 	const [isLive, setIsLive] = useState(false);
 	const [placed, setPlaced] = useState<PlacedWidget[]>([]);
+	const [hasShortcut, setHasShortcut] = useState(false);
+	const [isShortcutBusy, setIsShortcutBusy] = useState(false);
+	const ownWindow = project.window ?? null;
 	const projectIdRef = useRef(project.id);
 	projectIdRef.current = project.id;
 	const liveLastRef = useRef(new Map<string, unknown>());
@@ -82,6 +88,26 @@ export const Interface: React.FC<{
 			mediaApi.setShelly("main", id, null);
 		}
 	}, [project.id, source, reloads]);
+
+	useEffect(() => {
+		if (!ownWindow || !IS_WINDOWS) return;
+		void projectWindowApi.hasShortcut(project.id).then(setHasShortcut);
+	}, [project.id, ownWindow]);
+
+	const toggleShortcut = () => {
+		setIsShortcutBusy(true);
+		const name = pickLocalized(project.name, i18n.language);
+		const done = hasShortcut
+			? projectWindowApi.removeShortcut(project.id).then(() => false)
+			: projectIconPng(project).then(png => {
+				if (!png) throw new Error("icon");
+				return projectWindowApi.createShortcut(project.id, name, png);
+			}).then(() => true);
+		void done
+			.then(setHasShortcut)
+			.catch(() => setToast({ text: t("projects.window.shortcut-failed"), tone: "warning", key: Date.now() }))
+			.finally(() => setIsShortcutBusy(false));
+	}
 
 	useEffect(() => {
 		void widgetsApi.list().then(setPlaced);
@@ -305,6 +331,41 @@ export const Interface: React.FC<{
 					</div>
 				</div>
 			</RevealWidget>
+			{ownWindow && (
+				<div
+					className={clsx(
+						projectsStyles.rows,
+						projectsStyles["rows--site"]
+					)}
+				>
+					<Row
+						title={t("projects.window.title")}
+						text={t(hasShortcut ? "projects.window.with-shortcut" : "projects.window.text", { width: ownWindow.width, height: ownWindow.height })}
+						side={(
+							<>
+								{IS_WINDOWS && (
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t(hasShortcut ? "projects.window.shortcut-remove" : "projects.window.shortcut")}
+										isDisabled={isShortcutBusy}
+										onClick={toggleShortcut}
+									/>
+								)}
+								<ButtonWidget
+									variant="secondary"
+									size="small"
+									borderRadius="12px"
+									icon={ExternalIcon}
+									text={t("projects.window.open")}
+									onClick={() => void projectWindowApi.open(project.id, ownWindow).catch(() => undefined)}
+								/>
+							</>
+						)}
+					/>
+				</div>
+			)}
 			{(project.widgets ?? []).length > 0 && (
 				<div
 					className={clsx(

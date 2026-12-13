@@ -13,7 +13,7 @@ const TOP_KEYS = ["id", "language", "name", "description", "icon"];
 const ICON_PATTERN = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[\w.-]+(?:\/[\w.-]+)*\.(png|jpe?g|webp|gif|svg|ico)$/i;
 const LIST_PERMISSIONS = ["network", "volumes", "remotes", "devices"];
 const FLAG_PERMISSIONS = ["public", "domain", "jobs", "notifications"];
-const UI_KEYS = ["framework", "build", "output"];
+const UI_KEYS = ["framework", "build", "output", "window"];
 const SETTING_TYPES: Record<string, string[]> = { number: ["min", "max", "default"], choice: ["options"], volume: [], toggle: [], folders: [], secret: [] }
 const SECTIONS = ["permissions", "settings", "ui", "widgets"];
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
@@ -153,6 +153,9 @@ export const tomlDiagnostics = (text: string): Diagnostic[] => {
 			known(parsed.ui, UI_KEYS, "ui");
 			if (parsed.ui.framework !== undefined && !UI_FRAMEWORKS.includes(parsed.ui.framework as typeof UI_FRAMEWORKS[number])) report("ui", "framework", "framework can be only react or vue");
 			if (parsed.ui.output !== undefined && parsed.ui.build === undefined) report("ui", "output", "output works only together with build");
+			const window = parsed.ui.window;
+			const isSide = (side: unknown) => side === undefined || (typeof side === "number" && Number.isInteger(side) && side >= 320 && side <= 3840);
+			if (window !== undefined && typeof window !== "boolean" && !(isTable(window) && Object.keys(window).every(name => name === "width" || name === "height") && isSide(window.width) && isSide(window.height))) report("ui", "window", "window must be true or { width = 1100, height = 720 } with sides from 320 to 3840");
 		}
 	}
 	if (parsed.widgets !== undefined) {

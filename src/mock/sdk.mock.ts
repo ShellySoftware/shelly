@@ -168,8 +168,8 @@ const DOCS: Doc[] = [
 	ui("build", "build = \"seo-build\"", { en: "Your own build: runs this script from ui/package.json instead of Vite.", ru: "Своя сборка: запускает этот скрипт из ui/package.json вместо Vite." }, "build = \"seo-build\""),
 	ui("output", "output = \"dist\"", { en: "The folder inside ui that your own build makes, ui/dist by default. Works only together with build.", ru: "Папка внутри ui, которую делает своя сборка, по умолчанию ui/dist. Работает только вместе с build." }, "build = \"build\"\noutput = \"out/site\""),
 	ui("window", "window = { width = 1100, height = 720 }", {
-		en: "Lets the project open in its own window of the Shelly app, with its icon and name and without the Shelly menu, so it looks like a separate program. Sign-in and permissions stay the same. The page can also be installed as an app from Chrome or Edge on a computer or a phone.",
-		ru: "Позволяет открыть проект в собственном окне приложения Shelly — со своим значком и названием, без меню Shelly, поэтому он выглядит как отдельная программа. Вход и разрешения те же. Страницу можно ещё и установить как приложение из Chrome или Edge на компьютере или телефоне."
+		en: "Lets the project open in its own window of the Shelly app, with its icon, its name and its own taskbar button and without the Shelly menu, so it looks like a separate program. On the Interface tab the owner opens the window and on Windows puts a shortcut on the desktop and in Start, which opens it even when Shelly is closed. window = true takes 1100 × 720; sides are 320–3840. Sign-in and permissions stay the same.",
+		ru: "Позволяет открыть проект в собственном окне приложения Shelly — со своим значком, названием и кнопкой в панели задач, без меню Shelly, поэтому он выглядит как отдельная программа. На вкладке «Интерфейс» владелец открывает окно, а на Windows кладёт ярлык на рабочий стол и в «Пуск»: он открывает окно, даже когда Shelly закрыт. window = true — это 1100 × 720; стороны от 320 до 3840. Вход и разрешения те же."
 	}, "window = { width = 1100, height = 720 }"),
 	ui("tv", "tv = \"tv/index.html\"", {
 		en: "A separate page for a TV: big, without a mouse, moved around with the arrows of the remote. It opens in the TV's browser or on a Chromecast through device.show; the page gets the remote's buttons from app.on(\"key\").",
@@ -1045,7 +1045,7 @@ const DOCS: Doc[] = [
 const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
 	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
-	"shelly.toml:ui.window", "shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",
+	"shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",
 	"@shelly/sdk/ui:app.native.notify", "@shelly/sdk/ui:app.native.autostart", "@shelly/sdk/ui:app.native.hotkey"]);
 
 export const sdkDocsMock = (): SdkDoc[] => DOCS.map(doc => {

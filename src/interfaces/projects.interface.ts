@@ -130,6 +130,7 @@ export interface Project {
 	site: { isPublic: boolean; areFilesOpen: boolean; addresses: string[] }
 	limits: ProjectLimits;
 	widgets?: ProjectWidget[];
+	window?: WidgetSize | null;
 }
 
 export interface ProjectLimits {
