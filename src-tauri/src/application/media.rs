@@ -128,6 +128,7 @@ pub fn control(app: &AppHandle, action: &str) {
     let Some(current) = now() else { return };
     match (current.source, current.project) {
         ("shelly", Some(project)) => {
+            crate::application::bridge::push(&project, serde_json::json!({ "type": "media", "action": action }));
             let _ = app.emit(CONTROL_EVENT, Control { project, action: action.to_string() });
         }
         _ => system::control(action)

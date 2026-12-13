@@ -12,6 +12,15 @@ use crate::backend::server;
 pub const ENDED_EVENT: &str = "session:ended";
 
 static TOKEN: DeviceSecret = DeviceSecret::new("session-token", "session");
+static IS_GUEST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn become_guest() {
+    IS_GUEST.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn is_guest() -> bool {
+    IS_GUEST.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 pub struct AppState {
     pub data_dir: PathBuf,
@@ -49,6 +58,9 @@ fn tokens(app: &AppHandle) -> HashMap<String, String> {
 }
 
 fn save_tokens(app: &AppHandle, tokens: &HashMap<String, String>) -> Result<(), String> {
+    if is_guest() {
+        return Ok(());
+    }
     let data_dir = &app.state::<AppState>().data_dir;
     if tokens.is_empty() {
         TOKEN.delete(data_dir);
@@ -94,6 +106,9 @@ pub fn forget_token(app: &AppHandle) {
 }
 
 pub fn start_realtime(app: &AppHandle) {
+    if is_guest() {
+        return;
+    }
     let state = app.state::<AppState>();
     let url = state.origin().and_then(|origin| server::normalize(&origin));
     match (url, token(app)) {

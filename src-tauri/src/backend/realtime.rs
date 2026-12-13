@@ -81,6 +81,9 @@ async fn run(app: AppHandle, socket_url: String, token: String, generation: u64)
                 if value.get("event").and_then(Value::as_str) == Some("notifications:updated") {
                     notifier::on_updated(&app);
                 }
+                if let Some(project) = value.get("data").and_then(|data| data.get("project")).and_then(Value::as_str) {
+                    crate::application::bridge::push(project, serde_json::json!({ "type": "realtime", "event": value }));
+                }
                 let _ = app.emit(MESSAGE_EVENT, value);
             });
         };

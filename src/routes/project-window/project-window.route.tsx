@@ -18,7 +18,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 const LIVE_LEASE_MS = 60_000;
 const TOAST_LENGTH = 200;
 const TOAST_MS = 4000;
-const OWNER = "window";
 
 type Failure = "offline" | "missing" | "signed-out" | "stopped" | "no-page";
 
@@ -64,7 +63,7 @@ export const ProjectWindowRoute: React.FC = () => {
 	useEffect(() => {
 		if (!project) return;
 		void getCurrentWindow().setTitle(name).catch(() => undefined);
-		void projectIconPng(project).catch(() => null).then(png => png && projectWindowApi.setIcon(project.id, png));
+		void projectIconPng(project).catch(() => null).then(png => png && projectWindowApi.setIcon(project.id, name, png));
 	}, [project?.id, name, project?.customLogo, project?.siteLogo, project?.icon]);
 
 	useEffect(() => {
@@ -96,7 +95,7 @@ export const ProjectWindowRoute: React.FC = () => {
 		});
 		return () => {
 			stopControl();
-			mediaApi.setShelly(OWNER, id, null);
+			mediaApi.setShelly(`window:${id}`, id, null);
 		}
 	}, [id]);
 
@@ -124,7 +123,7 @@ export const ProjectWindowRoute: React.FC = () => {
 			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
 			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown; info?: unknown } | null;
 			if (data?.type === "shelly:playing") {
-				mediaApi.setShelly(OWNER, id, pageMediaOf(data.info));
+				mediaApi.setShelly(`window:${id}`, id, pageMediaOf(data.info));
 				return;
 			}
 			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") {

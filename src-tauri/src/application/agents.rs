@@ -13,7 +13,6 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::application::session::AppState;
 use crate::application::settings;
 
-const PORT: u16 = 47_816;
 const CHANGED_EVENT: &str = "agents:changed";
 const STATE_EVENT: &str = "agents:state";
 const BODY_LIMIT: usize = 256 * 1024;
@@ -314,8 +313,24 @@ fn handle(app: &AppHandle, token: &str, mut stream: TcpStream) {
             Ok(count) => body.extend_from_slice(&chunk[..count])
         }
     }
+    let Ok(event) = serde_json::from_slice::<Value>(&body) else {
+        return answer(&mut stream, "400 Bad Request");
+    };
+    if agent == "bridge" {
+        let project = event.get("project").and_then(Value::as_str).filter(|id| crate::backend::pages::is_project_id(id)).unwrap_or_default();
+        let messages = if project.is_empty() { Vec::new() } else { crate::application::bridge::take(project) };
+        let text = Value::Array(messages).to_string();
+        let _ = stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}", text.len()).as_bytes());
+        return;
+    }
     answer(&mut stream, "204 No Content");
-    let Ok(event) = serde_json::from_slice::<Value>(&body) else { return };
+    if agent == "media" {
+        let owner = event.get("owner").and_then(Value::as_str).unwrap_or_default().to_string();
+        let project = event.get("project").and_then(Value::as_str).unwrap_or_default().to_string();
+        let media = event.get("media").cloned().and_then(|value| serde_json::from_value(value).ok());
+        crate::commands::media::accept(app, owner, project, media);
+        return;
+    }
     match agent {
         "claude" => on_claude(&event),
         "codex" => on_codex(&event),
@@ -349,7 +364,7 @@ pub fn setup(app: &AppHandle) {
         *store = Some(file);
     }
     let token = token(app);
-    let listener = match TcpListener::bind(("127.0.0.1", PORT)) {
+    let listener = match TcpListener::bind(("127.0.0.1", crate::application::bridge::PORT)) {
         Ok(listener) => listener,
         Err(_) => return
     };
@@ -381,11 +396,11 @@ fn codex_dir() -> Option<PathBuf> {
 }
 
 fn endpoint(token: &str, agent: &str) -> String {
-    format!("http://127.0.0.1:{PORT}/agents/{token}/{agent}")
+    format!("http://127.0.0.1:{}/agents/{token}/{agent}", crate::application::bridge::PORT)
 }
 
 fn marker() -> String {
-    format!("127.0.0.1:{PORT}/agents/")
+    format!("127.0.0.1:{}/agents/", crate::application::bridge::PORT)
 }
 
 fn claude_command(token: &str) -> String {

@@ -13,8 +13,8 @@ pub async fn project_window_open(app: AppHandle, project: String, size: Option<S
 }
 
 #[tauri::command]
-pub async fn project_window_icon(app: AppHandle, project: String, png: Vec<u8>) -> Result<(), ApiError> {
-    project_window::set_icon(&app, &project, &png).map_err(failed)
+pub async fn project_window_icon(app: AppHandle, project: String, name: String, png: Vec<u8>) -> Result<(), ApiError> {
+    project_window::set_icon(&app, &project, &name, &png).map_err(failed)
 }
 
 #[tauri::command]
@@ -23,8 +23,8 @@ pub fn project_shortcut_exists(app: AppHandle, project: String) -> bool {
 }
 
 #[tauri::command]
-pub async fn project_shortcut_create(app: AppHandle, project: String, name: String, png: Vec<u8>) -> Result<(), ApiError> {
-    project_window::create_shortcut(&app, &project, &name, &png).map_err(failed)
+pub async fn project_shortcut_create(app: AppHandle, project: String, name: String, png: Vec<u8>, size: Option<Size>) -> Result<(), ApiError> {
+    project_window::create_shortcut(&app, &project, &name, &png, size).map_err(failed)
 }
 
 #[tauri::command]

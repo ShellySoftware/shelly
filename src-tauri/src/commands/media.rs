@@ -23,6 +23,14 @@ pub async fn media_control(app: AppHandle, action: String) {
 
 #[tauri::command]
 pub fn media_shelly(app: AppHandle, owner: String, project: String, media: Option<ShellyMedia>) {
+    if crate::application::session::is_guest() {
+        crate::application::bridge::forward_media(&app, &owner, &project, media.as_ref());
+        return;
+    }
+    accept(&app, owner, project, media);
+}
+
+pub fn accept(app: &AppHandle, owner: String, project: String, media: Option<ShellyMedia>) {
     if owner.len() > 80 || !(project == media::FILES_SOURCE || crate::backend::pages::is_project_id(&project)) {
         return;
     }
@@ -32,5 +40,5 @@ pub fn media_shelly(app: AppHandle, owner: String, project: String, media: Optio
         cover: value.cover.filter(|cover| is_cover(cover)),
         ..value
     });
-    media::set_shelly(&app, owner, project, media);
+    media::set_shelly(app, owner, project, media);
 }

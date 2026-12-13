@@ -20,6 +20,12 @@ pub fn island_hit(area: Option<HitArea>) {
 
 #[tauri::command]
 pub fn island_open(app: AppHandle, path: Option<String>) {
+    if crate::application::session::is_guest() {
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = std::process::Command::new(exe).spawn();
+        }
+        return;
+    }
     island::open_main(&app, path);
 }
 

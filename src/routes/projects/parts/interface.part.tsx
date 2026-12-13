@@ -101,7 +101,7 @@ export const Interface: React.FC<{
 			? projectWindowApi.removeShortcut(project.id).then(() => false)
 			: projectIconPng(project).then(png => {
 				if (!png) throw new Error("icon");
-				return projectWindowApi.createShortcut(project.id, name, png);
+				return projectWindowApi.createShortcut(project.id, name, png, ownWindow);
 			}).then(() => true);
 		void done
 			.then(setHasShortcut)
