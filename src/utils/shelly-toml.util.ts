@@ -15,8 +15,16 @@ const LIST_PERMISSIONS = ["network", "volumes", "remotes", "devices"];
 const FLAG_PERMISSIONS = ["public", "domain", "jobs", "notifications"];
 const UI_KEYS = ["framework", "build", "output"];
 const SETTING_TYPES: Record<string, string[]> = { number: ["min", "max", "default"], choice: ["options"], volume: [], toggle: [], folders: [], secret: [] }
-const SECTIONS = ["permissions", "settings", "ui"];
+const SECTIONS = ["permissions", "settings", "ui", "widgets"];
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
+const WIDGET_KEYS = ["id", "name", "page", "size", "min", "max", "resizable"];
+const WIDGET_ID_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
+const WIDGET_PAGE_PATTERN = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[\w.-]+(?:\/[\w.-]+)*\.html$/;
+const WIDGET_LIMIT = 10;
+const WIDGET_SIDE_MIN = 80;
+const WIDGET_SIDE_MAX = 1600;
+const WIDGET_HEADER = /^\s*\[\[\s*widgets\s*\]\]/;
+const HEADER = /^\s*\[/;
 
 export interface ShellyToml {
 	id: unknown;
@@ -55,6 +63,39 @@ const keyLine = (text: string, section: string | null, key: string): number => {
 		if (current === section && new RegExp(`^\\s*"?${key.replace(/[-.]/g, "\\$&")}"?\\s*=`).test(line)) return index + 1;
 	}
 	return 1;
+}
+
+const widgetLine = (text: string, index: number, key: string): number => {
+	const lines = text.split("\n");
+	let seen = -1;
+	for (const [number, line] of lines.entries()) {
+		if (!WIDGET_HEADER.test(line)) continue;
+		seen += 1;
+		if (seen !== index) continue;
+		for (let next = number + 1; next < lines.length && !HEADER.test(lines[next]); next += 1) {
+			if (key && new RegExp(`^\\s*"?${key}"?\\s*=`).test(lines[next])) return next + 1;
+		}
+		return number + 1;
+	}
+	return 1;
+}
+
+type WidgetSide = { width: number; height: number }
+
+const widgetSize = (value: unknown, where: string, fail: (message: string) => void): WidgetSide | null => {
+	if (value === undefined) return null;
+	if (!isTable(value)) {
+		fail(`${where} must be a table like { width = 320, height = 160 }`);
+		return null;
+	}
+	const extra = Object.keys(value).find(key => key !== "width" && key !== "height");
+	if (extra) fail(`${where}.${extra} is not a known key — use width, height`);
+	const isSide = (side: unknown): side is number => typeof side === "number" && Number.isInteger(side) && side >= WIDGET_SIDE_MIN && side <= WIDGET_SIDE_MAX;
+	if (!isSide(value.width) || !isSide(value.height)) {
+		fail(`${where}: width and height must be whole numbers from ${WIDGET_SIDE_MIN} to ${WIDGET_SIDE_MAX}`);
+		return null;
+	}
+	return { width: value.width, height: value.height }
 }
 
 export const tomlDiagnostics = (text: string): Diagnostic[] => {
@@ -114,11 +155,36 @@ export const tomlDiagnostics = (text: string): Diagnostic[] => {
 			if (parsed.ui.output !== undefined && parsed.ui.build === undefined) report("ui", "output", "output works only together with build");
 		}
 	}
+	if (parsed.widgets !== undefined) {
+		const widgets = parsed.widgets;
+		if (!Array.isArray(widgets) || !widgets.every(isTable)) report(null, "widgets", "widgets must be a list of tables: [[widgets]]");
+		else {
+			if (widgets.length > WIDGET_LIMIT) found.push({ ...lineRange(text, widgetLine(text, WIDGET_LIMIT, "")), severity: "error", message: `a project can have up to ${WIDGET_LIMIT} widgets`, source: "shelly.toml" });
+			const seen = new Set<string>();
+			widgets.forEach((widget, index) => {
+				const fail = (key: string) => (message: string) => found.push({ ...lineRange(text, widgetLine(text, index, key)), severity: "error", message, source: "shelly.toml" });
+				for (const key of Object.keys(widget)) if (!WIDGET_KEYS.includes(key)) fail(key)(`${key} is not a known key — use ${WIDGET_KEYS.join(", ")}`);
+				const { id, page } = widget;
+				if (typeof id !== "string" || !WIDGET_ID_PATTERN.test(id)) fail("id")("id must be 1–32 small latin letters, digits or -, like now-playing");
+				else if (seen.has(id)) fail("id")(`id "${id}" is already used by another widget`);
+				else seen.add(id);
+				if (typeof page !== "string" || page.length > 200 || !WIDGET_PAGE_PATTERN.test(page)) fail("page")(`page must be an .html page inside ui, like widgets/${typeof id === "string" && WIDGET_ID_PATTERN.test(id) ? id : "clock"}.html`);
+				const size = widgetSize(widget.size, "size", fail("size"));
+				if (widget.size === undefined) fail("")("size is needed, like size = { width = 320, height = 160 }");
+				const resizable = widget.resizable ?? true;
+				if (typeof resizable !== "boolean") fail("resizable")("resizable must be true or false");
+				const min = widgetSize(widget.min, "min", fail("min"));
+				const max = widgetSize(widget.max, "max", fail("max"));
+				if (size && min && (min.width > size.width || min.height > size.height)) fail("min")("min must not be bigger than size");
+				if (size && max && (max.width < size.width || max.height < size.height)) fail("max")("max must not be smaller than size");
+			});
+		}
+	}
 	return found;
 }
 
 const sectionAt = (text: string): string | null => {
-	const headers = [...text.matchAll(/^\s*\[\s*([^\]]+?)\s*\]/gm)];
+	const headers = [...text.matchAll(/^\s*\[\[?\s*([^\]]+?)\s*\]/gm)];
 	return headers.length > 0 ? headers[headers.length - 1][1] : null;
 }
 
@@ -132,7 +198,7 @@ export const tomlCompletions = (docs: SdkDoc[], language: string): CompletionSou
 		return { from: context.pos - value[2].length, options: VALUES[value[1]].map(label => ({ label, type: "enum" })), validFor: /^\w*$/ }
 	}
 	const header = /^\s*\[(\w*)$/.exec(before);
-	if (header) return { from: context.pos - header[1].length, options: SECTIONS.map(label => ({ label, type: "namespace" })), validFor: /^\w*$/ }
+	if (header) return { from: context.pos - header[1].length, options: SECTIONS.filter(label => label !== "widgets").map(label => ({ label, type: "namespace" })), validFor: /^\w*$/ }
 	const key = /^\s*(\w*)$/.exec(before);
 	if (!key) return null;
 	if (!key[1] && !context.explicit) return null;
