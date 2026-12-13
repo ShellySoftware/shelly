@@ -9,7 +9,7 @@ use crate::application::session;
 use crate::backend::api::{self, ApiError};
 
 pub const SCHEME: &str = "shelly-app";
-const PAGE_LIMIT: usize = 16;
+const PAGE_LIMIT: usize = 64;
 const CHUNK_BYTES: u64 = 4 * 1024 * 1024;
 const FORWARDED_REQUEST: [header::HeaderName; 4] = [header::CONTENT_TYPE, header::ACCEPT, header::ACCEPT_LANGUAGE, header::RANGE];
 const FORWARDED_RESPONSE: [header::HeaderName; 3] = [header::CONTENT_TYPE, header::CONTENT_RANGE, header::ACCEPT_RANGES];

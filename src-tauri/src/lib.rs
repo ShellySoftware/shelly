@@ -77,6 +77,9 @@ pub fn run() {
                 }
             }
             application::autostart::setup(app.handle());
+            application::ui::island::setup(app.handle());
+            application::ui::widgets::setup(app.handle());
+            application::media::setup(app.handle());
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol(backend::pages::SCHEME, |context, request, responder| {

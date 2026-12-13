@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { applyStoredTheme, followSystemTheme } from "@/hooks/theme.use";
 import { WindowLayout } from "@/layout/window/window.layout";
+import { IslandRoute } from "@/routes/island/island.route";
+import { WidgetRoute } from "@/routes/widget/widget.route";
 import { blockBrowserMenu, blockBrowserShortcuts } from "@/utils/browser-defaults.util";
 import { initI18n } from "@/utils/i18n.util";
 import { trackPrimaryPress } from "@/utils/press-state.util";
@@ -23,7 +25,10 @@ trackTabFocus();
 blockBrowserShortcuts();
 blockBrowserMenu();
 
-createRoot(document.getElementById("root")!).render(
+const isIsland = window.location.pathname === "/island";
+const isWidget = window.location.pathname === "/widget";
+
+createRoot(document.getElementById("root")!).render(isIsland ? <IslandRoute /> : isWidget ? <WidgetRoute /> : (
 	<React.StrictMode>
 		<MotionConfig reducedMotion="user">
 			<WindowLayout>
@@ -31,4 +36,4 @@ createRoot(document.getElementById("root")!).render(
 			</WindowLayout>
 		</MotionConfig>
 	</React.StrictMode>
-);
+));

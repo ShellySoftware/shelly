@@ -117,6 +117,18 @@ const ui = (key: string, signature: string, summary: Localized, example: string)
 	example: `[ui]\n${example}`
 });
 
+const widget = (key: string, signature: string, summary: Localized, example: string): Doc => ({
+	module: "shelly.toml",
+	name: `widgets.${key}`,
+	signature,
+	summary,
+	parameters: [],
+	permission: null,
+	example: `[[widgets]]\n${example}`
+});
+
+const WIDGET_BASE = "id = \"now-playing\"\npage = \"widgets/now-playing.html\"\nsize = { width = 320, height = 160 }";
+
 const JOB_NAME: SdkParameter = { name: "name", text: { en: "A short name, like clean-trash. The Tasks section shows the task under it, and lets you turn it off or run it by hand.", ru: "Короткое имя, например clean-trash. Под ним задача видна в разделе «Задачи», где её можно выключить или запустить вручную." } }
 
 const DOCS: Doc[] = [
@@ -163,6 +175,18 @@ const DOCS: Doc[] = [
 		en: "A separate page for a TV: big, without a mouse, moved around with the arrows of the remote. It opens in the TV's browser or on a Chromecast through device.show; the page gets the remote's buttons from app.on(\"key\").",
 		ru: "Отдельная страница для телевизора: крупная, без мыши, управляется стрелками пульта. Открывается во встроенном браузере телевизора или на Chromecast через device.show; кнопки пульта страница получает из app.on(\"key\")."
 	}, "tv = \"tv/index.html\""),
+	widget("id", "id = \"now-playing\"", {
+		en: "A desktop widget: a small page of the project that the owner adds from the Interface tab, drags to any place on any monitor and resizes. Each [[widgets]] block is one widget, up to ten. The id is 1–32 small latin letters, digits or -.",
+		ru: "Виджет на рабочем столе: маленькая страница проекта, которую владелец добавляет на вкладке «Интерфейс», перетаскивает в любое место на любом мониторе и меняет размер. Каждый блок [[widgets]] — один виджет, всего до десяти. Id — 1–32 маленькие латинские буквы, цифры или -."
+	}, WIDGET_BASE),
+	widget("page", "page = \"widgets/now-playing.html\"", {
+		en: "The widget's page inside ui. It is drawn by the project on a transparent background and talks to the server through @shelly/sdk/ui like any page: api, live, app.theme. With [ui] framework, Vite builds it next to index.html.",
+		ru: "Страница виджета внутри ui. Её рисует сам проект на прозрачном фоне, а с сервером она говорит через @shelly/sdk/ui, как любая страница: api, live, app.theme. С [ui] framework Vite собирает её рядом с index.html."
+	}, WIDGET_BASE),
+	widget("name", "name = \"Now playing\" | { en = \"Now playing\", ru = \"Сейчас играет\" }", { en: "The name in the app's list of widgets. The id by default.", ru: "Название в списке виджетов в приложении. По умолчанию — id." }, `${"id = \"now-playing\""}\nname = { en = \"Now playing\", ru = \"Сейчас играет\" }\npage = \"widgets/now-playing.html\"\nsize = { width = 320, height = 160 }`),
+	widget("size", "size = { width = 320, height = 160 }", { en: "The starting size in pixels, each side 80–1600.", ru: "Начальный размер в пикселях, каждая сторона 80–1600." }, WIDGET_BASE),
+	widget("min", "min = { width = 240, height = 120 }  max = { width = 640, height = 320 }", { en: "How far the owner can shrink and grow the widget. Without them it goes from half to double its size.", ru: "Насколько владелец может уменьшить и увеличить виджет. Без них — от половины до двойного размера." }, `${"id = \"now-playing\""}\npage = \"widgets/now-playing.html\"\nsize = { width = 320, height = 160 }\nmin = { width = 240, height = 120 }\nmax = { width = 640, height = 320 }`),
+	widget("resizable", "resizable = false", { en: "Keeps the widget at its size: the owner can move it but not resize it.", ru: "Оставляет виджет в его размере: двигать можно, менять размер — нет." }, `${"id = \"cover\""}\npage = \"widgets/cover.html\"\nsize = { width = 200, height = 200 }\nresizable = false`),
 	{
 		name: "settings",
 		signature: "settings: Record<string, SettingValue>",
@@ -826,6 +850,30 @@ const DOCS: Doc[] = [
 		parameters: [{ name: "event", text: { en: "theme or language.", ru: "theme или language." } }, { name: "handler", text: { en: "Gets the new value.", ru: "Получает новое значение." } }],
 		permission: null,
 		example: "app.on(\"theme\", theme => (document.documentElement.dataset.theme = theme));"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.playing",
+		signature: "app.playing(info: { title: string; subtitle?: string; cover?: string; isPlaying?: boolean; position?: number; duration?: number } | null): void",
+		summary: {
+			en: "Tells Shelly what the page plays right now: a film, a song, a stream. The island in the taskbar or the menu bar shows the cover, the name and the time, and its buttons come back through app.on(\"media\"). Shelly goes first: while a project plays, the island shows it instead of what plays on the computer. Call it again when something changes, and with null when nothing plays. Position and duration are in seconds; the cover is a link or a path of the page.",
+			ru: "Сообщает Shelly, что страница сейчас играет: фильм, песню, трансляцию. Остров в панели задач или в строке меню показывает обложку, название и время, а его кнопки приходят обратно через app.on(\"media\"). Shelly главнее: пока играет проект, остров показывает его, а не то, что играет на компьютере. Вызывайте снова, когда что-то меняется, и с null, когда ничего не играет. Позиция и длительность — в секундах; обложка — ссылка или путь страницы."
+		},
+		parameters: [{ name: "info", text: { en: "What plays, or null.", ru: "Что играет, или null." } }],
+		permission: null,
+		example: "video.onplay = video.onpause = () => app.playing({\n\ttitle: \"Interstellar\",\n\tsubtitle: \"Cinema\",\n\tcover: \"covers/interstellar.jpg\",\n\tisPlaying: !video.paused,\n\tposition: video.currentTime,\n\tduration: video.duration\n});"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.on(\"media\")",
+		signature: "app.on(event: \"media\", handler: (action: \"play\" | \"pause\" | \"toggle\" | \"next\" | \"previous\") => void): () => void",
+		summary: {
+			en: "Calls the handler when the owner presses a player button in the island for what this page reported with app.playing.",
+			ru: "Вызывает обработчик, когда владелец нажимает кнопку плеера в острове для того, что страница сообщила через app.playing."
+		},
+		parameters: [{ name: "event", text: { en: "media.", ru: "media." } }, { name: "handler", text: { en: "Gets the button.", ru: "Получает кнопку." } }],
+		permission: null,
+		example: "app.on(\"media\", action => {\n\tif (action === \"next\") playNext();\n\telse if (action === \"previous\") playPrevious();\n\telse video.paused ? video.play() : video.pause();\n});"
 	},
 	{
 		module: "@shelly/sdk/ui",

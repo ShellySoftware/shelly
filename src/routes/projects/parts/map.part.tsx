@@ -36,6 +36,7 @@ type MapView = "schema" | "modules" | "flows";
 
 const ICONS: Record<MapNodeKind, IconComponent> = {
 	page: PaperIcon,
+	widget: CategoryIcon,
 	site: GlobeIcon,
 	endpoint: SwapIcon,
 	job: TimeCircleIcon,

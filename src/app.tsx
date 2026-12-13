@@ -1,10 +1,11 @@
 import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import routesStyles from "@/routes/routes.module.scss";
 import { RealtimeProvider } from "@/context/realtime.context";
 import { ApiError, toApiError } from "@/api/http.api";
+import { islandApi } from "@/api/island.api";
 import { ownerApi } from "@/api/owner.api";
 import { realtimeApi } from "@/api/realtime.api";
 import { serverApi } from "@/api/server.api";
@@ -32,6 +33,14 @@ import { session } from "@/utils/session.util";
 const EditorRoute = React.lazy(() => import("@/routes/editor/editor.route").then(module => ({ default: module.EditorRoute })));
 
 type Gate = "loading" | "server" | "setup" | "sign-in" | "app" | ApiError;
+
+const NavigateListener: React.FC = () => {
+	const navigate = useNavigate();
+
+	useEffect(() => islandApi.onNavigate(path => navigate(path)), [navigate]);
+
+	return null;
+}
 
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 15_000];
 
@@ -176,6 +185,7 @@ export const App: React.FC = () => {
 	return (
 		<RealtimeProvider isSignedIn={isSignedIn}>
 			<BrowserRouter>
+				<NavigateListener />
 				<Routes>
 					{gate === "setup" && (
 						<Route

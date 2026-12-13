@@ -40,6 +40,7 @@ export const projectMapMock = (id: string): ProjectMapView => {
 	const nodes: MapNode[] = [
 		node("page:ui/App.tsx", "page", "src/App.tsx", "ui/src/App.tsx", 1),
 		node("page:ui/Album.tsx", "page", "src/Album.tsx", "ui/src/Album.tsx", 1),
+		node("widget:latest", "widget", "Latest album", "shelly.toml", 12, { detail: "widgets/latest.html" }),
 		node("site", "site", "site", null, null),
 		node("endpoint:GET /albums", "endpoint", "GET /albums", "src/main.ts", 24, { isPublic: true, requestsToday: 128, averageMs: 42 }),
 		node("endpoint:GET /albums/:id", "endpoint", "GET /albums/:id", "src/main.ts", 31, { isPublic: true, requestsToday: 54, errorsToday: 3, averageMs: 310 }),

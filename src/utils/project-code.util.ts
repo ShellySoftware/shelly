@@ -169,7 +169,7 @@ const SDK_GROUPS: { key: SdkDocGroupKey; hint: string; module: SdkModule }[] = [
 	{ key: "vue", hint: "@shelly/sdk/vue", module: "@shelly/sdk/vue" }
 ];
 
-const CONFIG_ORDER = ["project", "permissions", "settings", "ui"];
+const CONFIG_ORDER = ["project", "permissions", "settings", "ui", "widgets"];
 
 const SECTION_ORDER = [
 	"settings", "api", "storage", "volume", "media", "http", "request", "live", "socket", "jobs", "gpu", "journal", "database", "store",

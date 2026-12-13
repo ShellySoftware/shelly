@@ -1,4 +1,9 @@
 import React from "react";
+import { PauseIcon, PlayIcon, PlayNextIcon, PlayPreviousIcon } from "@/assets/icons/iconly/bold";
+
+export { PauseIcon, PlayIcon }
+export const PreviousIcon = PlayPreviousIcon;
+export const NextIcon = PlayNextIcon;
 
 type IconProps = { size?: number; className?: string }
 
@@ -30,10 +35,6 @@ export const RotateIcon = strokeIcon("RotateIcon", <><path d="M20 11a8 8 0 1 0-2
 export const InfoIcon = strokeIcon("InfoIcon", <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>);
 export const ArrowLeftIcon = strokeIcon("ArrowLeftIcon", <path d="M15 6l-6 6 6 6" />);
 export const ArrowRightIcon = strokeIcon("ArrowRightIcon", <path d="M9 6l6 6-6 6" />);
-export const PlayIcon = strokeIcon("PlayIcon", <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />, true);
-export const PauseIcon = strokeIcon("PauseIcon", <><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></>, true);
-export const PreviousIcon = strokeIcon("PreviousIcon", <path d="M7 6h2v12H7zM20 6v12l-9-6z" />, true);
-export const NextIcon = strokeIcon("NextIcon", <path d="M15 6h2v12h-2zM4 6v12l9-6z" />, true);
 export const BackIcon = strokeIcon("BackIcon", <><path d="M4 12a8 8 0 1 0 2.3-5.7" /><path d="M4 4v5h5" /></>);
 export const ForwardIcon = strokeIcon("ForwardIcon", <><path d="M20 12a8 8 0 1 1-2.3-5.7" /><path d="M20 4v5h-5" /></>);
 export const VolumeIcon = strokeIcon("VolumeIcon", <><path d="M4 10v4h4l5 4V6L8 10H4z" /><path d="M16 9a4 4 0 0 1 0 6" /></>);

@@ -66,7 +66,7 @@ export default defineConfig({
 		port: 5180,
 		strictPort: true,
 		watch: {
-			ignored: ["**/src-tauri/**", "**/.tmp/**"]
+			ignored: ["**/src-tauri/**", "**/.tmp/**", "**/docs/**"]
 		},
 		fs: {
 			allow: [process.cwd(), sdkDir]

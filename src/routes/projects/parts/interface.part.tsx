@@ -3,7 +3,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
+import { mediaApi, pageMediaOf } from "@/api/media.api";
 import { projectsApi } from "@/api/projects.api";
+import { PlacedWidget, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { Project } from "@/interfaces/projects.interface";
@@ -40,6 +42,9 @@ export const Interface: React.FC<{
 	const page = projectInterface(project);
 	const [toast, setToast] = useState<{ text: string; tone: "neutral" | "success" | "warning"; key: number } | null>(null);
 	const [isLive, setIsLive] = useState(false);
+	const [placed, setPlaced] = useState<PlacedWidget[]>([]);
+	const projectIdRef = useRef(project.id);
+	projectIdRef.current = project.id;
 	const liveLastRef = useRef(new Map<string, unknown>());
 	const opened = address?.project === project.id ? address : null;
 	const source = opened?.url ? `${opened.url}?${new URLSearchParams({ theme, language })}` : null;
@@ -68,6 +73,22 @@ export const Interface: React.FC<{
 	}, [theme, language]);
 
 	useEffect(() => {
+		const id = project.id;
+		const stopControl = mediaApi.onControl(control => {
+			if (control.project === id) frameRef.current?.contentWindow?.postMessage({ type: "shelly:media", action: control.action }, "*");
+		});
+		return () => {
+			stopControl();
+			mediaApi.setShelly("main", id, null);
+		}
+	}, [project.id, source, reloads]);
+
+	useEffect(() => {
+		void widgetsApi.list().then(setPlaced);
+		return widgetsApi.onChanged(setPlaced);
+	}, []);
+
+	useEffect(() => {
 		liveLastRef.current = new Map();
 		setIsLive(false);
 	}, [project.id, source]);
@@ -94,7 +115,11 @@ export const Interface: React.FC<{
 	useEffect(() => {
 		const onMessage = (event: MessageEvent) => {
 			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
-			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown } | null;
+			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown; info?: unknown } | null;
+			if (data?.type === "shelly:playing") {
+				mediaApi.setShelly("main", projectIdRef.current, pageMediaOf(data.info));
+				return;
+			}
 			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") {
 				setIsLive(data.type === "shelly:live-start");
 				return;
@@ -280,6 +305,35 @@ export const Interface: React.FC<{
 					</div>
 				</div>
 			</RevealWidget>
+			{(project.widgets ?? []).length > 0 && (
+				<div
+					className={clsx(
+						projectsStyles.rows,
+						projectsStyles["rows--site"]
+					)}
+				>
+					{(project.widgets ?? []).map(widget => {
+						const own = placed.find(item => item.project === project.id && item.widget === widget.id) ?? null;
+						return (
+							<Row
+								key={widget.id}
+								title={pickLocalized(widget.name, i18n.language)}
+								text={t(own ? "projects.widgets.placed" : "projects.widgets.size", { width: widget.size.width, height: widget.size.height })}
+								side={(
+									<ButtonWidget
+										variant="secondary"
+										size="small"
+										borderRadius="12px"
+										text={t(own ? "projects.widgets.remove" : "projects.widgets.add")}
+										isDisabled={!own && !project.isRunning}
+										onClick={() => void (own ? widgetsApi.remove(own.key) : widgetsApi.add(project.id, widget)).catch(() => undefined)}
+									/>
+								)}
+							/>
+						);
+					})}
+				</div>
+			)}
 			<RevealWidget isOpen={!!toast}>
 				{toast && (
 					<div

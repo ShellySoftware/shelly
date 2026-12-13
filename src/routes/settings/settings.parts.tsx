@@ -8,6 +8,7 @@ import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { autostartApi, AutostartState } from "@/api/autostart.api";
+import { islandApi, IslandState } from "@/api/island.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
@@ -1734,6 +1735,23 @@ const App: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const { theme, setTheme } = useTheme();
 	const [autostartError, setAutostartError] = useState<string | null>(null);
+	const [island, setIsland] = useState<IslandState | null>(null);
+	const islandKey = !island?.isTaskbar ? "settings.app.island" : navigator.userAgent.includes("Mac") ? "settings.app.island-menubar" : "settings.app.island-taskbar";
+	const [isChangingIsland, setIsChangingIsland] = useState(false);
+
+	useEffect(() => {
+		void islandApi.state().then(setIsland);
+		return islandApi.onChanged(setIsland);
+	}, []);
+
+	const changeIsland = (isEnabled: boolean) => {
+		setIsChangingIsland(true);
+		setAutostartError(null);
+		void islandApi.set(isEnabled)
+			.then(setIsland)
+			.catch(caught => setAutostartError(errorMessage(caught)))
+			.finally(() => setIsChangingIsland(false));
+	}
 	const [autostart, setAutostart] = useState<AutostartState | null>(null);
 	const [isChangingAutostart, setIsChangingAutostart] = useState(false);
 
@@ -1788,6 +1806,20 @@ const App: React.FC = () => {
 							isChecked={autostart.isEnabled}
 							isDisabled={isChangingAutostart}
 							onChange={changeAutostart}
+						/>
+					</Row>
+				)}
+				{island?.isSupported && (
+					<Row
+						title={t(islandKey)}
+						badge={island.isTaskbar ? "beta" : undefined}
+						text={t(`${islandKey}-text`)}
+					>
+						<ToggleSwitchWidget
+							label={t(islandKey)}
+							isChecked={island.isEnabled}
+							isDisabled={isChangingIsland}
+							onChange={changeIsland}
 						/>
 					</Row>
 				)}

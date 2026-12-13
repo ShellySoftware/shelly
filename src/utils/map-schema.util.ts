@@ -85,9 +85,9 @@ export const schemaOf = (map: ProjectMap): Schema => {
 	}
 	const data = [...(database ? [database] : []), ...map.nodes.filter(node => DATA_KINDS.has(node.kind) && node.kind !== "table")];
 	const columns = new Map<string, number>();
-	for (const node of map.nodes) columns.set(node.id, node.kind === "page" || node.kind === "site" ? 0 : LOGIC_KINDS.has(node.kind) ? 1 : 2);
+	for (const node of map.nodes) columns.set(node.id, node.kind === "page" || node.kind === "widget" || node.kind === "site" ? 0 : LOGIC_KINDS.has(node.kind) ? 1 : 2);
 	columns.set(DATABASE_ID, 2);
-	const pages = map.nodes.filter(node => node.kind === "page" || node.kind === "site").sort((left, right) => Number(left.kind === "site") - Number(right.kind === "site"));
+	const pages = map.nodes.filter(node => node.kind === "page" || node.kind === "widget" || node.kind === "site").sort((left, right) => Number(left.kind === "site") - Number(right.kind === "site"));
 	const outside = map.nodes.filter(node => OUTSIDE_KINDS.has(node.kind));
 	const edges = [...merged.values()].map(({ edge, labels }) => ({ ...edge, label: mergedLabel(labels) }));
 	const byId = new Map([...map.nodes, ...(database ? [database] : [])].map(node => [node.id, node]));

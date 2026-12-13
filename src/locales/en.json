@@ -988,6 +988,7 @@
 			},
 			"kinds": {
 				"page": "page",
+				"widget": "Widget",
 				"site": "Public site",
 				"endpoint": "API path",
 				"job": "task",
@@ -1235,6 +1236,12 @@
 				"hint": "Connections to http.socket. Extra ones are refused and try again.",
 				"unit": "sockets"
 			}
+		},
+		"widgets": {
+			"add": "Add to desktop",
+			"remove": "Remove from desktop",
+			"size": "{{width}} × {{height}}",
+			"placed": "On the desktop"
 		}
 	},
 	"editor": {
@@ -1385,7 +1392,8 @@
 				"config-project": "Project",
 				"config-permissions": "Permissions",
 				"config-settings": "Settings fields",
-				"config-ui": "Page"
+				"config-ui": "Page",
+				"config-widgets": "Desktop widgets"
 			},
 			"permission": "needs permission: {{permission}}",
 			"permissions": {
@@ -1988,7 +1996,13 @@
 			"language": "Language",
 			"language-text": "The language of the app and of the tray icon.",
 			"autostart": "Start with the computer",
-			"autostart-text": "Shelly starts minimized to the tray and connects to the server right away."
+			"autostart-text": "Shelly starts minimized to the tray and connects to the server right away.",
+			"island": "Island on top",
+			"island-text": "A capsule at the top of the screen: server status, memory and projects. Hover to expand. Hides over full-screen games and videos.",
+			"island-taskbar": "Island in the taskbar",
+			"island-taskbar-text": "A capsule in the free space of the taskbar: server status, memory and projects. Hover to expand. Hides over full-screen games and videos.",
+			"island-menubar": "Island in the menu bar",
+			"island-menubar-text": "The Shelly icon in the menu bar shows the server status. Click it to open a panel with memory, disks and projects."
 		},
 		"github": {
 			"title": "GitHub",
@@ -2199,5 +2213,43 @@
 		"later": "Later",
 		"cancel": "Cancel",
 		"close": "Close"
+	},
+	"island": {
+		"status": {
+			"waiting": "Connecting…",
+			"offline": "No connection to the server",
+			"failing_one": "{{count}} project failing",
+			"failing_other": "{{count}} projects failing",
+			"online": "Server is running"
+		},
+		"pulse": {
+			"failing": "{{name}}: failed",
+			"back": "Server is back online"
+		},
+		"memory-short": "RAM {{value}}%",
+		"memory": "Memory",
+		"disk": "Disk",
+		"projects": "Projects",
+		"running": "{{count}} of {{total}} running",
+		"state": {
+			"running": "running",
+			"stopped": "stopped",
+			"failing": "failed"
+		},
+		"no-server": "No server chosen",
+		"open": "Open Shelly",
+		"media": {
+			"previous": "Previous",
+			"next": "Next",
+			"play": "Play",
+			"pause": "Pause"
+		}
+	},
+	"widgets": {
+		"move": "Move",
+		"pin": "Keep on top",
+		"unpin": "Back to the desktop",
+		"remove": "Remove",
+		"unavailable": "The widget is unavailable"
 	}
 }

@@ -2,6 +2,7 @@ pub mod autostart;
 pub mod device;
 pub mod generation;
 pub mod locale;
+pub mod media;
 pub mod notifier;
 pub mod secret;
 pub mod session;

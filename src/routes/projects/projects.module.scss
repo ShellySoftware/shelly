@@ -1001,7 +1001,8 @@
 	color: var(--base-color-text-secondary);
 
 	.map__node--site &,
-	.map__node--page & {
+	.map__node--page &,
+	.map__node--widget & {
 		background-color: var(--base-color-pill);
 		color: var(--base-color-on-pill);
 	}

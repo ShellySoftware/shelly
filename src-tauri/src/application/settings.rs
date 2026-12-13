@@ -26,7 +26,11 @@ pub struct Settings {
     #[serde(default)]
     pub current: Option<String>,
     pub language: Option<String>,
-    pub device_notifications: Option<bool>
+    pub device_notifications: Option<bool>,
+    #[serde(default)]
+    pub island: Option<bool>,
+    #[serde(default)]
+    pub widgets: Vec<crate::application::ui::widgets::PlacedWidget>
 }
 
 impl Settings {

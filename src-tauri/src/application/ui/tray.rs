@@ -59,7 +59,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit_item = MenuItem::with_id(app, "quit", texts.quit, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
 
-    let mut builder = TrayIconBuilder::new()
+    let mut builder = TrayIconBuilder::with_id(crate::application::ui::island::TRAY_ID)
         .tooltip("Shelly")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -69,8 +69,13 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                toggle_main_window(tray.app_handle());
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, rect, .. } = event {
+                let app = tray.app_handle();
+                if crate::application::ui::island::is_menubar(app) {
+                    crate::application::ui::island::toggle_menubar(app, rect);
+                } else {
+                    toggle_main_window(app);
+                }
             }
         });
 
