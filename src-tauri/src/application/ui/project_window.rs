@@ -88,7 +88,7 @@ pub fn build(app: &AppHandle, id: &str) -> Result<(), String> {
         .inner_size(size.width, size.height)
         .min_inner_size(SIDE_MIN, 240.0)
         .center()
-        .drag_and_drop(false)
+        .disable_drag_drop_handler()
         .visible(false)
         .build()
         .map_err(|error| error.to_string())?;
@@ -166,6 +166,7 @@ fn save_icon(app: &AppHandle, id: &str, png: &[u8]) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+#[cfg_attr(not(windows), allow(unused_variables))]
 fn apply_icon(window: &tauri::WebviewWindow, path: &Path, id: &str, name: &str) {
     let _ = window.set_title(name);
     if let Ok(image) = tauri::image::Image::from_path(path) {
