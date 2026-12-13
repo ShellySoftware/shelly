@@ -101,6 +101,8 @@
 	}
 
 	&__status {
+		flex: 0 1 auto;
+		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
@@ -110,6 +112,10 @@
 		width: 1px;
 		height: 16px;
 		background-color: var(--base-color-border-faint);
+	}
+
+	&__capsule &__muted {
+		flex-shrink: 0;
 	}
 
 	&__muted {
@@ -208,12 +214,14 @@
 	}
 
 	&__nowTitle {
+		display: -webkit-box;
 		overflow: hidden;
 		font-size: 14px;
 		font-weight: 600;
+		line-height: 1.3;
 		color: var(--base-color-text-primary);
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 	}
 
 	&__progress {
@@ -469,6 +477,7 @@
 
 	.island__capsule {
 		gap: 8px;
+		max-width: 280px;
 		height: calc(var(--island-bar) - 12px);
 		max-height: 38px;
 		padding: 0 12px 0 5px;

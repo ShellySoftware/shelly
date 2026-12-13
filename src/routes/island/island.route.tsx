@@ -42,6 +42,8 @@ const BAR_RISE = [0.7, 0.55, 0.6, 0.65];
 const BAR_FALL = [0.16, 0.12, 0.1, 0.14];
 const BAR_FLOOR = 0.18;
 const LEVEL_STALE_MS = 1000;
+const PEAK_FLOOR = 0.04;
+const PEAK_DECAY = 0.996;
 
 const Bars: React.FC<{ isPlaying: boolean; isSystem: boolean }> = ({ isPlaying, isSystem }) => {
 	const barsRef = useRef<(HTMLElement | null)[]>([]);
@@ -50,6 +52,7 @@ const Bars: React.FC<{ isPlaying: boolean; isSystem: boolean }> = ({ isPlaying, 
 	useEffect(() => {
 		const heights = BAR_WEIGHTS.map(() => BAR_FLOOR);
 		let level = 0;
+		let peak = PEAK_FLOOR;
 		let heardAt = 0;
 		let frame = 0;
 		const stop = mediaApi.onLevel(value => {
@@ -59,7 +62,8 @@ const Bars: React.FC<{ isPlaying: boolean; isSystem: boolean }> = ({ isPlaying, 
 		});
 		const draw = () => {
 			const isFresh = Date.now() - heardAt < LEVEL_STALE_MS;
-			const loud = isFresh ? Math.pow(Math.min(1, level * 1.6), 0.6) : 0;
+			peak = Math.max(PEAK_FLOOR, level, peak * PEAK_DECAY);
+			const loud = isFresh ? Math.pow(Math.min(1, level / peak), 1.4) : 0;
 			BAR_WEIGHTS.forEach((weight, index) => {
 				const wobble = 0.85 + 0.15 * Math.sin(Date.now() / (140 + index * 37) + index);
 				const target = Math.max(BAR_FLOOR, Math.min(1, loud * weight * wobble));

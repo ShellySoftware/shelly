@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
@@ -12,6 +12,7 @@ const LEVEL_TICK: Duration = Duration::from_millis(33);
 const IDLE_TICK: Duration = Duration::from_millis(300);
 const POLL: Duration = Duration::from_millis(1000);
 const ACTIONS: [&str; 5] = ["play", "pause", "toggle", "next", "previous"];
+const PAUSE_SHOWN: Duration = Duration::from_secs(30);
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,17 +45,41 @@ struct Control {
     action: String
 }
 
+struct ShellyEntry {
+    owner: String,
+    project: String,
+    media: ShellyMedia,
+    paused_at: Option<Instant>
+}
+
 struct MediaState {
-    shelly: Vec<(String, String, ShellyMedia)>,
+    shelly: Vec<ShellyEntry>,
     system: Option<NowPlaying>,
+    system_paused_at: Option<Instant>,
     current: Option<NowPlaying>
 }
 
-static STATE: Mutex<MediaState> = Mutex::new(MediaState { shelly: Vec::new(), system: None, current: None });
+static STATE: Mutex<MediaState> = Mutex::new(MediaState { shelly: Vec::new(), system: None, system_paused_at: None, current: None });
+
+fn is_recent(paused_at: Option<Instant>) -> bool {
+    paused_at.map(|at| at.elapsed() < PAUSE_SHOWN).unwrap_or(true)
+}
+
+fn paused_since(was_paused: Option<Instant>, is_same: bool, is_playing: bool) -> Option<Instant> {
+    if is_playing {
+        return None;
+    }
+    if is_same {
+        if let Some(at) = was_paused {
+            return Some(at);
+        }
+    }
+    Some(Instant::now())
+}
 
 fn pick(state: &MediaState) -> Option<NowPlaying> {
-    let shelly = state.shelly.iter().rev().find(|(_, _, media)| media.is_playing).or_else(|| state.shelly.last());
-    if let Some((_, project, media)) = shelly {
+    let shelly = state.shelly.iter().rev().find(|entry| entry.media.is_playing).or_else(|| state.shelly.iter().rev().find(|entry| is_recent(entry.paused_at)));
+    if let Some(ShellyEntry { project, media, .. }) = shelly {
         return Some(NowPlaying {
             source: "shelly",
             project: Some(project.clone()),
@@ -67,7 +92,7 @@ fn pick(state: &MediaState) -> Option<NowPlaying> {
             duration: media.duration
         });
     }
-    state.system.clone()
+    state.system.clone().filter(|system| system.is_playing || is_recent(state.system_paused_at))
 }
 
 fn update(app: &AppHandle, change: impl FnOnce(&mut MediaState)) {
@@ -88,9 +113,11 @@ pub fn now() -> Option<NowPlaying> {
 
 pub fn set_shelly(app: &AppHandle, owner: String, project: String, media: Option<ShellyMedia>) {
     update(app, |state| {
-        state.shelly.retain(|(known, _, _)| known != &owner);
+        let previous = state.shelly.iter().position(|entry| entry.owner == owner).map(|index| state.shelly.remove(index));
         if let Some(media) = media.filter(|media| !media.title.trim().is_empty()) {
-            state.shelly.push((owner, project, media));
+            let is_same = previous.as_ref().map(|entry| entry.media.title == media.title).unwrap_or(false);
+            let paused_at = paused_since(previous.and_then(|entry| entry.paused_at), is_same, media.is_playing);
+            state.shelly.push(ShellyEntry { owner, project, media, paused_at });
         }
     });
 }
@@ -125,7 +152,7 @@ fn watch_level(app: AppHandle) {
                 thread::sleep(IDLE_TICK);
                 continue;
             }
-            let value = (meter.peak() * 100.0).round() / 100.0;
+            let value = (meter.peak() * 1000.0).round() / 1000.0;
             if value != last {
                 last = value;
                 let _ = app.emit(LEVEL_EVENT, value);
@@ -141,6 +168,11 @@ pub fn setup(app: &AppHandle) {
     thread::spawn(move || loop {
         let next = system::read();
         update(&app, |state| {
+            let is_same = match (&state.system, &next) {
+                (Some(known), Some(fresh)) => known.title == fresh.title && known.app == fresh.app,
+                _ => false
+            };
+            state.system_paused_at = next.as_ref().and_then(|fresh| paused_since(state.system_paused_at, is_same, fresh.is_playing));
             if state.system != next {
                 state.system = next;
             }
