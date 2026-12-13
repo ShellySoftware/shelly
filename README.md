@@ -4,23 +4,20 @@
 
 # Shelly
 
-**Your own home server, set up from one desktop app.**
+**Your own home server, run from one desktop app.**
 
-Files, photos, backups and the apps you build yourself — on a computer you own, without the terminal.
-
-[![Latest release](https://img.shields.io/github/v/release/ShellyStudio/shelly?filter=v*&label=app&color=ff3b3b)](https://github.com/ShellyStudio/shelly/releases/latest)
-[![Core release](https://img.shields.io/github/v/release/ShellyStudio/shelly?filter=core-v*&label=core&color=111111)](https://github.com/ShellyStudio/shelly/releases)
-[![Platforms](https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-3b82f6)](#download)
-[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
-
-[Download](#download) · [Features](#features) · [Build a project](#build-your-own-project) · [Development](#development) · [SDK](https://github.com/ShellyStudio/shelly-sdk)
+[![app](https://img.shields.io/github/v/release/ShellyStudio/shelly?filter=v*&label=app&color=ff3b3b)](https://github.com/ShellyStudio/shelly/releases/latest)
+[![core](https://img.shields.io/github/v/release/ShellyStudio/shelly?filter=core-v*&label=core&color=111111)](https://github.com/ShellyStudio/shelly/releases)
+[![sdk](https://img.shields.io/badge/sdk-TypeScript%20·%20Python-8250df)](https://github.com/ShellyStudio/shelly-sdk)
+[![license](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
 <br>
 
-<picture>
-	<source media="(prefers-color-scheme: dark)" srcset=".github/assets/overview-dark.png">
-	<img src=".github/assets/overview-light.png" alt="The Shelly overview: free space, running projects, tasks and storage" width="100%">
-</picture>
+<a href="https://github.com/ShellyStudio/shelly/releases/latest"><img src=".github/assets/button-windows.png" alt="Download for Windows" height="46"></a>&nbsp;&nbsp;
+<a href="https://github.com/ShellyStudio/shelly/releases/latest"><img src=".github/assets/button-macos.png" alt="Download for macOS" height="46"></a>&nbsp;&nbsp;
+<a href="https://github.com/ShellyStudio/shelly/releases/latest"><img src=".github/assets/button-linux.png" alt="Download for Linux" height="46"></a>
+
+[Features](#features) · [How it fits together](#how-it-fits-together) · [Build a project](#build-your-own-project) · [Development](#development) · [SDK](https://github.com/ShellyStudio/shelly-sdk)
 
 </div>
 
@@ -34,17 +31,10 @@ Shelly turns a spare PC or mini computer into a home server and lets you run it 
 
 ## Features
 
-|  |  |
-| --- | --- |
-| 🗂️ **Files** | Browse, upload, share by link and preview photos, video, audio, PDF, Office files, books, archives, fonts and 3D models right in the app. |
-| 💽 **Storage** | ZFS pools, disk health with SMART, mirrors, adding and replacing disks, external S3-compatible storage. |
-| ⏪ **Restore points** | Hourly and daily snapshots of every volume and a restore of any file or folder in two clicks. |
-| ☁️ **Backups** | Encrypted copies of chosen folders to the cloud and a one-file backup of the whole server. |
-| 🧩 **Projects** | Small apps in TypeScript or Python with their own page, API, jobs, settings and SQLite database. Each runs isolated in a container as an unprivileged user, and every permission it asks for stays off until you allow it. A map shows its routes, tables, files and outside addresses. |
-| 💻 **Editor** | Code editor with TypeScript checks and Ruff for Python, completions and SDK docs in both languages, Prettier and Ruff formatting, search, a Problems panel, a terminal and Git — no setup on your computer. |
-| 🌐 **Access from anywhere** | Local network, `shelly.local`, Tailscale, and Cloudflare Tunnel for public project sites on your own domain. |
-| 🔔 **Devices and notifications** | Play media on a TV or speaker, get notified about disks, backups and project events. |
-| 🔒 **Security** | Two-factor sign-in, sessions you can end, signed updates for both the app and the server, and projects that reach only the addresses and folders you allow. |
+<picture>
+	<source media="(prefers-color-scheme: dark)" srcset=".github/assets/features-dark.png">
+	<img src=".github/assets/features-light.png" alt="Files, ZFS storage, backups, projects, access from anywhere and signed updates" width="100%">
+</picture>
 
 <table>
 	<tr>
@@ -73,6 +63,15 @@ Shelly turns a spare PC or mini computer into a home server and lets you run it 
 		</td>
 	</tr>
 </table>
+
+## How it fits together
+
+<picture>
+	<source media="(prefers-color-scheme: dark)" srcset=".github/assets/arch-dark.png">
+	<img src=".github/assets/arch-light.png" alt="The Shelly app talks to the Shelly core on your computer, which runs each project in its own container" width="100%">
+</picture>
+
+The app runs on your laptop or desktop. The core runs on the computer you turn into a server and is installed and updated by the app over SSH. Every project runs in its own container as an unprivileged user and reaches only the folders and addresses you allow.
 
 ## Download
 
