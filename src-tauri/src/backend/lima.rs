@@ -50,17 +50,23 @@ fn failed(log: Vec<String>) -> ApiError {
     installer::error("install-failed", json!({ "log": log }))
 }
 
-pub fn config(memory_gb: u32) -> String {
+pub fn config(memory_gb: u32, image: Option<&Path>) -> String {
+    let images = match image {
+        Some(path) => format!("images:\n- location: \"{}\"\n  arch: {}", path.display().to_string().replace('"', "\\\""), std::env::consts::ARCH),
+        None => [
+            "images:",
+            "- location: https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-arm64.qcow2",
+            "  arch: aarch64",
+            "- location: https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2",
+            "  arch: x86_64"
+        ].join("\n")
+    };
     [
         "vmType: vz",
         "cpus: 2",
         &format!("memory: {memory_gb}GiB"),
         "disk: 60GiB",
-        "images:",
-        "- location: https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-arm64.qcow2",
-        "  arch: aarch64",
-        "- location: https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2",
-        "  arch: x86_64",
+        &images,
         "mounts: []",
         "containerd:",
         "  system: false",
@@ -194,14 +200,30 @@ fn default_memory_gb() -> u32 {
 pub async fn create(root: PathBuf, emit: &(dyn Fn(String) + Sync)) -> Result<(), ApiError> {
     init(root.clone());
     ensure_lima(&root, emit).await?;
+    let image = root.join("shelly-linux.qcow2");
+    let suffix = if std::env::consts::ARCH == "aarch64" { "macos-arm64.qcow2" } else { "macos-x64.qcow2" };
+    let image = match crate::backend::updates::download_linux_image(suffix, &image).await {
+        Ok(Some(version)) => {
+            emit(format!("Shelly Linux {version}"));
+            Some(image)
+        }
+        Err(error) if error.code == "update-signature" => return Err(error),
+        _ => None
+    };
     let file = root.join("shelly-core.yaml");
-    std::fs::write(&file, config(default_memory_gb())).map_err(|_| failed(vec!["could not write the VM settings".to_string()]))?;
+    std::fs::write(&file, config(default_memory_gb(), image.as_deref())).map_err(|_| failed(vec!["could not write the VM settings".to_string()]))?;
     let mut create = limactl().ok_or_else(|| failed(vec!["limactl is missing".to_string()]))?;
     create.args(["create", "--tty=false", "--name", INSTANCE]).arg(&file);
     run_logged(create, emit)?;
     let mut start = limactl().ok_or_else(|| failed(vec!["limactl is missing".to_string()]))?;
     start.args(["start", "--tty=false", INSTANCE]);
-    run_logged(start, emit)
+    let started = run_logged(start, emit);
+    if started.is_ok() {
+        if let Some(image) = &image {
+            let _ = std::fs::remove_file(image);
+        }
+    }
+    started
 }
 
 pub fn configure() -> Result<(), ApiError> {
@@ -316,12 +338,19 @@ mod tests {
 
     #[test]
     fn writes_a_vz_debian_vm_without_mounts() {
-        let config = config(4);
+        let config = config(4, None);
         assert!(config.contains("vmType: vz\n"));
         assert!(config.contains("memory: 4GiB\n"));
         assert!(config.contains("mounts: []\n"));
         assert!(config.contains("debian-12-genericcloud-arm64.qcow2"));
         assert_eq!(memory_in(&config), Some(4));
+    }
+
+    #[test]
+    fn uses_the_downloaded_shelly_linux_image() {
+        let config = config(2, Some(Path::new("/Users/me/Library/Application Support/app.shelly.desktop/vm/shelly-linux.qcow2")));
+        assert!(config.contains("images:\n- location: \"/Users/me/Library/Application Support/app.shelly.desktop/vm/shelly-linux.qcow2\"\n  arch: "));
+        assert!(!config.contains("cloud.debian.org"));
     }
 
     #[test]

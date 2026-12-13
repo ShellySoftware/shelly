@@ -196,11 +196,13 @@ fn local_root(app: &AppHandle) -> Result<std::path::PathBuf, ApiError> {
 #[cfg(target_os = "windows")]
 async fn create_server(app: &AppHandle, progress: &(dyn Fn(Value) + Sync)) -> Result<(), ApiError> {
     let emit = |line: String| progress(json!({ "line": line }));
-    match crate::backend::updates::latest_wsl_image().await {
-        Ok(Some(image)) => {
-            progress(json!({ "line": format!("Shelly Linux image {}", image.version) }));
-            let folder = local_root(app)?.join("wsl");
-            tauri::async_runtime::spawn_blocking(move || wsl::import(&folder, &image.archive)).await.unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))
+    let folder = local_root(app)?.join("wsl");
+    std::fs::create_dir_all(&folder).map_err(|_| installer::error("install-failed", json!({})))?;
+    let file = folder.join("shelly-linux.tar.gz");
+    match crate::backend::updates::download_linux_image("windows-x64.tar.gz", &file).await {
+        Ok(Some(version)) => {
+            progress(json!({ "line": format!("Shelly Linux {version}") }));
+            tauri::async_runtime::spawn_blocking(move || wsl::import(&folder, &file)).await.unwrap_or_else(|_| Err(installer::error("install-failed", json!({}))))
         }
         Err(error) if error.code == "update-signature" => Err(error),
         _ => wsl::create(&emit)
@@ -474,13 +476,11 @@ mod wsl {
         Ok(())
     }
 
-    pub fn import(folder: &std::path::Path, archive: &[u8]) -> Result<(), ApiError> {
+    pub fn import(folder: &std::path::Path, file: &std::path::Path) -> Result<(), ApiError> {
         let disk = folder.join(DISTRO);
-        let file = folder.join("shelly-wsl.tar.gz");
         std::fs::create_dir_all(&disk).map_err(|_| failed(vec!["could not create the WSL folder".to_string()]))?;
-        std::fs::write(&file, archive).map_err(|_| failed(vec!["could not save the Linux image".to_string()]))?;
-        let output = wsl().arg("--import").arg(DISTRO).arg(&disk).arg(&file).args(["--version", "2"]).output();
-        let _ = std::fs::remove_file(&file);
+        let output = wsl().arg("--import").arg(DISTRO).arg(&disk).arg(file).args(["--version", "2"]).output();
+        let _ = std::fs::remove_file(file);
         match output {
             Ok(output) if output.status.success() => Ok(()),
             Ok(output) => Err(failed(text(&[output.stdout, output.stderr].concat()).lines().map(str::to_string).filter(|line| !line.trim().is_empty()).collect())),

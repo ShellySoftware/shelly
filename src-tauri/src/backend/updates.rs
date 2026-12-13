@@ -13,7 +13,8 @@ pub const PROGRESS_EVENT: &str = "app-update:progress";
 const RELEASES_URL: &str = "https://api.github.com/repos/ShellySoftware/shelly/releases?per_page=100";
 const RELEASE_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyRjI0QzE5Nzk5RkIxRTkKUldUcHNaOTVHVXp5MGhTdEsyUnFsR3VsaEJ3YkJVc25OWUN4R2Rudk1qV3lzVHdtM0Fhd21JVncK";
 const CORE_TAG_PREFIX: &str = "core-v";
-const WSL_TAG_PREFIX: &str = "wsl-v";
+const LINUX_TAG_PREFIX: &str = "linux-v";
+const LINUX_TIMEOUT: Duration = Duration::from_secs(60 * 30);
 const CORE_ARCHIVE_LIMIT: u64 = 300 * 1024 * 1024;
 const CORE_TIMEOUT: Duration = Duration::from_secs(60 * 10);
 const MANIFEST: &str = "shelly-release.json";
@@ -235,11 +236,6 @@ pub struct CoreRelease {
     pub archive: Vec<u8>
 }
 
-pub struct WslImage {
-    pub version: u32,
-    pub archive: Vec<u8>
-}
-
 fn decoded(value: &str) -> Option<String> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(value.trim()).ok()?;
@@ -304,24 +300,39 @@ pub async fn download_file(url: &str) -> Result<Vec<u8>, ApiError> {
     download(url).await
 }
 
-pub async fn latest_wsl_image() -> Result<Option<WslImage>, ApiError> {
+pub async fn download_linux_image(suffix: &str, target: &std::path::Path) -> Result<Option<u32>, ApiError> {
+    use std::io::Write;
     let failed = || ApiError::new(0, "core-download");
+    let refused = || ApiError::new(0, "update-signature");
     let source = source();
     let all = published().await.map_err(|_| failed())?;
     let newest = all
         .iter()
-        .filter_map(|release| release.tag_name.strip_prefix(WSL_TAG_PREFIX).and_then(|number| number.parse::<u32>().ok()).map(|number| (number, release)))
+        .filter_map(|release| release.tag_name.strip_prefix(LINUX_TAG_PREFIX).and_then(|number| number.parse::<u32>().ok()).map(|number| (number, release)))
         .max_by_key(|(number, _)| *number);
     let Some((version, release)) = newest else { return Ok(None) };
-    let name = format!("shelly-wsl-{version}.tar.gz");
+    let name = format!("shelly-linux-{version}-{suffix}");
     let archive = release.assets.iter().find(|asset| asset.name == name).ok_or_else(failed)?;
     let signature = release.assets.iter().find(|asset| asset.name == format!("{name}.sig")).ok_or_else(failed)?;
     let signature = client().get(&signature.browser_download_url).send().await.map_err(|_| failed())?.text().await.map_err(|_| failed())?;
-    let bytes = download(&archive.browser_download_url).await?;
-    if !is_signed(&bytes, &signature, &source.public_key) {
-        return Err(ApiError::new(0, "update-signature"));
+    let key = decoded(&source.public_key).and_then(|text| minisign_verify::PublicKey::decode(&text).ok()).ok_or_else(refused)?;
+    let signature = decoded(&signature).and_then(|text| minisign_verify::Signature::decode(&text).ok()).ok_or_else(refused)?;
+    let mut verifier = key.verify_stream(&signature).map_err(|_| refused())?;
+    let mut response = client().get(&archive.browser_download_url).timeout(LINUX_TIMEOUT).header("accept", "application/octet-stream").send().await.map_err(|_| failed())?;
+    if !response.status().is_success() {
+        return Err(failed());
     }
-    Ok(Some(WslImage { version, archive: bytes }))
+    let mut file = std::fs::File::create(target).map_err(|_| failed())?;
+    while let Some(chunk) = response.chunk().await.map_err(|_| failed())? {
+        verifier.update(&chunk);
+        file.write_all(&chunk).map_err(|_| failed())?;
+    }
+    drop(file);
+    if verifier.finalize().is_err() {
+        let _ = std::fs::remove_file(target);
+        return Err(refused());
+    }
+    Ok(Some(version))
 }
 
 #[cfg(test)]
@@ -330,9 +341,11 @@ mod tests {
 
     #[test]
     #[ignore]
-    fn downloads_the_signed_wsl_image() {
-        let image = tauri::async_runtime::block_on(latest_wsl_image()).map_err(|error| error.code).unwrap().expect("a wsl-v release");
-        println!("wsl image {} · {} bytes", image.version, image.archive.len());
+    fn downloads_the_signed_linux_image() {
+        let target = std::env::temp_dir().join("shelly-linux-check.tar.gz");
+        let version = tauri::async_runtime::block_on(download_linux_image("windows-x64.tar.gz", &target)).map_err(|error| error.code).unwrap().expect("a linux-v release");
+        println!("shelly linux {version} · {} bytes", std::fs::metadata(&target).map(|meta| meta.len()).unwrap_or(0));
+        let _ = std::fs::remove_file(&target);
     }
 
     #[test]
