@@ -460,7 +460,7 @@ const Server: React.FC<{
 							>
 								<SegmentedControlWidget
 									label={t("settings.server.channel")}
-									options={(["stable", "alpha", "snapshot"] as const).map(channel => ({ value: channel, label: t(`settings.server.channel-${channel}`) }))}
+									options={(["stable", "alpha"] as const).map(channel => ({ value: channel, label: t(`settings.server.channel-${channel}`) }))}
 									value={core.channel}
 									size="small"
 									onChange={value => !isChangingChannel && !isUpdatingCore && void changeChannel(value)}

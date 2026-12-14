@@ -1876,10 +1876,8 @@
 			"channel": "Update channel",
 			"channel-stable": "Stable",
 			"channel-alpha": "Alpha",
-			"channel-snapshot": "Snapshot",
 			"channel-stable-text": "Checked versions only.",
-			"channel-alpha-text": "Alpha versions come before stable ones and may have bugs. You can go back to stable once a version newer than the current one comes out.",
-			"channel-snapshot-text": "A build after every change, not checked at all. For development only: the server returns to stable with the next version, and going back is possible only from a backup."
+			"channel-alpha-text": "Alpha versions come before stable ones and may have bugs. You can go back to stable once a version newer than the current one comes out."
 		},
 		"backup": {
 			"title": "Backup",
