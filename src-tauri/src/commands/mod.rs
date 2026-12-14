@@ -3,6 +3,7 @@ pub mod api;
 pub mod app;
 pub mod autostart;
 pub mod backup;
+pub mod computer;
 pub mod dialog;
 pub mod editor;
 pub mod files;

@@ -1,6 +1,7 @@
 import { CompletionSource } from "@codemirror/autocomplete";
 import { Diagnostic } from "@codemirror/lint";
 import { parse, TomlError } from "smol-toml";
+import { COMPUTER_PARTS } from "@/interfaces/computer.interface";
 import { PROJECT_LANGUAGES, ProjectLanguage } from "@/interfaces/projects.interface";
 import { SdkDoc } from "@/interfaces/sdk.interface";
 import { pickLocalized } from "@/utils/format.util";
@@ -11,7 +12,7 @@ export const UI_FRAMEWORKS = ["react", "vue"] as const;
 
 const TOP_KEYS = ["id", "language", "name", "description", "icon"];
 const ICON_PATTERN = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[\w.-]+(?:\/[\w.-]+)*\.(png|jpe?g|webp|gif|svg|ico)$/i;
-const LIST_PERMISSIONS = ["network", "volumes", "remotes", "devices"];
+const LIST_PERMISSIONS = ["network", "volumes", "remotes", "devices", "computer"];
 const FLAG_PERMISSIONS = ["public", "domain", "jobs", "notifications"];
 const UI_KEYS = ["framework", "build", "output", "window"];
 const SETTING_TYPES: Record<string, string[]> = { number: ["min", "max", "default"], choice: ["options"], volume: [], toggle: [], folders: [], secret: [] }
@@ -121,7 +122,11 @@ export const tomlDiagnostics = (text: string): Diagnostic[] => {
 			known(parsed.permissions, [...LIST_PERMISSIONS, ...FLAG_PERMISSIONS], "permissions");
 			for (const key of LIST_PERMISSIONS) {
 				const value = parsed.permissions[key];
-				if (value !== undefined && (!Array.isArray(value) || !value.every(item => typeof item === "string"))) report("permissions", key, `${key} must be a list of text, like ["${key === "network" ? "api.example.com" : key === "volumes" ? "tank/files" : "name"}"]`);
+				if (value !== undefined && (!Array.isArray(value) || !value.every(item => typeof item === "string"))) report("permissions", key, `${key} must be a list of text, like ["${key === "network" ? "api.example.com" : key === "volumes" ? "tank/files" : key === "computer" ? "cpu" : "name"}"]`);
+				else if (key === "computer" && Array.isArray(value)) {
+					const wrong = value.find(item => !(COMPUTER_PARTS as readonly unknown[]).includes(item));
+					if (wrong !== undefined) report("permissions", key, `computer: "${String(wrong)}" must be one of ${COMPUTER_PARTS.join(", ")}`);
+				}
 			}
 			for (const key of FLAG_PERMISSIONS) {
 				const value = parsed.permissions[key];

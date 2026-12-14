@@ -8,6 +8,7 @@ import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
 import { PlacedWidget, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
+import { useComputerFeed } from "@/hooks/computer-feed.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { Project } from "@/interfaces/projects.interface";
 import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget } from "@/widget";
@@ -55,6 +56,7 @@ export const Interface: React.FC<{
 	const opened = address?.project === project.id ? address : null;
 	const source = opened?.url ? `${opened.url}?${new URLSearchParams({ theme, language })}` : null;
 	const fallback = opened && !opened.url ? page : null;
+	useComputerFeed(project.id, frameRef);
 
 	useEffect(() => {
 		if (!project.isRunning) return;

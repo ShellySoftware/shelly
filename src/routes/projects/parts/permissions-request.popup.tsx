@@ -5,6 +5,7 @@ import { projectsApi } from "@/api/projects.api";
 import { ProjectPermission } from "@/interfaces/projects.interface";
 import { ButtonWidget, CheckboxWidget, NoticeWidget, PopupWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
+import { permissionLabel } from "@/utils/permission.util";
 
 export const askablePermissions = (permissions: ProjectPermission[], keys?: string[]): ProjectPermission[] => permissions.filter(permission => (
 	!permission.isGranted && permission.kind !== "public" && (!keys || keys.includes(permission.key))
@@ -83,7 +84,7 @@ export const PermissionsRequestPopup: React.FC<{
 					<CheckboxWidget
 						key={permission.key}
 						isChecked={chosen.has(permission.key)}
-						label={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+						label={permissionLabel(t, permission)}
 						text={t(`projects.permissions.hints.${permission.kind}`)}
 						onChange={isChecked => setChosen(current => {
 							const next = new Set(current);

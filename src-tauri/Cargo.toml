@@ -33,6 +33,8 @@ mdns-sd = { version = "0.22", default-features = false }
 russh = { version = "0.65", default-features = false, features = ["ring", "flate2", "rsa"] }
 tauri-plugin-updater = "2"
 tauri-plugin-autostart = "2"
+sysinfo = { version = "0.38", default-features = false, features = ["system", "disk", "network"] }
+starship-battery = "0.12"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
@@ -41,7 +43,7 @@ gtk = "0.18"
 keyring = { version = "3", features = ["windows-native"] }
 webview2-com = "0.39"
 windows-core = "0.62"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_UI_Accessibility", "Foundation", "Foundation_Collections", "Media_Control", "Storage_Streams", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_Storage_EnhancedStorage", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_FileSystem", "Win32_Graphics_Dwm"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_UI_Accessibility", "Foundation", "Foundation_Collections", "Media_Control", "Storage_Streams", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_Storage_EnhancedStorage", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_FileSystem", "Win32_Graphics_Dwm", "Wdk_System_SystemInformation", "Win32_System_WindowsProgramming"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }

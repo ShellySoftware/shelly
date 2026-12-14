@@ -59,10 +59,12 @@ export const projectMapMock = (id: string): ProjectMapView => {
 		node("trigger:watch:volume:tank/photos:/inbox", "trigger", "watch /inbox", "src/live.ts", 20, { detail: "tank/photos" }),
 		node("trigger:on:disk", "trigger", "on disk", "src/live.ts", 31),
 		node("device:tv", "device", "tv", "src/live.ts", 4),
-		node("device:kitchen", "device", "kitchen", "src/live.ts", 5, { isClosed: true })
+		node("device:kitchen", "device", "kitchen", "src/live.ts", 5, { isClosed: true }),
+		node("computer", "computer", "this computer", "ui/widgets/latest.html", 9, { detail: "cpu, memory" })
 	];
 	const edges: MapEdge[] = [
 		{ from: "page:ui/App.tsx", to: "endpoint:GET /albums", kind: "calls", label: null },
+		{ from: "computer", to: "widget:latest", kind: "sends", label: "app.computer" },
 		{ from: "page:ui/App.tsx", to: "endpoint:POST /albums", kind: "calls", label: null },
 		{ from: "page:ui/App.tsx", to: "endpoint:GET /stats", kind: "calls", label: null },
 		{ from: "page:ui/Album.tsx", to: "endpoint:GET /albums/:id", kind: "calls", label: null },

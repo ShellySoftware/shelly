@@ -110,6 +110,10 @@ pub fn now() -> Option<NowPlaying> {
     STATE.lock().ok().and_then(|state| state.current.clone())
 }
 
+pub fn system_now() -> Option<NowPlaying> {
+    STATE.lock().ok().and_then(|state| state.system.clone().filter(|system| system.is_playing || is_recent(state.system_paused_at)))
+}
+
 pub fn set_shelly(app: &AppHandle, owner: String, project: String, media: Option<ShellyMedia>) {
     update(app, |state| {
         let previous = state.shelly.iter().position(|entry| entry.owner == owner).map(|index| state.shelly.remove(index));

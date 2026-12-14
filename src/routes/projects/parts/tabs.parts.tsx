@@ -11,6 +11,7 @@ import { fileIconOf } from "@/utils/file-icon.util";
 import { formatRelative } from "@/utils/format.util";
 import { fileRows, requiredFilesOf } from "@/utils/project-code.util";
 import { Empty, Note, PERMISSIONS_EXAMPLE, Row, Schema } from "@/routes/projects/parts/common.parts";
+import { permissionLabel } from "@/utils/permission.util";
 
 const TreeIcon: React.FC<{ path: string; kind: "file" | "folder" }> = ({ path, kind }) => {
 	const Icon = fileIconOf(path, kind);
@@ -339,7 +340,7 @@ export const Permissions: React.FC<{
 				{permissions.map(permission => (
 					<Row
 						key={permission.key}
-						title={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+						title={permissionLabel(t, permission)}
 						text={t(permission.kind === "public" ? "projects.permissions.public-elsewhere" : `projects.permissions.hints.${permission.kind}`)}
 						side={permission.kind === "public" ? (
 							<ButtonWidget
@@ -351,7 +352,7 @@ export const Permissions: React.FC<{
 							/>
 						) : (
 							<ToggleSwitchWidget
-								label={t(`projects.permissions.kinds.${permission.kind}`, { target: permission.target })}
+								label={permissionLabel(t, permission)}
 								isChecked={permission.isGranted}
 								onChange={isGranted => onChange(permission, isGranted)}
 							/>

@@ -141,6 +141,10 @@ const DOCS: Doc[] = [
 	permission("network", "network", "network = [\"api.example.com\"]", { en: "Lets the project reach addresses on the internet, like api.telegram.org or *.example.com. Every other address stays closed. The owner sees every address on the Permissions tab.", ru: "Разрешает проекту обращаться к адресам в интернете, например api.telegram.org или *.example.com. Все остальные адреса закрыты. Владелец видит каждый адрес на вкладке «Разрешения»." }, "network = [\"api.telegram.org\"]"),
 	permission("remotes", "remote", "remotes = [\"archive\"]", { en: "Asks for access to connected outside storages by their names from the Storage section.", ru: "Просит доступ к подключённым внешним хранилищам по их названиям из раздела «Хранилища»." }, "remotes = [\"archive\"]"),
 	permission("devices", "device", "devices = [\"tv\"]", { en: "Asks for access to TVs, Chromecasts or speakers by their names from the Devices section.", ru: "Просит доступ к телевизорам, Chromecast или колонкам по их названиям из раздела «Устройства»." }, "devices = [\"tv\"]"),
+	permission("computer", "computer", "computer = [\"system\" | \"cpu\" | \"memory\" | \"disks\" | \"network\" | \"battery\" | \"media\"]", {
+		en: "Asks to see the computer the page is open on: its name and uptime (system), the processor load, memory, disks, network speed, battery, and what plays with the volume (media). The pages read it with app.computer in the Shelly app — in widgets, in the project's own window and on the Interface tab. The data stays on that computer and reaches the server only if the page sends it. The owner allows each part on the Permissions tab.",
+		ru: "Просит видеть компьютер, на котором открыта страница: его имя и время работы (system), загрузку процессора, память, диски, скорость сети, батарею, а ещё что играет и громкость (media). Страницы читают это через app.computer в приложении Shelly — в виджетах, в собственном окне проекта и на вкладке «Интерфейс». Данные остаются на этом компьютере и попадают на сервер, только если страница сама их отправит. Каждую часть владелец разрешает на вкладке «Разрешения»."
+	}, "computer = [\"cpu\", \"memory\", \"network\"]"),
 	permission("public", "public", "public = true", { en: "Lets the project have paths that work without signing in.", ru: "Разрешает проекту пути, которые работают без входа." }, "public = true"),
 	permission("domain", "domain", "domain = true", { en: "Lets the project be connected to its own domain.", ru: "Разрешает подключить к проекту собственный домен." }, "domain = true"),
 	permission("jobs", "jobs", "jobs = true", { en: "Lets the project run background tasks.", ru: "Разрешает проекту фоновые задачи." }, "jobs = true"),
@@ -869,6 +873,30 @@ const DOCS: Doc[] = [
 	},
 	{
 		module: "@shelly/sdk/ui",
+		name: "app.computer",
+		signature: "app.computer: { system; cpu; memory; disks; network; battery; media; parts: string[] }",
+		summary: {
+			en: "The computer the page is open on, refreshed every 1.5 seconds while someone listens to app.on(\"computer\"). Each part is null until it comes and stays null without its permission; parts lists the allowed ones. system: { name, os, uptime } with uptime in seconds. cpu: { usage, cores, frequency, brand } with the load in percent overall and per core, the frequency in MHz. memory: { total, used, swapTotal, swapUsed } and disks: [{ name, mount, total, free, isRemovable }] in bytes. network: { received, sent } in bytes per second. battery: { level, isCharging, secondsLeft }, null without a battery. media: { playing, volume } with what plays on the computer (title, subtitle, app, cover, isPlaying, position, duration) and the volume { level, isMuted }; on macOS and Linux both are null for now. Works only inside the Shelly app: in a browser everything stays null.",
+			ru: "Компьютер, на котором открыта страница; обновляется каждые 1,5 секунды, пока кто-то слушает app.on(\"computer\"). Каждая часть равна null, пока не пришла, и остаётся null без своего разрешения; parts — список разрешённых. system: { name, os, uptime }, uptime в секундах. cpu: { usage, cores, frequency, brand } — загрузка в процентах общая и по ядрам, частота в МГц. memory: { total, used, swapTotal, swapUsed } и disks: [{ name, mount, total, free, isRemovable }] — в байтах. network: { received, sent } — байт в секунду. battery: { level, isCharging, secondsLeft }, null, если батареи нет. media: { playing, volume } — что играет на компьютере (title, subtitle, app, cover, isPlaying, position, duration) и громкость { level, isMuted }; на macOS и Linux пока null. Работает только внутри приложения Shelly: в браузере всё остаётся null."
+		},
+		parameters: [],
+		permission: "computer",
+		example: "app.on(\"computer\", () => {\n\tload.textContent = `${Math.round(app.computer.cpu.usage)}%`;\n\tmemory.value = app.computer.memory.used / app.computer.memory.total;\n});"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.on(\"computer\")",
+		signature: "app.on(event: \"computer\", handler: (computer: { system?; cpu?; memory?; disks?; network?; battery?; media? }) => void): () => void",
+		summary: {
+			en: "Starts reading the computer and calls the handler with fresh data every 1.5 seconds, at once with the last data if there is some. Only the allowed parts come. The app reads the computer only while at least one handler is on and the window is visible; the returned function turns the handler off.",
+			ru: "Начинает читать компьютер и вызывает обработчик со свежими данными каждые 1,5 секунды, а сразу — с последними, если они уже есть. Приходят только разрешённые части. Приложение читает компьютер, только пока включён хотя бы один обработчик и окно видно; возвращённая функция выключает обработчик."
+		},
+		parameters: [{ name: "event", text: { en: "computer.", ru: "computer." } }, { name: "handler", text: { en: "Gets the allowed parts.", ru: "Получает разрешённые части." } }],
+		permission: "computer",
+		example: "const stop = app.on(\"computer\", ({ cpu, network }) => {\n\tchart.push(cpu.usage);\n\tspeed.textContent = `${Math.round(network.received / 1024)} KB/s`;\n});"
+	},
+	{
+		module: "@shelly/sdk/ui",
 		name: "app.playing",
 		signature: "app.playing(info: { title: string; subtitle?: string; cover?: string; isPlaying?: boolean; position?: number; duration?: number } | null): void",
 		summary: {
@@ -1007,6 +1035,15 @@ const DOCS: Doc[] = [
 	},
 	{
 		module: "@shelly/sdk/react",
+		name: "useComputer",
+		signature: "useComputer(): { system?; cpu?; memory?; disks?; network?; battery?; media? } | null",
+		summary: { en: "The computer the page is open on, like app.computer; the component redraws every 1.5 seconds. null until the first data comes.", ru: "Компьютер, на котором открыта страница, как app.computer; компонент перерисовывается каждые 1,5 секунды. null, пока не пришли первые данные." },
+		parameters: [],
+		permission: "computer",
+		example: "const computer = useComputer();\nreturn <meter value={computer?.cpu?.usage ?? 0} max={100} />;"
+	},
+	{
+		module: "@shelly/sdk/react",
 		name: "useAppTheme",
 		signature: "useAppTheme(): { theme: \"light\" | \"dark\"; language: \"en\" | \"ru\" }",
 		summary: { en: "The theme and the language of Shelly; the component redraws when they change.", ru: "Тема и язык Shelly; компонент перерисовывается, когда они меняются." },
@@ -1043,6 +1080,15 @@ const DOCS: Doc[] = [
 		parameters: [{ name: "path", text: { en: "A string, a ref or a getter; null connects nowhere.", ru: "Строка, ref или геттер; null — никуда не подключаться." } }],
 		permission: null,
 		example: "const chat = useSocket(\"chat/kitchen\");\nchat.on(\"said\", text => messages.value.push(text));"
+	},
+	{
+		module: "@shelly/sdk/vue",
+		name: "useComputer",
+		signature: "useComputer(): Ref<{ system?; cpu?; memory?; disks?; network?; battery?; media? } | null>",
+		summary: { en: "A ref with the computer the page is open on, like app.computer, updated every 1.5 seconds.", ru: "Ref с компьютером, на котором открыта страница, как app.computer; обновляется каждые 1,5 секунды." },
+		parameters: [],
+		permission: "computer",
+		example: "const computer = useComputer();"
 	},
 	{
 		module: "@shelly/sdk/vue",

@@ -80,7 +80,7 @@ export interface ProjectLog {
 	text: string;
 }
 
-export type PermissionKind = "volume" | "remote" | "device" | "public" | "domain" | "jobs" | "notify" | "network" | "gpu" | "project";
+export type PermissionKind = "volume" | "remote" | "device" | "public" | "domain" | "jobs" | "notify" | "network" | "gpu" | "project" | "computer";
 
 export interface ProjectPermission {
 	key: string;

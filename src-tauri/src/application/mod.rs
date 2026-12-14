@@ -1,6 +1,7 @@
 pub mod agents;
 pub mod autostart;
 pub mod bridge;
+pub mod computer;
 pub mod device;
 pub mod generation;
 pub mod locale;

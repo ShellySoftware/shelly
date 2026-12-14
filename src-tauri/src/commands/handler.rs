@@ -14,6 +14,7 @@ macro_rules! handler {
             crate::commands::autostart::autostart_state,
             crate::commands::autostart::autostart_set,
             crate::commands::backup::backup_save,
+            crate::commands::computer::computer_read,
             crate::commands::island::island_state,
             crate::commands::island::island_set,
             crate::commands::island::island_hit,

@@ -7,6 +7,7 @@ import { projectsApi } from "@/api/projects.api";
 import { realtimeApi } from "@/api/realtime.api";
 import { PlacedWidget, WidgetGlass, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
+import { useComputerFeed } from "@/hooks/computer-feed.use";
 
 const LIVE_LEASE_MS = 60_000;
 
@@ -92,6 +93,7 @@ export const WidgetRoute: React.FC = () => {
 	const project = placed?.project ?? null;
 	const projectRef = useRef(project);
 	projectRef.current = project;
+	useComputerFeed(project, frameRef);
 
 	useEffect(() => {
 		if (!project) return;

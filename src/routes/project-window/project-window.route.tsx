@@ -10,6 +10,7 @@ import { realtimeApi } from "@/api/realtime.api";
 import { windowApi } from "@/api/window.api";
 import { ApiError } from "@/api/http.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
+import { useComputerFeed } from "@/hooks/computer-feed.use";
 import { Project } from "@/interfaces/projects.interface";
 import { pickLocalized } from "@/utils/format.util";
 import { projectIconPng } from "@/utils/project-icon.util";
@@ -50,6 +51,7 @@ export const ProjectWindowRoute: React.FC = () => {
 	const hasTitlebar = project?.window?.titlebar !== false;
 	const hasTitlebarRef = useRef(hasTitlebar);
 	hasTitlebarRef.current = hasTitlebar;
+	useComputerFeed(id || null, frameRef);
 
 	useEffect(() => {
 		let isActive = true;
