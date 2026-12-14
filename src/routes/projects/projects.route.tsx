@@ -11,6 +11,7 @@ import { editorApi } from "@/api/editor.api";
 import { isPreview } from "@/api/mock.api";
 import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
+import { widgetsApi } from "@/api/widgets.api";
 import { askablePermissions, PermissionsRequestPopup } from "@/routes/projects/parts/permissions-request.popup";
 import { Project, ProjectDomain, ProjectEndpoint, ProjectLimits, ProjectPermission, Projects as ProjectsData, ProjectTab, SettingValues } from "@/interfaces/projects.interface";
 import { CreateProjectPopup } from "@/routes/projects/create-project.popup";
@@ -285,6 +286,7 @@ export const ProjectsRoute: React.FC = () => {
 		setBusy("restart");
 		try {
 			update({ startedAt: await projectsApi.restart(project.id) });
+			void widgetsApi.reloadProject(project.id).catch(() => undefined);
 		} finally {
 			setBusy(null);
 		}

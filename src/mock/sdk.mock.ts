@@ -167,10 +167,10 @@ const DOCS: Doc[] = [
 	}, "framework = \"react\""),
 	ui("build", "build = \"seo-build\"", { en: "Your own build: runs this script from ui/package.json instead of Vite.", ru: "Своя сборка: запускает этот скрипт из ui/package.json вместо Vite." }, "build = \"seo-build\""),
 	ui("output", "output = \"dist\"", { en: "The folder inside ui that your own build makes, ui/dist by default. Works only together with build.", ru: "Папка внутри ui, которую делает своя сборка, по умолчанию ui/dist. Работает только вместе с build." }, "build = \"build\"\noutput = \"out/site\""),
-	ui("window", "window = { width = 1100, height = 720 }", {
-		en: "Lets the project open in its own window of the Shelly app, with its icon, its name and its own taskbar button and without the Shelly menu, so it looks like a separate program. On the Interface tab the owner opens the window and makes a shortcut — on the desktop and in Start on Windows, in Applications on a Mac, in the app menu on Linux — which opens it even when Shelly is closed. When the site is public, Chrome and Edge also offer to install it as an app on a computer or a phone, with the same name and icon. window = true takes 1100 × 720; sides are 320–3840. Sign-in and permissions stay the same.",
-		ru: "Позволяет открыть проект в собственном окне приложения Shelly — со своим значком, названием и кнопкой в панели задач, без меню Shelly, поэтому он выглядит как отдельная программа. На вкладке «Интерфейс» владелец открывает окно и делает ярлык — на рабочем столе и в «Пуске» на Windows, в «Программах» на Mac, в меню приложений на Linux: он открывает окно, даже когда Shelly закрыт. Если сайт публичный, Chrome и Edge ещё и предлагают установить его как приложение на компьютер или телефон, с тем же названием и значком. window = true — это 1100 × 720; стороны от 320 до 3840. Вход и разрешения те же."
-	}, "window = { width = 1100, height = 720 }"),
+	ui("window", "window = { width = 1100, height = 720, titlebar = false }", {
+		en: "Lets the project open in its own window of the Shelly app, with its icon, its name and its own taskbar button and without the Shelly menu, so it looks like a separate program. titlebar = false hides the system title bar, and the page draws its own with app.window; true by default. On the Interface tab the owner opens the window and makes a shortcut — on the desktop and in Start on Windows, in Applications on a Mac, in the app menu on Linux — which opens it even when Shelly is closed. When the site is public, Chrome and Edge also offer to install it as an app on a computer or a phone, with the same name and icon. window = true takes 1100 × 720; sides are 320–3840. Sign-in and permissions stay the same.",
+		ru: "Позволяет открыть проект в собственном окне приложения Shelly — со своим значком, названием и кнопкой в панели задач, без меню Shelly, поэтому он выглядит как отдельная программа. titlebar = false убирает системный заголовок окна, и страница рисует свой через app.window; по умолчанию true. На вкладке «Интерфейс» владелец открывает окно и делает ярлык — на рабочем столе и в «Пуске» на Windows, в «Программах» на Mac, в меню приложений на Linux: он открывает окно, даже когда Shelly закрыт. Если сайт публичный, Chrome и Edge ещё и предлагают установить его как приложение на компьютер или телефон, с тем же названием и значком. window = true — это 1100 × 720; стороны от 320 до 3840. Вход и разрешения те же."
+	}, "window = { width = 1100, height = 720, titlebar = false }"),
 	ui("tv", "tv = \"tv/index.html\"", {
 		en: "A separate page for a TV: big, without a mouse, moved around with the arrows of the remote. It opens in the TV's browser or on a Chromecast through device.show; the page gets the remote's buttons from app.on(\"key\").",
 		ru: "Отдельная страница для телевизора: крупная, без мыши, управляется стрелками пульта. Открывается во встроенном браузере телевизора или на Chromecast через device.show; кнопки пульта страница получает из app.on(\"key\")."
@@ -186,6 +186,10 @@ const DOCS: Doc[] = [
 	widget("name", "name = \"Now playing\" | { en = \"Now playing\", ru = \"Сейчас играет\" }", { en: "The name in the app's list of widgets. The id by default.", ru: "Название в списке виджетов в приложении. По умолчанию — id." }, `${"id = \"now-playing\""}\nname = { en = \"Now playing\", ru = \"Сейчас играет\" }\npage = \"widgets/now-playing.html\"\nsize = { width = 320, height = 160 }`),
 	widget("size", "size = { width = 320, height = 160 }", { en: "The starting size in pixels, each side 80–1600.", ru: "Начальный размер в пикселях, каждая сторона 80–1600." }, WIDGET_BASE),
 	widget("min", "min = { width = 240, height = 120 }  max = { width = 640, height = 320 }", { en: "How far the owner can shrink and grow the widget. Without them it goes from half to double its size.", ru: "Насколько владелец может уменьшить и увеличить виджет. Без них — от половины до двойного размера." }, `${"id = \"now-playing\""}\npage = \"widgets/now-playing.html\"\nsize = { width = 320, height = 160 }\nmin = { width = 240, height = 120 }\nmax = { width = 640, height = 320 }`),
+	widget("glass", "glass = true | { opacity = 0.4 }", {
+		en: "Puts the widget on frosted glass: Shelly blurs whatever is behind the window and tints it with the app theme. opacity is how much of the tint covers the blur, from 0 (only blur) to 1 (solid), 0.5 with glass = true. The page then keeps its background transparent and draws only its content. Windows and macOS blur natively; on Linux the tint is solid.",
+		ru: "Ставит виджет на матовое стекло: Shelly размывает всё, что под окном, и тонирует цветом темы приложения. opacity — насколько тон перекрывает размытие, от 0 (только размытие) до 1 (сплошной цвет), при glass = true — 0.5. Страница тогда оставляет свой фон прозрачным и рисует только содержимое. Windows и macOS размывают системно, на Linux тон сплошной."
+	}, `${"id = \"weather\""}\npage = \"widgets/weather.html\"\nsize = { width = 320, height = 160 }\nglass = { opacity = 0.4 }`),
 	widget("resizable", "resizable = false", { en: "Keeps the widget at its size: the owner can move it but not resize it.", ru: "Оставляет виджет в его размере: двигать можно, менять размер — нет." }, `${"id = \"cover\""}\npage = \"widgets/cover.html\"\nsize = { width = 200, height = 200 }\nresizable = false`),
 	{
 		name: "settings",
@@ -850,6 +854,18 @@ const DOCS: Doc[] = [
 		parameters: [{ name: "event", text: { en: "theme or language.", ru: "theme или language." } }, { name: "handler", text: { en: "Gets the new value.", ru: "Получает новое значение." } }],
 		permission: null,
 		example: "app.on(\"theme\", theme => (document.documentElement.dataset.theme = theme));"
+	},
+	{
+		module: "@shelly/sdk/ui",
+		name: "app.window",
+		signature: "app.window: { titlebar: boolean; inset: number; isMaximized: boolean; minimize(): void; toggleMaximize(): void; close(): void }",
+		summary: {
+			en: "The page's own title bar for a window with [ui] window = { titlebar = false }. titlebar is false only in such a window, so the page shows its bar there and hides it in a browser and in Shelly. Any element with data-shelly-drag moves the window, and a double click on it maximizes it; buttons, links, fields and data-shelly-no-drag stay clickable. On macOS the system buttons stay at the top left over the page: inset is the room to leave for them (0 on Windows and Linux), also in the CSS variable --shelly-titlebar-inset, and there the page hides its own buttons. app.on(\"maximize\") follows isMaximized. In other windows the calls do nothing.",
+			ru: "Свой заголовок страницы для окна с [ui] window = { titlebar = false }. titlebar равен false только в таком окне, поэтому там страница показывает свою полосу, а в браузере и в Shelly прячет. Любой элемент с data-shelly-drag двигает окно, двойной клик по нему разворачивает окно; кнопки, ссылки, поля и data-shelly-no-drag остаются нажимаемыми. На macOS системные кнопки остаются слева сверху поверх страницы: inset — сколько места им оставить (на Windows и Linux 0), то же значение есть в CSS-переменной --shelly-titlebar-inset, и там страница прячет свои кнопки. app.on(\"maximize\") следит за isMaximized. В других окнах вызовы ничего не делают."
+		},
+		parameters: [],
+		permission: null,
+		example: "bar.hidden = app.window.titlebar;\nbar.dataset.shellyDrag = \"\";\nbar.style.paddingLeft = `${app.window.inset}px`;\nbuttons.hidden = app.window.inset > 0;\nclose.onclick = () => app.window.close();\napp.on(\"maximize\", isMaximized => (maximize.textContent = isMaximized ? \"❐\" : \"□\"));"
 	},
 	{
 		module: "@shelly/sdk/ui",

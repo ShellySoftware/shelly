@@ -1255,6 +1255,7 @@
 		"widgets": {
 			"add": "Add to desktop",
 			"remove": "Remove from desktop",
+			"reload": "Restart",
 			"size": "{{width}} × {{height}}",
 			"placed": "On the desktop"
 		},
@@ -2063,7 +2064,7 @@
 			"agents-claude": "Claude Code in the island",
 			"agents-claude-text": "Shelly adds hooks to the Claude Code settings: the island shows what the agent does, when it waits for you and when it is done. Works in any terminal and editor.",
 			"agents-codex": "Codex in the island",
-			"agents-codex-text": "Shelly adds notify to the Codex settings: the island shows when Codex finishes a turn.",
+			"agents-codex-text": "Shelly adds hooks to the Codex settings: the island shows what the agent does, when it waits for your permission and when it is done. Needs Codex 0.124 or newer.",
 			"agents-sounds": "Agent sounds",
 			"agents-sounds-text": "A short signal when an agent waits for you and when it is done.",
 			"agents-missing": "Not found on this computer"
@@ -2202,7 +2203,6 @@
 		"wsl-missing": "The Windows Subsystem for Linux (WSL) is not turned on. Open PowerShell as administrator, run wsl --install --no-distribution, restart the computer and try again.",
 		"local-unsupported": "A server on this computer can be installed only on Windows for now.",
 		"agent-config": "Could not change the agent settings. Check that the settings file is not open in another program and holds valid JSON or TOML.",
-		"codex-notify-taken": "The Codex settings already have their own notify. Shelly did not replace it: remove it from ~/.codex/config.toml to see Codex in the island.",
 		"local-missing": "The server on this computer is gone. Choose another server or install it again.",
 		"local-start-failed": "The server did not answer in two minutes. Try again or restart the computer.",
 		"local-remove-failed": "Could not remove the server. Close programs that use WSL and try again.",

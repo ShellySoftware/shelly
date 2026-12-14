@@ -17,7 +17,7 @@ const UI_KEYS = ["framework", "build", "output", "window"];
 const SETTING_TYPES: Record<string, string[]> = { number: ["min", "max", "default"], choice: ["options"], volume: [], toggle: [], folders: [], secret: [] }
 const SECTIONS = ["permissions", "settings", "ui", "widgets"];
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
-const WIDGET_KEYS = ["id", "name", "page", "size", "min", "max", "resizable"];
+const WIDGET_KEYS = ["id", "name", "page", "size", "min", "max", "resizable", "glass"];
 const WIDGET_ID_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 const WIDGET_PAGE_PATTERN = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[\w.-]+(?:\/[\w.-]+)*\.html$/;
 const WIDGET_LIMIT = 10;
@@ -155,7 +155,7 @@ export const tomlDiagnostics = (text: string): Diagnostic[] => {
 			if (parsed.ui.output !== undefined && parsed.ui.build === undefined) report("ui", "output", "output works only together with build");
 			const window = parsed.ui.window;
 			const isSide = (side: unknown) => side === undefined || (typeof side === "number" && Number.isInteger(side) && side >= 320 && side <= 3840);
-			if (window !== undefined && typeof window !== "boolean" && !(isTable(window) && Object.keys(window).every(name => name === "width" || name === "height") && isSide(window.width) && isSide(window.height))) report("ui", "window", "window must be true or { width = 1100, height = 720 } with sides from 320 to 3840");
+			if (window !== undefined && typeof window !== "boolean" && !(isTable(window) && Object.keys(window).every(name => name === "width" || name === "height" || name === "titlebar") && isSide(window.width) && isSide(window.height) && (window.titlebar === undefined || typeof window.titlebar === "boolean"))) report("ui", "window", "window must be true or { width = 1100, height = 720, titlebar = false } with sides from 320 to 3840; titlebar = false hides the system title bar");
 		}
 	}
 	if (parsed.widgets !== undefined) {
@@ -176,6 +176,15 @@ export const tomlDiagnostics = (text: string): Diagnostic[] => {
 				if (widget.size === undefined) fail("")("size is needed, like size = { width = 320, height = 160 }");
 				const resizable = widget.resizable ?? true;
 				if (typeof resizable !== "boolean") fail("resizable")("resizable must be true or false");
+				const glass = widget.glass;
+				if (glass !== undefined && typeof glass !== "boolean") {
+					if (!isTable(glass)) fail("glass")("glass must be true, false or a table like { opacity = 0.4 }");
+					else {
+						for (const key of Object.keys(glass)) if (key !== "opacity") fail("glass")(`glass.${key} is not a known key — use opacity`);
+						const opacity = glass.opacity;
+						if (opacity !== undefined && (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1)) fail("glass")("glass.opacity must be a number from 0 to 1");
+					}
+				}
 				const min = widgetSize(widget.min, "min", fail("min"));
 				const max = widgetSize(widget.max, "max", fail("max"));
 				if (size && min && (min.width > size.width || min.height > size.height)) fail("min")("min must not be bigger than size");

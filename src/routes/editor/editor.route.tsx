@@ -13,6 +13,7 @@ import { FORMAT_SHORTCUT } from "@/constants/shortcut.constant";
 import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { projectsApi } from "@/api/projects.api";
+import { widgetsApi } from "@/api/widgets.api";
 import { subscribe } from "@/api/tauri.api";
 import { sdkApi } from "@/api/sdk.api";
 import { FileEncoding, Project, ProjectFile, ProjectFileChange, ProjectPermission } from "@/interfaces/projects.interface";
@@ -359,6 +360,7 @@ export const EditorRoute: React.FC<{ isOffline?: boolean }> = ({ isOffline = fal
 			setDraftEncodings({});
 			setRevision(current => current + 1);
 			setIsDeployed(true);
+			void widgetsApi.reloadProject(project.id).catch(() => undefined);
 			void localCache.set(`project:${project.id}`, cachedProjectOf({ ...project, ...deployed, files }));
 		} catch (caught) {
 			setError(errorMessage(caught));

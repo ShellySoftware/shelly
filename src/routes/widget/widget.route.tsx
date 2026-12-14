@@ -5,7 +5,7 @@ import widgetStyles from "./widget.module.scss";
 import { mediaApi, pageMediaOf } from "@/api/media.api";
 import { projectsApi } from "@/api/projects.api";
 import { realtimeApi } from "@/api/realtime.api";
-import { PlacedWidget, widgetsApi } from "@/api/widgets.api";
+import { PlacedWidget, WidgetGlass, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
 
 const LIVE_LEASE_MS = 60_000;
@@ -42,6 +42,31 @@ export const WidgetRoute: React.FC = () => {
 	const liveLastRef = useRef(new Map<string, unknown>());
 	const [hint, setHint] = useState<string | null>(null);
 	const [isOver, setIsOver] = useState(false);
+	const [opacity, setOpacity] = useState<number | null>(null);
+	const [glass, setGlass] = useState<WidgetGlass | null>(null);
+	const [isServerReady, setIsServerReady] = useState(false);
+
+	useEffect(() => {
+		if (isServerReady) return;
+		let isActive = true;
+		void realtimeApi.isConnected().then(value => {
+			if (isActive && value) setIsServerReady(true);
+		});
+		const stop = realtimeApi.onState(value => {
+			if (value) setIsServerReady(true);
+		});
+		return () => {
+			isActive = false;
+			stop();
+		}
+	}, [isServerReady]);
+
+	useEffect(() => {
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => widgetsApi.painted(key));
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [key]);
 
 	useEffect(() => widgetsApi.onHover(value => {
 		setIsOver(value);
@@ -98,6 +123,29 @@ export const WidgetRoute: React.FC = () => {
 		}
 	}, [project]);
 
+	const widgetId = placed?.widget ?? null;
+
+	useEffect(() => {
+		if (!project || !widgetId) return;
+		let isActive = true;
+		void projectsApi.get(project).then(value => {
+			if (isActive) setOpacity(value.widgets?.find(item => item.id === widgetId)?.glass ?? null);
+		}).catch(() => undefined);
+		return () => {
+			isActive = false;
+		}
+	}, [project, widgetId]);
+
+	useEffect(() => {
+		let isActive = true;
+		void widgetsApi.setGlass(key, opacity !== null).then(value => {
+			if (isActive) setGlass(opacity !== null ? value : null);
+		}).catch(() => undefined);
+		return () => {
+			isActive = false;
+		}
+	}, [key, opacity]);
+
 	useEffect(() => {
 		frameRef.current?.contentWindow?.postMessage({ type: "shelly:app", theme, language }, "*");
 	}, [theme, language]);
@@ -133,7 +181,7 @@ export const WidgetRoute: React.FC = () => {
 	}, []);
 
 	const pinText = t(placed?.isOnTop ? "widgets.unpin" : "widgets.pin");
-	const source = placed && url ? `${url}${placed.page}?${new URLSearchParams({ theme, language })}` : null;
+	const source = placed && url && isServerReady ? `${url}${placed.page}?${new URLSearchParams({ theme, language })}` : null;
 
 	return (
 		<div
@@ -144,6 +192,15 @@ export const WidgetRoute: React.FC = () => {
 				}
 			)}
 		>
+			{glass && opacity !== null && (
+				<div
+					className={widgetStyles.widget__glass}
+					style={{
+						borderRadius: glass.radius,
+						backgroundColor: `rgba(var(--base-color-bg-secondary-rgb), ${glass.isBlurred ? opacity : 1})`
+					}}
+				/>
+			)}
 			{source ? (
 				<iframe
 					ref={frameRef}

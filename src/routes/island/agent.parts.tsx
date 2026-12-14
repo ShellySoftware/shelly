@@ -29,7 +29,7 @@ export const agentText = (agent: Agent, t: TFunction): string => {
 	const tool = agent.tool ?? "";
 	const detail = agent.detail ?? "";
 	if (agent.state === "done") {
-		return agent.agent === "codex" ? t("island.agents.done-codex") : t("island.agents.done", { time: elapsed(agent.startedAt, agent.updatedAt) });
+		return agent.agent === "codex" && agent.startedAt === agent.updatedAt ? t("island.agents.done-codex") : t("island.agents.done", { time: elapsed(agent.startedAt, agent.updatedAt) });
 	}
 	if (agent.state === "asking") {
 		if (!tool) return t("island.agents.question", { agent: AGENT_NAMES[agent.agent] });

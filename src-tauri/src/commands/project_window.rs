@@ -8,8 +8,13 @@ fn failed(error: String) -> ApiError {
 }
 
 #[tauri::command]
-pub async fn project_window_open(app: AppHandle, project: String, size: Option<Size>) -> Result<(), ApiError> {
-    project_window::open(&app, &project, size).map_err(failed)
+pub async fn project_window_open(app: AppHandle, project: String, size: Option<Size>, has_titlebar: Option<bool>) -> Result<(), ApiError> {
+    project_window::open(&app, &project, size, has_titlebar.unwrap_or(true)).map_err(failed)
+}
+
+#[tauri::command]
+pub async fn project_window_titlebar(app: AppHandle, project: String, has_titlebar: bool) -> Result<(), ApiError> {
+    project_window::set_titlebar(&app, &project, has_titlebar).map_err(failed)
 }
 
 #[tauri::command]

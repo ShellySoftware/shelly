@@ -14,6 +14,7 @@ pub fn device_id(data_dir: &Path) -> Option<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).ok()?;
     let id = bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+    fs::create_dir_all(data_dir).ok()?;
     fs::write(&path, &id).ok()?;
     Some(id)
 }

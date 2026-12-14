@@ -60,7 +60,7 @@ export const App: React.FC = () => {
 	const [welcome, setWelcome] = useState<Welcome | null | undefined>(undefined);
 
 	useEffect(() => {
-		void appApi.welcome().then(value => setWelcome(value.isNeeded ? value : null), () => setWelcome(null));
+		void appApi.welcome().then(value => setWelcome(value?.isNeeded ? value : null), () => setWelcome(null));
 	}, []);
 
 	useEffect(() => {

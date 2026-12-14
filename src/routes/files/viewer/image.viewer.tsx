@@ -8,6 +8,7 @@ import { DOCUMENT_PREVIEW_BYTES, extensionOf } from "@/utils/file-preview.util";
 
 const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
 const EXIF_KINDS = ["jpg", "jpeg", "heic", "heif", "tif", "tiff", "png", "webp", "avif"];
+const TRANSPARENT_KINDS = ["png", "webp", "gif", "svg", "avif", "ico"];
 
 type Fact = { label: string; value: string }
 
@@ -22,7 +23,9 @@ const factsOf = async (source: string | ArrayBuffer, language: string, t: (key: 
 	const facts: Fact[] = [];
 	const taken = found.DateTimeOriginal ?? found.CreateDate;
 	if (taken instanceof Date) facts.push({ label: t("files.viewer.image.taken"), value: new Intl.DateTimeFormat(language, { dateStyle: "long", timeStyle: "short" }).format(taken) });
-	const camera = [found.Make, found.Model].filter(item => typeof item === "string").join(" ").trim();
+	const make = typeof found.Make === "string" ? found.Make.trim() : "";
+	const model = typeof found.Model === "string" ? found.Model.trim() : "";
+	const camera = make && model.toLowerCase().startsWith(make.toLowerCase()) ? model : [make, model].filter(Boolean).join(" ");
 	if (camera) facts.push({ label: t("files.viewer.image.camera"), value: camera });
 	const focal = numberOf(found.FocalLength);
 	const aperture = numberOf(found.FNumber);
@@ -145,7 +148,8 @@ const Picture: React.FC<{ src: string; entry: ViewerProps["entry"]; exifSource: 
 					className={clsx(
 						viewerStyles.picture__frame,
 						{
-							[viewerStyles["picture__frame--movable"]]: scale > fit + 0.001
+							[viewerStyles["picture__frame--movable"]]: scale > fit + 0.001,
+							[viewerStyles["picture__frame--checkered"]]: TRANSPARENT_KINDS.includes(extensionOf(entry.name))
 						}
 					)}
 					onWheel={event => {

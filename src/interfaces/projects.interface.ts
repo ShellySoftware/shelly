@@ -89,6 +89,12 @@ export interface ProjectPermission {
 	isGranted: boolean;
 }
 
+export interface ProjectWindow {
+	width: number;
+	height: number;
+	titlebar?: boolean;
+}
+
 export interface WidgetSize {
 	width: number;
 	height: number;
@@ -102,6 +108,7 @@ export interface ProjectWidget {
 	min: WidgetSize;
 	max: WidgetSize;
 	isResizable: boolean;
+	glass: number | null;
 }
 
 export interface Project {
@@ -130,7 +137,7 @@ export interface Project {
 	site: { isPublic: boolean; areFilesOpen: boolean; addresses: string[] }
 	limits: ProjectLimits;
 	widgets?: ProjectWidget[];
-	window?: WidgetSize | null;
+	window?: ProjectWindow | null;
 }
 
 export interface ProjectLimits {

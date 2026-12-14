@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
@@ -59,6 +59,7 @@ pub const TRAY_ID: &str = "main";
 static HIT: Mutex<Option<HitArea>> = Mutex::new(None);
 static DOCK: Mutex<Dock> = Mutex::new(SCREEN_DOCK);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
+static IS_PAINTED: AtomicBool = AtomicBool::new(false);
 
 pub fn is_supported() -> bool {
     cfg!(any(target_os = "windows", target_os = "macos"))
@@ -95,6 +96,10 @@ pub fn setup(app: &AppHandle) {
     if state(app).is_enabled {
         open(app);
     }
+}
+
+pub fn painted() {
+    IS_PAINTED.store(true, Ordering::SeqCst);
 }
 
 pub fn set_hit(area: Option<HitArea>) {
@@ -299,6 +304,7 @@ fn open(app: &AppHandle) {
         return;
     }
     let is_menubar = cfg!(target_os = "macos");
+    IS_PAINTED.store(false, Ordering::SeqCst);
     let built = WebviewWindowBuilder::new(app, ISLAND_WINDOW, WebviewUrl::App("island".into()))
         .title("Shelly")
         .inner_size(if is_menubar { WIDTH } else { BAR_WIDTH }, HEIGHT)
@@ -337,7 +343,6 @@ fn open(app: &AppHandle) {
     apply_dock(app, &window, first);
     let _ = window.set_position(PhysicalPosition::new(first.origin.0, first.origin.1));
     let _ = window.set_ignore_cursor_events(true);
-    let _ = window.show();
     set_hit(None);
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     watch(app.clone(), generation);
@@ -402,20 +407,23 @@ fn is_inside(app: &AppHandle, window: &WebviewWindow) -> bool {
 fn watch(app: AppHandle, generation: u64) {
     thread::spawn(move || {
         let mut was_inside = false;
-        let mut was_hidden = false;
+        let mut was_hidden = true;
+        let mut was_shown = false;
         let mut tick = 0u32;
         while GENERATION.load(Ordering::SeqCst) == generation {
             thread::sleep(TICK);
             let Some(window) = app.get_webview_window(ISLAND_WINDOW) else { return };
-            if tick % FULLSCREEN_EVERY == 0 {
+            let is_waiting = !was_shown && IS_PAINTED.load(Ordering::SeqCst) && tick % FULLSCREEN_EVERY != 0;
+            if tick % FULLSCREEN_EVERY == 0 || is_waiting {
                 let next = find_dock(&window);
                 apply_dock(&app, &window, next);
-                let is_hidden = is_fullscreen_busy() || next.is_hidden;
+                let is_hidden = !IS_PAINTED.load(Ordering::SeqCst) || is_fullscreen_busy() || next.is_hidden;
                 if !is_hidden {
                     keep_on_top(&window);
                 }
                 if is_hidden != was_hidden {
                     was_hidden = is_hidden;
+                    was_shown = was_shown || !is_hidden;
                     let _ = if is_hidden { window.hide() } else { window.show() };
                 }
             }

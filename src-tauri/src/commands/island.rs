@@ -38,3 +38,8 @@ pub fn island_dock() -> island::Dock {
 pub fn island_title(app: AppHandle, title: Option<String>) {
     island::set_title(&app, title.map(|text| text.chars().take(40).collect()));
 }
+
+#[tauri::command]
+pub fn island_painted() {
+    island::painted();
+}

@@ -35,6 +35,7 @@ export const islandApi = {
 	open: (path?: string): Promise<void> => command<void>("island_open", { path: path ?? null }, () => Promise.resolve()).catch(() => undefined),
 	onChanged: (handler: (state: IslandState) => void): (() => void) => subscribe<IslandState>("island:changed", handler),
 	dock: (): Promise<IslandDock | null> => command<IslandDock>("island_dock", {}, () => Promise.resolve({ edge: "screen", side: "center", bar: 0, isLight: false, isHidden: false } as IslandDock)).catch(() => null),
+	painted: (): void => void command<void>("island_painted", {}, () => Promise.resolve()).catch(() => undefined),
 	title: (title: string | null): void => void command<void>("island_title", { title }, () => Promise.resolve()).catch(() => undefined),
 	onDock: (handler: (dock: IslandDock) => void): (() => void) => subscribe<IslandDock>("island:dock", handler),
 	onNotice: (handler: (notices: IslandNotice[]) => void): (() => void) => subscribe<IslandNotice[]>("island:notice", handler),

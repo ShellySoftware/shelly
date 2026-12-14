@@ -379,14 +379,26 @@ export const Interface: React.FC<{
 								title={pickLocalized(widget.name, i18n.language)}
 								text={t(own ? "projects.widgets.placed" : "projects.widgets.size", { width: widget.size.width, height: widget.size.height })}
 								side={(
-									<ButtonWidget
-										variant="secondary"
-										size="small"
-										borderRadius="12px"
-										text={t(own ? "projects.widgets.remove" : "projects.widgets.add")}
-										isDisabled={!own && !project.isRunning}
-										onClick={() => void (own ? widgetsApi.remove(own.key) : widgetsApi.add(project.id, widget)).catch(() => undefined)}
-									/>
+									<>
+										{own && (
+											<ButtonWidget
+												variant="secondary"
+												size="small"
+												borderRadius="12px"
+												text={t("projects.widgets.reload")}
+												isDisabled={!project.isRunning}
+												onClick={() => void widgetsApi.reload(own.key, project.id).catch(() => undefined)}
+											/>
+										)}
+										<ButtonWidget
+											variant="secondary"
+											size="small"
+											borderRadius="12px"
+											text={t(own ? "projects.widgets.remove" : "projects.widgets.add")}
+											isDisabled={!own && !project.isRunning}
+											onClick={() => void (own ? widgetsApi.remove(own.key) : widgetsApi.add(project.id, widget)).catch(() => undefined)}
+										/>
+									</>
 								)}
 							/>
 						);

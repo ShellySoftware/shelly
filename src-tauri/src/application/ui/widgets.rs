@@ -5,6 +5,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+use tauri::utils::config::WindowEffectsConfig;
+use tauri::window::{Effect, EffectState};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 use crate::application::session::AppState;
@@ -19,6 +21,9 @@ const SIDE_MAX: f64 = 1600.0;
 const SETTLE: Duration = Duration::from_millis(450);
 const HOVER_TICK: Duration = Duration::from_millis(90);
 const HOVER_EVENT: &str = "widget:hover";
+const GLASS_RADIUS: f64 = 14.0;
+#[cfg(windows)]
+const WINDOWS_CORNER: f64 = 8.0;
 
 static IS_SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static MOVING: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
@@ -197,7 +202,6 @@ fn open_window(app: &AppHandle, placed: &PlacedWidget) {
         .build();
     let Ok(window) = built else { return };
     place(&window, placed);
-    let _ = window.show();
     let key = placed.key.clone();
     let handle = app.clone();
     let watched = window.clone();
@@ -245,6 +249,13 @@ fn watch_hover(app: &AppHandle) {
             }
         }
     });
+}
+
+pub fn painted(app: &AppHandle, key: &str) {
+    let Some(window) = app.get_webview_window(&label_of(key)) else { return };
+    if !window.is_visible().unwrap_or(true) {
+        let _ = window.show();
+    }
 }
 
 pub fn setup(app: &AppHandle) {
@@ -296,6 +307,73 @@ pub fn remove(app: &AppHandle, key: &str) -> Result<(), String> {
     }
     let _ = app.emit(CHANGED_EVENT, list(app));
     Ok(())
+}
+
+pub fn reload(app: &AppHandle, project: &str, fresh: Vec<NewWidget>, only: Option<&str>) -> Result<(), String> {
+    update(app, |widgets| {
+        for placed in widgets.iter_mut().filter(|placed| placed.project == project) {
+            let Some(new) = fresh.iter().find(|new| new.project == project && new.widget == placed.widget && is_page(&new.page)) else { continue };
+            placed.page = new.page.clone();
+            placed.min = clamp(new.min);
+            placed.max = clamp(new.max);
+            placed.is_resizable = new.is_resizable;
+            placed.size = WidgetSize { width: placed.size.width.clamp(placed.min.width, placed.max.width), height: placed.size.height.clamp(placed.min.height, placed.max.height) };
+        }
+    })?;
+    for placed in list(app).into_iter().filter(|placed| placed.project == project && only.is_none_or(|key| key == placed.key)) {
+        let Some(window) = app.get_webview_window(&label_of(&placed.key)) else { continue };
+        let _ = window.set_resizable(placed.is_resizable);
+        let _ = window.set_min_size(Some(LogicalSize::new(placed.min.width, placed.min.height)));
+        let _ = window.set_max_size(Some(LogicalSize::new(placed.max.width, placed.max.height)));
+        let _ = window.set_size(LogicalSize::new(placed.size.width, placed.size.height));
+        let _ = window.reload();
+    }
+    let _ = app.emit(CHANGED_EVENT, list(app));
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Glass {
+    pub is_blurred: bool,
+    pub radius: f64
+}
+
+#[cfg(windows)]
+fn round_corners(window: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWM_WINDOW_CORNER_PREFERENCE};
+    let Ok(handle) = window.hwnd() else { return };
+    let preference = DWMWCP_ROUND;
+    unsafe {
+        let _ = DwmSetWindowAttribute(HWND(handle.0), DWMWA_WINDOW_CORNER_PREFERENCE, &preference as *const DWM_WINDOW_CORNER_PREFERENCE as *const _, std::mem::size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32);
+    }
+}
+
+fn glass_effects() -> Option<WindowEffectsConfig> {
+    let effect = if cfg!(windows) {
+        Effect::Blur
+    } else if cfg!(target_os = "macos") {
+        Effect::Popover
+    } else {
+        return None;
+    };
+    Some(WindowEffectsConfig { effects: vec![effect], state: Some(EffectState::Active), radius: Some(GLASS_RADIUS), color: None, interactive: false })
+}
+
+pub fn set_glass(app: &AppHandle, key: &str, is_on: bool) -> Glass {
+    let Some(window) = app.get_webview_window(&label_of(key)) else { return Glass { is_blurred: false, radius: GLASS_RADIUS } };
+    let effects = if is_on { glass_effects() } else { None };
+    let is_blurred = effects.is_some() && window.set_effects(effects).is_ok();
+    if !is_on {
+        let _ = window.set_effects(None);
+    }
+    #[cfg(windows)]
+    if is_blurred {
+        round_corners(&window);
+        return Glass { is_blurred, radius: WINDOWS_CORNER };
+    }
+    Glass { is_blurred, radius: GLASS_RADIUS }
 }
 
 pub fn set_on_top(app: &AppHandle, key: &str, is_on_top: bool) -> Result<(), String> {

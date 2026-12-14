@@ -11,6 +11,10 @@
 	user-select: none;
 	-webkit-user-select: none;
 
+	&--mac {
+		padding-left: 80px;
+	}
+
 	&__brand {
 		--reveal-gap: var(--spacing-small);
 

@@ -24,6 +24,9 @@ pub fn state(app: &AppHandle) -> AutostartState {
 }
 
 pub fn set(app: &AppHandle, is_enabled: bool) -> Result<AutostartState, String> {
+    if tauri::is_dev() {
+        return Err("dev".into());
+    }
     let manager = app.autolaunch();
     if is_enabled {
         manager.enable().map_err(|error| error.to_string())?;
@@ -36,6 +39,9 @@ pub fn set(app: &AppHandle, is_enabled: bool) -> Result<AutostartState, String> 
 }
 
 pub fn setup(app: &AppHandle) {
+    if tauri::is_dev() {
+        return;
+    }
     let manager = app.autolaunch();
     if manager.is_enabled().unwrap_or(false) {
         let _ = manager.enable();

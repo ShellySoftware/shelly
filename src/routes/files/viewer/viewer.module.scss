@@ -211,10 +211,13 @@ $mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 	min-width: 0;
 	overflow: hidden;
 	background-color: #0D0D0F;
-	background-image: conic-gradient(rgba(255, 255, 255, 0.03) 25%, transparent 0 50%, rgba(255, 255, 255, 0.03) 0 75%, transparent 0);
-	background-size: 24px 24px;
 	border-radius: 12px;
 	touch-action: none;
+
+	&--checkered {
+		background-image: conic-gradient(rgba(255, 255, 255, 0.03) 25%, transparent 0 50%, rgba(255, 255, 255, 0.03) 0 75%, transparent 0);
+		background-size: 24px 24px;
+	}
 
 	&--movable {
 		cursor: grab;

@@ -8,6 +8,8 @@ import { NAUTILUS } from "@/layout/logo.layout";
 import { ButtonIconWidget, RevealWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
 import { connectionLost } from "@/utils/connection-lost.util";
 
+const IS_MAC = navigator.userAgent.includes("Mac");
+
 export const TitleWindowLayout: React.FC = () => {
 	const { t } = useTranslation();
 	const [isMaximized, setIsMaximized] = useState(false);
@@ -19,9 +21,14 @@ export const TitleWindowLayout: React.FC = () => {
 		<div
 			data-title-window
 			data-tauri-drag-region="deep"
-			className={titleWindowStyles["title-window-layout"]}
+			className={clsx(
+				titleWindowStyles["title-window-layout"],
+				{
+					[titleWindowStyles["title-window-layout--mac"]]: IS_MAC
+				}
+			)}
 			onContextMenu={event => {
-				if ((event.target as HTMLElement).closest("button")) return;
+				if (IS_MAC || (event.target as HTMLElement).closest("button")) return;
 				void windowApi.showSystemMenu();
 			}}
 			onDoubleClick={event => {
@@ -68,38 +75,40 @@ export const TitleWindowLayout: React.FC = () => {
 					</span>
 				</RevealWidget>
 			</span>
-			<div className={titleWindowStyles["title-window-layout__controls"]}>
-				<ButtonIconWidget
-					icon={WindowMinimizeIcon}
-					label={t("window.minimize")}
-					size={18}
-					tabIndex={-1}
-					hasPressAnimation={false}
-					className={titleWindowStyles["title-window-layout__control"]}
-					onClick={() => void windowApi.minimize()}
-				/>
-				<ButtonIconWidget
-					icon={isMaximized ? WindowRestoreIcon : WindowMaximizeIcon}
-					label={t(isMaximized ? "window.restore" : "window.maximize")}
-					size={18}
-					tabIndex={-1}
-					hasPressAnimation={false}
-					className={titleWindowStyles["title-window-layout__control"]}
-					onClick={() => void windowApi.toggleMaximize()}
-				/>
-				<ButtonIconWidget
-					icon={WindowCloseIcon}
-					label={t("window.close")}
-					size={18}
-					tabIndex={-1}
-					hasPressAnimation={false}
-					className={clsx(
-						titleWindowStyles["title-window-layout__control"],
-						titleWindowStyles["title-window-layout__control--close"]
-					)}
-					onClick={() => void windowApi.close()}
-				/>
-			</div>
+			{!IS_MAC && (
+				<div className={titleWindowStyles["title-window-layout__controls"]}>
+					<ButtonIconWidget
+						icon={WindowMinimizeIcon}
+						label={t("window.minimize")}
+						size={18}
+						tabIndex={-1}
+						hasPressAnimation={false}
+						className={titleWindowStyles["title-window-layout__control"]}
+						onClick={() => void windowApi.minimize()}
+					/>
+					<ButtonIconWidget
+						icon={isMaximized ? WindowRestoreIcon : WindowMaximizeIcon}
+						label={t(isMaximized ? "window.restore" : "window.maximize")}
+						size={18}
+						tabIndex={-1}
+						hasPressAnimation={false}
+						className={titleWindowStyles["title-window-layout__control"]}
+						onClick={() => void windowApi.toggleMaximize()}
+					/>
+					<ButtonIconWidget
+						icon={WindowCloseIcon}
+						label={t("window.close")}
+						size={18}
+						tabIndex={-1}
+						hasPressAnimation={false}
+						className={clsx(
+							titleWindowStyles["title-window-layout__control"],
+							titleWindowStyles["title-window-layout__control--close"]
+						)}
+						onClick={() => void windowApi.close()}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

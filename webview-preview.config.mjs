@@ -8,6 +8,9 @@ export default {
 		commands: {
 			app_set_background: () => null,
 			app_set_language: () => null,
+			app_language: () => null,
+			app_welcome: () => ({ isNeeded: false, canAddToMenu: false }),
+			app_finish_welcome: () => null,
 			show_window_menu: () => null,
 			dialog_save_text: () => true,
 			dialog_pick_files: () => [{ path: "/home/owner/report.pdf", name: "report.pdf", sizeBytes: 482113 }],

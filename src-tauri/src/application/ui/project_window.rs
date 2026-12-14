@@ -31,7 +31,9 @@ struct Remembered {
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]
-    shortcuts: Vec<PathBuf>
+    shortcuts: Vec<PathBuf>,
+    #[serde(default)]
+    is_titlebar_hidden: bool
 }
 
 fn file(app: &AppHandle) -> PathBuf {
@@ -46,7 +48,7 @@ fn change(app: &AppHandle, id: &str, edit: impl FnOnce(&mut Remembered)) -> Resu
     let _guard = LOCK.lock().map_err(|_| "storage".to_string())?;
     let mut all = load(app);
     edit(all.entry(id.to_string()).or_default());
-    all.retain(|_, item| item.size.is_some() || item.name.is_some() || !item.shortcuts.is_empty());
+    all.retain(|_, item| item.size.is_some() || item.name.is_some() || !item.shortcuts.is_empty() || item.is_titlebar_hidden);
     let text = serde_json::to_string_pretty(&all).map_err(|error| error.to_string())?;
     std::fs::write(file(app), text).map_err(|error| error.to_string())
 }
@@ -64,17 +66,16 @@ pub fn project_of_args(args: &[String]) -> Option<String> {
     args.get(index + 1).filter(|id| crate::backend::pages::is_project_id(id)).cloned()
 }
 
-pub fn open(app: &AppHandle, id: &str, size: Option<Size>) -> Result<(), String> {
+pub fn open(app: &AppHandle, id: &str, size: Option<Size>, has_titlebar: bool) -> Result<(), String> {
     if !crate::backend::pages::is_project_id(id) {
         return Err("invalid-input".to_string());
     }
-    if let Some(size) = size {
-        change(app, id, |item| {
-            if item.size.is_none() {
-                item.size = Some(clamp(size));
-            }
-        })?;
-    }
+    change(app, id, |item| {
+        if item.size.is_none() {
+            item.size = size.map(clamp);
+        }
+        item.is_titlebar_hidden = !has_titlebar;
+    })?;
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     std::process::Command::new(exe).args([OPEN_ARGUMENT, id]).spawn().map(|_| ()).map_err(|error| error.to_string())
 }
@@ -93,6 +94,7 @@ pub fn build(app: &AppHandle, id: &str) -> Result<(), String> {
         .build()
         .map_err(|error| error.to_string())?;
     crate::application::ui::window::browser_defaults::lock(&window);
+    apply_titlebar(&window, !remembered.is_titlebar_hidden);
     if let (Some(path), Some(name)) = (icon_path(app, id).filter(|path| path.exists()), &remembered.name) {
         apply_icon(&window, &path, id, name);
     }
@@ -120,6 +122,27 @@ pub fn build(app: &AppHandle, id: &str) -> Result<(), String> {
     });
     let _ = window.show();
     let _ = window.set_focus();
+    Ok(())
+}
+
+fn apply_titlebar(window: &tauri::WebviewWindow, has_titlebar: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        let style = if has_titlebar { tauri::TitleBarStyle::Visible } else { tauri::TitleBarStyle::Overlay };
+        let _ = window.set_title_bar_style(style);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = window.set_decorations(has_titlebar);
+}
+
+pub fn set_titlebar(app: &AppHandle, id: &str, has_titlebar: bool) -> Result<(), String> {
+    if !crate::backend::pages::is_project_id(id) {
+        return Err("invalid-input".to_string());
+    }
+    change(app, id, |item| item.is_titlebar_hidden = !has_titlebar)?;
+    if let Some(window) = app.get_webview_window(&label_of(id)) {
+        apply_titlebar(&window, has_titlebar);
+    }
     Ok(())
 }
 

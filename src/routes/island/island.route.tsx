@@ -296,6 +296,16 @@ export const IslandRoute: React.FC = () => {
 		return islandApi.onDock(setDock);
 	}, []);
 
+	const isDocked = dock !== null;
+
+	useEffect(() => {
+		if (!isDocked) return;
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => islandApi.painted());
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [isDocked]);
+
 	useLayoutEffect(() => {
 		if (!dock || dock.edge === "screen") return;
 		document.documentElement.setAttribute("data-theme", dock.isLight ? "light" : "dark");

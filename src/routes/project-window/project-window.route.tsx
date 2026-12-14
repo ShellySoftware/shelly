@@ -7,6 +7,7 @@ import { mediaApi, pageMediaOf } from "@/api/media.api";
 import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
 import { realtimeApi } from "@/api/realtime.api";
+import { windowApi } from "@/api/window.api";
 import { ApiError } from "@/api/http.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
 import { Project } from "@/interfaces/projects.interface";
@@ -18,6 +19,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 const LIVE_LEASE_MS = 60_000;
 const TOAST_LENGTH = 200;
 const TOAST_MS = 4000;
+const IS_MAC = navigator.userAgent.includes("Mac");
+const MAC_INSET = 80;
 
 type Failure = "offline" | "missing" | "signed-out" | "stopped" | "no-page";
 
@@ -44,6 +47,9 @@ export const ProjectWindowRoute: React.FC = () => {
 	const liveLastRef = useRef(new Map<string, unknown>());
 	const name = project ? pickLocalized(project.name, i18n.language) : "";
 	const isRunning = project?.isRunning ?? false;
+	const hasTitlebar = project?.window?.titlebar !== false;
+	const hasTitlebarRef = useRef(hasTitlebar);
+	hasTitlebarRef.current = hasTitlebar;
 
 	useEffect(() => {
 		let isActive = true;
@@ -90,6 +96,23 @@ export const ProjectWindowRoute: React.FC = () => {
 	}, [theme, language]);
 
 	useEffect(() => {
+		if (failure) {
+			const current = getCurrentWindow();
+			void (IS_MAC ? current.setTitleBarStyle("visible") : current.setDecorations(true)).catch(() => undefined);
+			return;
+		}
+		if (project) void projectWindowApi.setTitlebar(id, hasTitlebar);
+	}, [id, failure, project === null, hasTitlebar]);
+
+	const [isMaximized, setIsMaximized] = useState(false);
+
+	useEffect(() => windowApi.onMaximizeChange(setIsMaximized), []);
+
+	useEffect(() => {
+		frameRef.current?.contentWindow?.postMessage({ type: "shelly:window", isMaximized }, "*");
+	}, [isMaximized, isLoaded]);
+
+	useEffect(() => {
 		const stopControl = mediaApi.onControl(control => {
 			if (control.project === id) frameRef.current?.contentWindow?.postMessage({ type: "shelly:media", action: control.action }, "*");
 		});
@@ -124,6 +147,15 @@ export const ProjectWindowRoute: React.FC = () => {
 			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown; info?: unknown } | null;
 			if (data?.type === "shelly:playing") {
 				mediaApi.setShelly(`window:${id}`, id, pageMediaOf(data.info));
+				return;
+			}
+			if (data?.type === "shelly:window") {
+				const action = (event.data as { action?: unknown }).action;
+				if (hasTitlebarRef.current) return;
+				if (action === "drag") void getCurrentWindow().startDragging().catch(() => undefined);
+				if (action === "minimize") void windowApi.minimize();
+				if (action === "toggle-maximize") void windowApi.toggleMaximize();
+				if (action === "close") void windowApi.close();
 				return;
 			}
 			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") {
@@ -163,7 +195,8 @@ export const ProjectWindowRoute: React.FC = () => {
 		void projectWindowApi.removeShortcut(id).catch(() => undefined).finally(() => void getCurrentWindow().close());
 	}
 
-	const source = url ? `${url}?${new URLSearchParams({ theme, language })}` : null;
+	const frame: Record<string, string> = hasTitlebar ? {} : { titlebar: "0", inset: String(IS_MAC ? MAC_INSET : 0) }
+	const source = url && project ? `${url}?${new URLSearchParams({ theme, language, ...frame })}` : null;
 
 	if (failure) return (
 		<div className={projectWindowStyles["project-window"]}>
