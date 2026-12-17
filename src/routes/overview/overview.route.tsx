@@ -58,7 +58,7 @@ export const OverviewRoute: React.FC = () => {
 							<Overview.Storage data={data} />
 						</div>
 						<div className={overviewStyles.overview__grid}>
-							<Overview.Actions />
+							<Overview.Actions data={data} />
 							<Overview.Load data={data} />
 							<Overview.Files data={data} />
 						</div>

@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -90,28 +91,40 @@ const Projects: React.FC<{ data: OverviewData }> = ({ data }) => {
 			title={t("overview.projects.title")}
 			action={<ChipWidget to="/projects">{t("overview.all")}</ChipWidget>}
 		>
-			<ListWidget>
-				{data.projects.map(project => (
-					<ListItemWidget
-						key={project.id}
-						to={`/projects/${encodeURIComponent(project.id)}`}
-						icon={PROJECT_ICONS[project.icon]}
-						iconTone="dark"
-						image={project.logo}
-						title={pickLocalized(project.name, i18n.language)}
-						text={pickLocalized(project.description, i18n.language)}
-						side={(
-							<TagWidget
-								tone={project.isFailing ? "warning" : project.isRunning ? "success" : "neutral"}
-								isPlain
-								hasDot
-							>
-								{t(`overview.projects.${project.isFailing ? "failing" : project.isRunning ? "running" : "stopped"}`)}
-							</TagWidget>
-						)}
-					/>
-				))}
-			</ListWidget>
+			<CrossfadeWidget swapKey={data.projects.length === 0 ? "empty" : "list"}>
+				{data.projects.length === 0 ? (
+					<StyledTextWidget
+						size="s14"
+						weight="w400"
+						className={overviewStyles.overview__note}
+					>
+						{t("overview.projects.empty")}
+					</StyledTextWidget>
+				) : (
+					<ListWidget>
+						{data.projects.map(project => (
+							<ListItemWidget
+								key={project.id}
+								to={`/projects/${encodeURIComponent(project.id)}`}
+								icon={PROJECT_ICONS[project.icon]}
+								iconTone="dark"
+								image={project.logo}
+								title={pickLocalized(project.name, i18n.language)}
+								text={pickLocalized(project.description, i18n.language)}
+								side={(
+									<TagWidget
+										tone={project.isFailing ? "warning" : project.isRunning ? "success" : "neutral"}
+										isPlain
+										hasDot
+									>
+										{t(`overview.projects.${project.isFailing ? "failing" : project.isRunning ? "running" : "stopped"}`)}
+									</TagWidget>
+								)}
+							/>
+						))}
+					</ListWidget>
+				)}
+			</CrossfadeWidget>
 		</CardWidget>
 	);
 }
@@ -164,6 +177,7 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t, i18n } = useTranslation();
 	const { storage } = data;
 	const language = i18n.language;
+	const hasFiles = CATEGORIES.some(category => storage.byCategory[category] > 0);
 
 	return (
 		<CardWidget
@@ -192,14 +206,26 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 					})}
 				</b>
 			</div>
-			<SegmentsWidget
-				segments={CATEGORIES.map(category => ({
-					label: t(`overview.categories.${category}`),
-					value: formatBytes(storage.byCategory[category], language),
-					weight: storage.byCategory[category],
-					color: CATEGORY_COLORS[category]
-				}))}
-			/>
+			<CrossfadeWidget swapKey={hasFiles ? "segments" : "empty"}>
+				{hasFiles ? (
+					<SegmentsWidget
+						segments={CATEGORIES.map(category => ({
+							label: t(`overview.categories.${category}`),
+							value: formatBytes(storage.byCategory[category], language),
+							weight: storage.byCategory[category],
+							color: CATEGORY_COLORS[category]
+						}))}
+					/>
+				) : (
+					<StyledTextWidget
+						size="s14"
+						weight="w400"
+						className={overviewStyles.overview__note}
+					>
+						{t("overview.storage.no-files")}
+					</StyledTextWidget>
+				)}
+			</CrossfadeWidget>
 			<RevealWidget isOpen={data.remotes.length > 0}>
 				<div className={overviewStyles.overview__remotes}>
 					<StyledTextWidget
@@ -247,32 +273,46 @@ const Storage: React.FC<{ data: OverviewData }> = ({ data }) => {
 
 Storage.displayName = "Overview.Storage";
 
-const Actions: React.FC = () => {
+const Actions: React.FC<{ data: OverviewData }> = ({ data }) => {
 	const { t } = useTranslation();
+	const isZfs = data.storage.layout !== null;
+	const actions = [
+		...(isZfs ? [["snapshot", "/storage"], ["check", "/storage"]] as const : []),
+		...(data.projects.length > 0 ? [["restart", "/projects"]] as const : [])
+	];
 
 	return (
 		<CardWidget
 			title={t("overview.actions.title")}
 			isDark
 		>
-			<div className={overviewStyles.overview__pills}>
-				{([["snapshot", "/storage"], ["check", "/storage"], ["restart", "/projects"]] as const).map(([action, to]) => (
-					<Link
-						key={action}
-						to={to}
-						className={overviewStyles.overview__pill}
-					>
-						{t(`overview.actions.${action}`)}
-					</Link>
-				))}
-			</div>
-			<div className={overviewStyles.overview__terminal}>
+			{actions.length > 0 && (
+				<div className={overviewStyles.overview__pills}>
+					{actions.map(([action, to]) => (
+						<Link
+							key={action}
+							to={to}
+							className={overviewStyles.overview__pill}
+						>
+							{t(`overview.actions.${action}`)}
+						</Link>
+					))}
+				</div>
+			)}
+			<div
+				className={clsx(
+					overviewStyles.overview__terminal,
+					{
+						[overviewStyles["overview__terminal--alone"]]: actions.length === 0
+					}
+				)}
+			>
 				<div className={overviewStyles["overview__terminal-head"]}>
 					<span>{t("overview.actions.terminal")}</span>
 					<span>{t("overview.actions.soon")}</span>
 				</div>
 				<div className={overviewStyles["overview__terminal-input"]}>
-					<span>{t("overview.actions.placeholder")}</span>
+					<span>{isZfs ? "zpool status" : "df -h"}</span>
 					<span className={overviewStyles.overview__send}>
 						<SendIcon size={15} />
 					</span>
@@ -351,20 +391,32 @@ const Files: React.FC<{ data: OverviewData }> = ({ data }) => {
 			title={t("overview.files.title")}
 			action={<ChipWidget to="/files">{t("overview.all")}</ChipWidget>}
 		>
-			<ListWidget>
-				{data.recentFiles.map(file => (
-					<ListItemWidget
-						key={file.id}
-						icon={fileLabelOf(file.name, file.category)}
-						iconColor={CATEGORY_COLORS[file.category]}
-						iconTextColor={file.category === "photos" ? "var(--base-color-category-photos-text)" : undefined}
-						title={file.name}
-						text={`${formatBytes(file.sizeBytes, language)} · ${t(`overview.categories.${file.category}`)}`}
-						side={formatRelative(file.modifiedAt, language)}
-						to={fileLink(file.volume, file.path)}
-					/>
-				))}
-			</ListWidget>
+			<CrossfadeWidget swapKey={data.recentFiles.length === 0 ? "empty" : "list"}>
+				{data.recentFiles.length === 0 ? (
+					<StyledTextWidget
+						size="s14"
+						weight="w400"
+						className={overviewStyles.overview__note}
+					>
+						{t("overview.files.empty")}
+					</StyledTextWidget>
+				) : (
+					<ListWidget>
+						{data.recentFiles.map(file => (
+							<ListItemWidget
+								key={file.id}
+								icon={fileLabelOf(file.name, file.category)}
+								iconColor={CATEGORY_COLORS[file.category]}
+								iconTextColor={file.category === "photos" ? "var(--base-color-category-photos-text)" : undefined}
+								title={file.name}
+								text={`${formatBytes(file.sizeBytes, language)} · ${t(`overview.categories.${file.category}`)}`}
+								side={formatRelative(file.modifiedAt, language)}
+								to={fileLink(file.volume, file.path)}
+							/>
+						))}
+					</ListWidget>
+				)}
+			</CrossfadeWidget>
 		</CardWidget>
 	);
 }

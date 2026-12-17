@@ -189,7 +189,8 @@
 			"title": "Projects",
 			"running": "running",
 			"stopped": "stopped",
-			"failing": "keeps crashing"
+			"failing": "keeps crashing",
+			"empty": "No projects yet — install a ready one or create your own on the Projects tab."
 		},
 		"tasks": {
 			"title": "Tasks",
@@ -218,7 +219,8 @@
 			"disks_other": "{{count}} disks",
 			"unprotected": "no mirror",
 			"degraded": "has problems",
-			"plain": "server disk, no ZFS yet"
+			"plain": "server disk, no ZFS yet",
+			"no-files": "No files yet, so there is no breakdown by type."
 		},
 		"categories": {
 			"photos": "Photos",
@@ -232,8 +234,7 @@
 			"check": "Check disks",
 			"restart": "Restart a project",
 			"terminal": "Server terminal",
-			"soon": "soon",
-			"placeholder": "zpool status tank"
+			"soon": "soon"
 		},
 		"load": {
 			"title": "Load over the week",
@@ -246,7 +247,8 @@
 			"no-data": "{{day}} · no data"
 		},
 		"files": {
-			"title": "Recent files"
+			"title": "Recent files",
+			"empty": "No files yet — upload them on the Files tab."
 		}
 	},
 	"files": {
