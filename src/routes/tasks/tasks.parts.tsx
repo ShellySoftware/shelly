@@ -210,10 +210,12 @@ const Skeleton: React.FC = () => (
 					<SkeletonWidget
 						width={110}
 						height={10}
+						className={tasksStyles["summary__skeleton-label"]}
 					/>
 					<SkeletonWidget
 						width={36}
 						height={28}
+						className={tasksStyles["summary__skeleton-value"]}
 					/>
 				</div>
 			))}

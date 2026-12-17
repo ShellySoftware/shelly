@@ -635,10 +635,6 @@ Remotes.displayName = "Storage.Remotes";
 
 const Skeleton: React.FC = () => (
 	<>
-		<SkeletonWidget
-			height={68}
-			rounded="12px"
-		/>
 		<div className={storageStyles.storage__grid}>
 			<CardWidget>
 				<SkeletonHeadingWidget action={150} />

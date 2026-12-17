@@ -32,6 +32,14 @@
 	border-radius: 14px;
 }
 
+.summary__skeleton-label {
+	margin: 3px 0;
+}
+
+.summary__skeleton-value {
+	margin: 1px 0;
+}
+
 .summary__value--warning {
 	color: var(--base-color-warning);
 }
