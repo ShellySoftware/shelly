@@ -3,6 +3,7 @@ import { TFunction } from "i18next";
 import React, { useEffect, useRef, useState } from "react";
 import islandStyles from "./island.module.scss";
 import { Agent, AgentKind, agentsApi, AgentState } from "@/api/agents.api";
+import { useNow } from "@/hooks/now.use";
 
 const DONE_SHOWN_MS = 8_000;
 const ASK_REPEAT_MS = 30_000;
@@ -162,7 +163,7 @@ const leadOf = (agents: Agent[]): Agent | null => {
 
 export const useAgents = (): AgentsView => {
 	const [agents, setAgents] = useState<Agent[]>([]);
-	const [now, setNow] = useState(Date.now());
+	const [now] = useNow(1000, agents.length > 0);
 	const hasSoundsRef = useRef(true);
 	const statesRef = useRef<Map<string, AgentState>>(new Map());
 	const repeatsRef = useRef<Map<string, number>>(new Map());
@@ -211,12 +212,6 @@ export const useAgents = (): AgentsView => {
 			repeats.delete(key);
 		}
 	}, [agents]);
-
-	useEffect(() => {
-		if (agents.length === 0) return;
-		const timer = window.setInterval(() => setNow(Date.now()), 1000);
-		return () => window.clearInterval(timer);
-	}, [agents.length]);
 
 	const visible = visibleOf(agents, now);
 	return { agents: visible, lead: leadOf(visible), now }

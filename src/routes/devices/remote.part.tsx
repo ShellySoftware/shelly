@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import remoteStyles from "./remote.module.scss";
 import { devicesApi } from "@/api/devices.api";
+import { useNow } from "@/hooks/now.use";
 import { Device, DeviceOperation, Playback } from "@/interfaces/devices.interface";
 import { BackIcon, ForwardIcon, PauseIcon, PlayIcon, VolumeIcon } from "@/routes/files/viewer/viewer-icons";
 import { clockOf } from "@/routes/files/viewer/video.viewer";
@@ -23,11 +24,11 @@ export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = 
 	const { t, i18n } = useTranslation();
 	const name = device?.name ?? null;
 	const [playback, setPlayback] = useState<Playback | null>(null);
+	const [now, refreshNow] = useNow(TICK_MS, playback?.state === "playing");
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState<DeviceOperation | null>(null);
 	const [seeking, setSeeking] = useState<number | null>(null);
 	const [volume, setVolume] = useState<number | null>(null);
-	const [now, setNow] = useState(() => Date.now());
 	const syncedAtRef = useRef(Date.now());
 	const shownRef = useRef<Device | null>(device);
 	if (device) shownRef.current = device;
@@ -43,7 +44,7 @@ export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = 
 			if (!isOpen || !found) return;
 			setPlayback(found);
 			syncedAtRef.current = Date.now();
-			setNow(Date.now());
+			refreshNow();
 			setError(null);
 		}).catch(caught => isOpen && setError(errorMessage(caught)));
 		void load();
@@ -54,12 +55,6 @@ export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = 
 		}
 	}, [name]);
 
-	useEffect(() => {
-		if (playback?.state !== "playing") return;
-		const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-		return () => clearInterval(timer);
-	}, [playback?.state]);
-
 	const send = async (operation: DeviceOperation, body?: Record<string, unknown>) => {
 		if (!name) return;
 		setBusy(operation);
@@ -69,7 +64,7 @@ export const Remote: React.FC<{ device: Device | null; onClose: () => void }> = 
 			if (next) {
 				setPlayback(next);
 				syncedAtRef.current = Date.now();
-				setNow(Date.now());
+				refreshNow();
 			}
 		} catch (caught) {
 			setError(errorMessage(caught));

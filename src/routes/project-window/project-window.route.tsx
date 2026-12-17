@@ -9,6 +9,7 @@ import { windowApi } from "@/api/window.api";
 import { ApiError } from "@/api/http.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
 import { useProjectPage } from "@/hooks/project-page.use";
+import { useIsMaximized } from "@/hooks/maximized.use";
 import { Project } from "@/interfaces/projects.interface";
 import { pickLocalized } from "@/utils/format.util";
 import { projectIconPng } from "@/utils/project-icon.util";
@@ -79,9 +80,7 @@ export const ProjectWindowRoute: React.FC = () => {
 		if (project) void projectWindowApi.setTitlebar(id, hasTitlebar);
 	}, [id, failure, project === null, hasTitlebar]);
 
-	const [isMaximized, setIsMaximized] = useState(false);
-
-	useEffect(() => windowApi.onMaximizeChange(setIsMaximized), []);
+	const isMaximized = useIsMaximized();
 
 	useEffect(() => {
 		frameRef.current?.contentWindow?.postMessage({ type: "shelly:window", isMaximized }, "*");

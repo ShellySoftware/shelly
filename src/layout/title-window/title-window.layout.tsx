@@ -1,9 +1,10 @@
 import clsx from "clsx";
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { WindowCloseIcon, WindowMaximizeIcon, WindowMinimizeIcon, WindowRestoreIcon } from "@/assets/icons/custom";
 import titleWindowStyles from "./title-window.module.scss";
 import { windowApi } from "@/api/window.api";
+import { useIsMaximized } from "@/hooks/maximized.use";
 import { NAUTILUS } from "@/layout/logo.layout";
 import { ButtonIconWidget, RevealWidget, StyledTextWidget, TagWidget, TooltipWidget } from "@/widget";
 import { connectionLost } from "@/utils/connection-lost.util";
@@ -12,10 +13,9 @@ const IS_MAC = navigator.userAgent.includes("Mac");
 
 export const TitleWindowLayout: React.FC = () => {
 	const { t } = useTranslation();
-	const [isMaximized, setIsMaximized] = useState(false);
+	const isMaximized = useIsMaximized();
 	const isLost = useSyncExternalStore(connectionLost.subscribe, connectionLost.get);
 
-	useEffect(() => windowApi.onMaximizeChange(setIsMaximized), []);
 
 	return (
 		<div

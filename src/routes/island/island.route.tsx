@@ -10,6 +10,7 @@ import { overviewApi } from "@/api/overview.api";
 import { realtimeApi } from "@/api/realtime.api";
 import { serverApi } from "@/api/server.api";
 import { useServerConnection } from "@/hooks/server-connection.use";
+import { useNow } from "@/hooks/now.use";
 import { Overview, OverviewProject } from "@/interfaces/overview.interface";
 import { NAUTILUS } from "@/layout/logo.layout";
 import { PROJECT_ICONS } from "@/routes/projects/parts/common.parts";
@@ -206,7 +207,7 @@ export const IslandRoute: React.FC = () => {
 	const [pulse, setPulse] = useState<Pulse | null>(null);
 	const [dock, setDock] = useState<IslandDock | null>(null);
 	const [playing, setPlaying] = useState<{ value: NowPlaying; at: number } | null>(null);
-	const [now, setNow] = useState(Date.now());
+	const [now] = useNow(500, isOpen && !!playing?.value.isPlaying);
 	const capsuleRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 	const isOpenRef = useRef(false);
@@ -281,12 +282,6 @@ export const IslandRoute: React.FC = () => {
 		void mediaApi.now().then(take);
 		return mediaApi.onChanged(take);
 	}, []);
-
-	useEffect(() => {
-		if (!isOpen || !playing?.value.isPlaying) return;
-		const timer = window.setInterval(() => setNow(Date.now()), 500);
-		return () => window.clearInterval(timer);
-	}, [isOpen, playing]);
 
 	useEffect(() => {
 		void islandApi.dock().then(setDock);
