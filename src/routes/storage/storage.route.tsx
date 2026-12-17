@@ -9,7 +9,7 @@ import { useRevealOnce } from "@/hooks/reveal.use";
 import { storageApi } from "@/api/storage.api";
 import { Disk, PoolForm, Storage as StorageData, RemoteStorage, RemoteStorageForm, Snapshot, StorageVolume } from "@/interfaces/storage.interface";
 import { defaultLayout, layoutsFor, Storage } from "@/routes/storage/storage.parts";
-import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, InputFloatingWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, SkeletonWidget, StyledTextWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
 
@@ -229,7 +229,19 @@ export const StorageRoute: React.FC = () => {
 		<main>
 			<div className={storageStyles.storage__hello}>
 				<h1>{t("storage.title")}</h1>
-				<p>{data?.mode === "plain" ? t("storage.plain.subtitle") : t("storage.subtitle", { pool: data?.pool?.name ?? "tank" })}</p>
+				<p>
+					{!data && status !== "error" ? (
+						<SkeletonWidget
+							width={340}
+							height={14}
+							className={storageStyles["storage__subtitle-skeleton"]}
+						/>
+					) : data?.mode !== "plain" && data?.pool ? (
+						t("storage.subtitle", { pool: data.pool.name })
+					) : (
+						t("storage.plain.subtitle")
+					)}
+				</p>
 			</div>
 			<RevealWidget isOpen={status === "error" && !data}>
 				<NoticeWidget
