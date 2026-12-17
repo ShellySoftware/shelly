@@ -33,10 +33,14 @@
 	align-items: start;
 }
 
+.projects__detail-slot {
+	grid-column: 2 / -1;
+	min-width: 0;
+}
+
 .projects__detail {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 320px;
-	grid-column: 2 / -1;
 	gap: 14px;
 	align-items: start;
 	min-width: 0;

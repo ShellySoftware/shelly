@@ -377,6 +377,7 @@ export const ProjectsRoute: React.FC = () => {
 						isLoaded={!!project}
 						skeleton={<Projects.DetailSkeleton />}
 						className={projectsStyles.projects__detail}
+						slotClassName={projectsStyles["projects__detail-slot"]}
 					>
 						{project && (
 							<>

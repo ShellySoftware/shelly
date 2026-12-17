@@ -1,5 +1,7 @@
+import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 import React from "react";
+import skeletonStyles from "./skeleton.module.scss";
 import { useRevealOnce } from "@/hooks/reveal.use";
 
 const transition = { duration: 0.25, ease: "easeOut" } as const;
@@ -13,42 +15,50 @@ export const SkeletonRevealWidget = React.memo<{
 	skeleton: React.ReactNode;
 	children: React.ReactNode;
 	className?: string;
+	slotClassName?: string;
 	style?: React.CSSProperties;
 	onRevealed?: () => void;
-}>(({ ready, skeleton, children, className, style, onRevealed }) => (
-	<AnimatePresence mode="popLayout">
-		{!ready && skeleton !== null && (
-			<motion.div
-				key="skeleton"
-				className={className}
-				style={style}
-				variants={fadeVariants}
-				initial="hidden"
-				animate="visible"
-				exit="hidden"
-				transition={transition}
-			>
-				{skeleton}
-			</motion.div>
+}>(({ ready, skeleton, children, className, slotClassName, style, onRevealed }) => (
+	<div
+		className={clsx(
+			skeletonStyles["skeleton-reveal"],
+			slotClassName
 		)}
-		{ready && (
-			<motion.div
-				key="content"
-				className={className}
-				style={style}
-				variants={fadeVariants}
-				initial="hidden"
-				animate="visible"
-				exit="hidden"
-				transition={transition}
-				onAnimationComplete={definition => {
-					if (definition === "visible") onRevealed?.();
-				}}
-			>
-				{children}
-			</motion.div>
-		)}
-	</AnimatePresence>
+	>
+		<AnimatePresence mode="popLayout">
+			{!ready && skeleton !== null && (
+				<motion.div
+					key="skeleton"
+					className={className}
+					style={style}
+					variants={fadeVariants}
+					initial="hidden"
+					animate="visible"
+					exit="hidden"
+					transition={transition}
+				>
+					{skeleton}
+				</motion.div>
+			)}
+			{ready && (
+				<motion.div
+					key="content"
+					className={className}
+					style={style}
+					variants={fadeVariants}
+					initial="hidden"
+					animate="visible"
+					exit="hidden"
+					transition={transition}
+					onAnimationComplete={definition => {
+						if (definition === "visible") onRevealed?.();
+					}}
+				>
+					{children}
+				</motion.div>
+			)}
+		</AnimatePresence>
+	</div>
 ));
 
 SkeletonRevealWidget.displayName = "SkeletonRevealWidget";
@@ -60,7 +70,8 @@ export const SkeletonRevealOnceWidget: React.FC<{
 	skeleton: React.ReactNode;
 	children: React.ReactNode;
 	className?: string;
-}> = ({ scope, id, isLoaded, skeleton, children, className }) => {
+	slotClassName?: string;
+}> = ({ scope, id, isLoaded, skeleton, children, className, slotClassName }) => {
 	const isReady = useRevealOnce(scope, id, isLoaded);
 
 	return (
@@ -68,6 +79,7 @@ export const SkeletonRevealOnceWidget: React.FC<{
 			ready={isReady}
 			skeleton={skeleton}
 			className={className}
+			slotClassName={slotClassName}
 		>
 			{children}
 		</SkeletonRevealWidget>
