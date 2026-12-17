@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import updatesStyles from "./updates.module.scss";
 import { isAvailable } from "@/api/tauri.api";
 import { updatesApi } from "@/api/updates.api";
+import { useAppUpdates } from "@/hooks/app-updates.use";
 import { coreUpdatesStore, useCoreUpdates } from "@/hooks/core-updates.use";
 import { AppUpdate, AppUpdateProgress, AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
 import { AuthLayout } from "@/layout/auth.layout";
@@ -12,7 +13,6 @@ import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { isNewer } from "@/utils/version.util";
 
-const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const DISMISSED_KEY = "shelly.dismissed-update";
 
 const readDismissed = (): string | null => {
@@ -227,19 +227,12 @@ const bannerOf = (app: AppUpdates | null, core: CoreUpdates | null, serverVersio
 
 export const UpdatesBar: React.FC<{ serverVersion: string | null }> = ({ serverVersion }) => {
 	const { t } = useTranslation();
-	const [app, setApp] = useState<AppUpdates | null>(null);
+	const app = useAppUpdates(serverVersion);
 	const [dismissed, setDismissed] = useState(readDismissed);
 	const [isConfirming, setIsConfirming] = useState(false);
 	const { isInstalling, error, install } = useAppInstall();
 	const { core } = useCoreUpdates(serverVersion ?? "");
 	const banner = bannerOf(app, core, serverVersion, dismissed);
-
-	useEffect(() => {
-		const load = () => void updatesApi.app(serverVersion).then(setApp).catch(() => undefined);
-		load();
-		const timer = setInterval(load, CHECK_EVERY_MS);
-		return () => clearInterval(timer);
-	}, [serverVersion]);
 
 
 	const action = (() => {

@@ -14,8 +14,7 @@ import { sessionApi } from "@/api/session.api";
 import { AppLayout } from "@/layout/app.layout";
 import { AuthLayout } from "@/layout/auth.layout";
 import { UpdateScreen } from "@/layout/updates/updates.layout";
-import { updatesApi } from "@/api/updates.api";
-import { AppUpdate } from "@/interfaces/updates.interface";
+import { useAppUpdates } from "@/hooks/app-updates.use";
 import { StorageRoute } from "@/routes/storage/storage.route";
 import { TasksRoute } from "@/routes/tasks/tasks.route";
 import { OverviewRoute } from "@/routes/overview/overview.route";
@@ -56,18 +55,15 @@ export const App: React.FC = () => {
 	const [error, setError] = useState<ApiError | null>(null);
 	const [isChoosingServer, setIsChoosingServer] = useState(false);
 	const [installedKey, setInstalledKey] = useState<string | null>(null);
-	const [criticalUpdate, setCriticalUpdate] = useState<AppUpdate | null>(null);
+	const appUpdates = useAppUpdates();
+	const [skippedUpdate, setSkippedUpdate] = useState<string | null>(null);
+	const criticalUpdate = appUpdates?.available?.isCritical && appUpdates.available.version !== skippedUpdate ? appUpdates.available : null;
 	const [welcome, setWelcome] = useState<Welcome | null | undefined>(undefined);
 
 	useEffect(() => {
 		void appApi.welcome().then(value => setWelcome(value?.isNeeded ? value : null), () => setWelcome(null));
 	}, []);
 
-	useEffect(() => {
-		void updatesApi.app(null).then(updates => {
-			if (updates.available?.isCritical) setCriticalUpdate(updates.available);
-		}).catch(() => undefined);
-	}, []);
 	const attemptRef = useRef(0);
 	const [stoppedPort, setStoppedPort] = useState<number | null>(null);
 	const [isStarting, setIsStarting] = useState(false);
@@ -152,7 +148,7 @@ export const App: React.FC = () => {
 		return (
 			<UpdateScreen
 				update={criticalUpdate}
-				onSkip={() => setCriticalUpdate(null)}
+				onSkip={() => setSkippedUpdate(criticalUpdate.version)}
 			/>
 		);
 	}

@@ -17,10 +17,11 @@ import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
+import { appUpdatesStore, useAppUpdates } from "@/hooks/app-updates.use";
 import { coreUpdatesStore, useCoreUpdates } from "@/hooks/core-updates.use";
 import { settingsApi } from "@/api/settings.api";
 import { updatesApi } from "@/api/updates.api";
-import { AppUpdates, UpdateChannel } from "@/interfaces/updates.interface";
+import { UpdateChannel } from "@/interfaces/updates.interface";
 import { CoreUpdatePopup, useAppInstall, useAppVersion } from "@/layout/updates/updates.layout";
 import { Access as AccessData } from "@/interfaces/access.interface";
 import { githubApi } from "@/api/github.api";
@@ -303,7 +304,7 @@ const Server: React.FC<{
 	const { t, i18n } = useTranslation();
 	const [name, setName] = useState(server.name);
 	const [isRenaming, setIsRenaming] = useState(false);
-	const [app, setApp] = useState<AppUpdates | null>(null);
+	const app = useAppUpdates(server.version);
 	const [isChecking, setIsChecking] = useState(false);
 	const [isConfirmingUpdate, setIsConfirmingUpdate] = useState(false);
 	const [checkError, setCheckError] = useState<string | null>(null);
@@ -343,9 +344,8 @@ const Server: React.FC<{
 		setIsChecking(true);
 		setCheckError(null);
 		try {
-			const [checkedCore, checkedApp] = await Promise.all([updatesApi.checkCore(), updatesApi.app(server.version)]);
+			const [checkedCore] = await Promise.all([updatesApi.checkCore(), appUpdatesStore.refresh()]);
 			coreUpdatesStore.put(checkedCore);
-			setApp(checkedApp);
 			if (checkedCore.error) setCheckError(errorMessage({ code: checkedCore.error, status: 0 }));
 		} catch (caught) {
 			setCheckError(errorMessage(caught));
