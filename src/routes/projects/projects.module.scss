@@ -1037,7 +1037,8 @@
 	.map__node--network &,
 	.map__node--notify &,
 	.map__node--device &,
-	.map__node--computer & {
+	.map__node--computer &,
+	.map__node--gpu & {
 		background-color: var(--base-color-success-soft);
 		color: var(--base-color-success);
 	}

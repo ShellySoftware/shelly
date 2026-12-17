@@ -60,7 +60,8 @@ export const projectMapMock = (id: string): ProjectMapView => {
 		node("trigger:on:disk", "trigger", "on disk", "src/live.ts", 31),
 		node("device:tv", "device", "tv", "src/live.ts", 4),
 		node("device:kitchen", "device", "kitchen", "src/live.ts", 5, { isClosed: true }),
-		node("computer", "computer", "this computer", "ui/widgets/latest.html", 9, { detail: "cpu, memory" })
+		node("computer", "computer", "this computer", "ui/widgets/latest.html", 9, { detail: "cpu, memory" }),
+		node("gpu", "gpu", "gpu", "src/jobs.ts", 9, { isClosed: true })
 	];
 	const edges: MapEdge[] = [
 		{ from: "page:ui/App.tsx", to: "endpoint:GET /albums", kind: "calls", label: null },
@@ -80,6 +81,7 @@ export const projectMapMock = (id: string): ProjectMapView => {
 		{ from: "job:thumbnails", to: "volume:tank/photos", kind: "reads", label: null },
 		{ from: "job:thumbnails", to: "table:photos", kind: "writes", label: null },
 		{ from: "job:thumbnails", to: "network:api.openai.com", kind: "sends", label: null },
+		{ from: "job:thumbnails", to: "gpu", kind: "sends", label: "upscale" },
 		{ from: "job:backup", to: "volume:tank/photos", kind: "reads", label: null },
 		{ from: "job:backup", to: "remote:archive", kind: "writes", label: null },
 		{ from: "job:backup", to: "notify", kind: "sends", label: null },

@@ -40,7 +40,7 @@ export interface Schema {
 }
 
 const DATA_KINDS = new Set<MapNodeKind>(["table", "store", "volume", "remote"]);
-const OUTSIDE_KINDS = new Set<MapNodeKind>(["network", "notify", "device", "computer"]);
+const OUTSIDE_KINDS = new Set<MapNodeKind>(["network", "notify", "device", "computer", "gpu"]);
 const LOGIC_KINDS = new Set<MapNodeKind>(["endpoint", "job", "trigger"]);
 const LOGIC_ORDER: MapNodeKind[] = ["endpoint", "job", "trigger"];
 

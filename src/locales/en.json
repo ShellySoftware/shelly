@@ -1028,7 +1028,8 @@
 				"notify": "Notifications",
 				"trigger": "trigger",
 				"device": "device",
-				"computer": "this computer"
+				"computer": "this computer",
+				"gpu": "Graphics card"
 			},
 			"edges": {
 				"calls": "calls",
@@ -1435,6 +1436,7 @@
 				"app": "Theme, language and messages",
 				"useApi": "Requests to the project's server",
 				"useLive": "Live updates",
+				"useComputer": "This computer",
 				"useAppTheme": "Theme and language",
 				"settings": "Setting values",
 				"storage": "Storage",

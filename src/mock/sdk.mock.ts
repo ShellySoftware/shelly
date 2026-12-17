@@ -515,48 +515,50 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "gpu.cards",
-		signature: "gpu.cards(): Promise<{ id: string; name: string; vendor: \"nvidia\" | \"amd\" | \"intel\"; memory: number; isBusy: boolean }[]>",
+		signature: "gpu.cards(): Promise<{ id: string; name: string; vendor: \"nvidia\" | \"amd\" | \"intel\" | \"other\"; memory: number | null; isBusy: boolean }[]>",
 		summary: {
-			en: "Lists the graphics cards the owner lets the project use: a server may have several, like the graphics in the processor and a separate card. An empty list means no card or no permission.",
-			ru: "Перечисляет видеокарты, которые владелец разрешил проекту: на сервере их может быть несколько, например графика в процессоре и отдельная карта. Пустой список — карты нет или нет разрешения."
+			en: "Lists the graphics cards the owner lets projects use: a server may have several, like the graphics in the processor and a separate card. memory is the video memory in bytes, null for the graphics in the processor. An empty list means no card or no permission.",
+			ru: "Перечисляет видеокарты, которые владелец разрешил проектам: на сервере их может быть несколько, например графика в процессоре и отдельная карта. memory — видеопамять в байтах, null у графики в процессоре. Пустой список — карты нет или нет разрешения."
 		},
 		parameters: [],
 		permission: "gpu",
-		example: "const cards = await gpu.cards();\nif (cards.length === 0) log.warn(\"no graphics card, upscaling is off\");\nconst biggest = cards.sort((a, b) => b.memory - a.memory)[0];"
+		example: "const cards = await gpu.cards();\nif (cards.length === 0) log.warn(\"no graphics card, upscaling is off\");\nconst free = cards.find(card => !card.isBusy);"
 	},
 	{
 		name: "gpu.upscale",
-		signature: "gpu.upscale(source: { volume: Volume | string; path: string }, options?: { scale?: 2 | 4; to?: string; card?: string; cards?: \"all\" | string[]; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>",
+		signature: "gpu.upscale(source: { volume: Volume | string; path: string }, options?: { scale?: 2 | 4; to?: string; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>",
 		summary: {
-			en: "Makes a photo or a video larger and sharper on graphics cards (Real-ESRGAN, video through ffmpeg). The result is a new file next to the original. Each card has its own queue, and Shelly picks a free one with the most video memory. With cards, a long video is cut into pieces of a minute or two, the pieces go to several cards at once (a faster card gets more of them) and are joined back with the original sound; a failed piece is redone on another card. A long video takes minutes, so call it from a job.",
-			ru: "Увеличивает фото или видео и делает их чётче на видеокартах (Real-ESRGAN, видео — через ffmpeg). Результат — новый файл рядом с оригиналом. У каждой карты своя очередь, и Shelly берёт свободную с наибольшей видеопамятью. С cards длинное видео режется на куски по минуте-две, куски идут на несколько карт сразу (быстрой достаётся больше) и склеиваются обратно с исходным звуком; упавший кусок переделывается на другой карте. Длинное видео занимает минуты, поэтому вызывайте из задачи."
+			en: "Makes a photo larger and sharper on a graphics card with Real-ESRGAN: png, jpg or webp. Each card has its own queue, projects take turns, and a separate card goes before the graphics in the processor. The task runs in its own container without the internet and sees only that volume.",
+			ru: "Увеличивает фото и делает его чётче на видеокарте с Real-ESRGAN: png, jpg или webp. У каждой карты своя очередь, проекты идут по очереди, а отдельная карта берётся раньше графики в процессоре. Задача работает в своём контейнере без интернета и видит только этот том."
 		},
 		parameters: [
-			{ name: "source", text: { en: "The file on a volume the project may use.", ru: "Файл на томе, к которому у проекта есть доступ." } },
+			{ name: "source", text: { en: "The photo on a volume the project may use.", ru: "Фото на томе, к которому у проекта есть доступ." } },
 			{ name: "options.scale", text: { en: "2 or 4 times; 2 by default.", ru: "Во сколько раз, 2 или 4; по умолчанию 2." } },
-			{ name: "options.to", text: { en: "Where to save, like upscaled/photo.png; next to the original with a suffix by default.", ru: "Куда сохранить, например upscaled/photo.png; по умолчанию рядом с оригиналом с приставкой." } },
-			{ name: "options.card", text: { en: "The id of a card from gpu.cards(), to run on that card only; any free card by default.", ru: "id карты из gpu.cards(), чтобы работать только на ней; по умолчанию — любая свободная." } },
-			{ name: "options.cards", text: { en: "Share the work between cards: \"all\" for every card the project may use, or a list of ids. The owner may limit how many cards one project gets at once.", ru: "Поделить работу между картами: \"all\" — все карты, разрешённые проекту, или список id. Владелец может ограничить, сколько карт один проект получает одновременно." } },
+			{ name: "options.to", text: { en: "Where to save on the same volume, like upscaled/photo.png; next to the original with -x2 or -x4 by default. The extension picks the format.", ru: "Куда сохранить на том же томе, например upscaled/photo.png; по умолчанию рядом с оригиналом с -x2 или -x4. Формат — по расширению." } },
+			{ name: "options.card", text: { en: "The id of a card from gpu.cards(), to run on that card only; the first free one by default.", ru: "id карты из gpu.cards(), чтобы работать только на ней; по умолчанию — первая свободная." } },
 			{ name: "options.onProgress", text: { en: "Gets the share done, from 0 to 1.", ru: "Получает долю готового, от 0 до 1." } }
 		],
 		permission: "gpu",
-		example: "jobs.every(\"upscale-inbox\", \"15m\", async () => {\n\tfor (const file of await photos.list(\"inbox\")) {\n\t\tawait gpu.upscale({ volume: photos, path: file.path }, { scale: 4, to: `upscaled/${file.name}` });\n\t}\n});\n\nawait gpu.upscale({ volume: movies, path: \"Dune.mkv\" }, { scale: 2, cards: \"all\", onProgress: part => log.info(`${Math.round(part * 100)}%`) });"
+		example: "jobs.every(\"upscale-inbox\", \"15m\", async () => {\n\tfor (const file of await photos.list(\"inbox\")) {\n\t\tawait gpu.upscale({ volume: photos, path: file.path }, { scale: 4, to: `upscaled/${file.name}` });\n\t}\n});"
 	},
 	{
 		name: "gpu.transcode",
-		signature: "gpu.transcode(source: { volume: Volume | string; path: string }, options: { to: string; codec?: \"h264\" | \"hevc\" | \"av1\"; height?: number; quality?: \"small\" | \"balanced\" | \"best\"; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; sizeBytes: number }>",
+		signature: "gpu.transcode(source: { volume: Volume | string; path: string }, options: { to: string; codec?: \"h264\" | \"hevc\" | \"av1\"; height?: number; quality?: \"small\" | \"balanced\" | \"best\"; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; sizeBytes: number }>",
 		summary: {
-			en: "Re-encodes a video on a graphics card: to play an old TV can not handle, to make a phone copy, or to shrink an archive two or three times with HEVC or AV1. The graphics built into Intel processors (Quick Sync) does this almost without loading the server.",
-			ru: "Перекодирует видео на видеокарте: чтобы фильм пошёл на старом телевизоре, чтобы сделать копию для телефона или чтобы сжать архив в 2–3 раза в HEVC или AV1. Встроенная графика процессоров Intel (Quick Sync) делает это почти без нагрузки на сервер."
+			en: "Re-encodes a video on a graphics card with ffmpeg: to play a film on an old TV, to make a phone copy, or to shrink an archive with HEVC. The graphics built into Intel processors (Quick Sync) does this almost without loading the server. AV1 needs a newer card, like an RTX 40 or Intel Arc.",
+			ru: "Перекодирует видео на видеокарте с ffmpeg: чтобы фильм пошёл на старом телевизоре, чтобы сделать копию для телефона или чтобы сжать архив в HEVC. Встроенная графика процессоров Intel (Quick Sync) делает это почти без нагрузки на сервер. Для AV1 нужна карта новее, например RTX 40 или Intel Arc."
 		},
 		parameters: [
 			{ name: "source", text: { en: "The video on a volume the project may use.", ru: "Видео на томе, к которому у проекта есть доступ." } },
-			{ name: "options.to", text: { en: "Where to save the new file.", ru: "Куда сохранить новый файл." } },
+			{ name: "options.to", text: { en: "Where to save on the same volume: .mp4, .mkv, .mov or .m4v.", ru: "Куда сохранить на том же томе: .mp4, .mkv, .mov или .m4v." } },
 			{ name: "options.codec", text: { en: "h264 plays everywhere, hevc and av1 are smaller; hevc by default.", ru: "h264 играет везде, hevc и av1 меньше; по умолчанию hevc." } },
-			{ name: "options.height", text: { en: "Lower the picture, like 1080 or 720; the original by default.", ru: "Уменьшить картинку, например до 1080 или 720; по умолчанию — как в оригинале." } }
+			{ name: "options.height", text: { en: "Lower the picture, like 1080 or 720; the original by default.", ru: "Уменьшить картинку, например до 1080 или 720; по умолчанию — как в оригинале." } },
+			{ name: "options.quality", text: { en: "small, balanced or best; balanced by default.", ru: "small, balanced или best; по умолчанию balanced." } },
+			{ name: "options.card", text: { en: "The id of a card from gpu.cards().", ru: "id карты из gpu.cards()." } },
+			{ name: "options.onProgress", text: { en: "Gets the share done, from 0 to 1.", ru: "Получает долю готового, от 0 до 1." } }
 		],
 		permission: "gpu",
-		example: "await gpu.transcode({ volume: movies, path: \"Holiday.mov\" }, { to: \"Holiday.mp4\", codec: \"av1\", quality: \"small\" });"
+		example: "await gpu.transcode({ volume: movies, path: \"Holiday.mov\" }, { to: \"phone/Holiday.mp4\", codec: \"h264\", height: 720, onProgress: part => log.info(`${Math.round(part * 100)}%`) });"
 	},
 	{
 		name: "gpu.transcribe",
@@ -1104,7 +1106,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
+const PLANNED = new Set(["@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
 	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
 	"shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",

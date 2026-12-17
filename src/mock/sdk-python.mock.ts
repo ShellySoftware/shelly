@@ -94,6 +94,18 @@ export const PYTHON_DOCS: Record<string, PythonDoc> = {
 		signature: "live.send(channel: str, data: Any = None, is_public: bool = False) -> None",
 		example: "live.send(\"queue\", {\"left\": len(queue)})"
 	},
+	"gpu.cards": {
+		signature: "gpu.cards() -> list[dict]",
+		example: "cards = gpu.cards()\nif not cards:\n    log.warn(\"no graphics card, upscaling is off\")"
+	},
+	"gpu.upscale": {
+		signature: "gpu.upscale(source: dict, scale: int = 2, to: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
+		example: "@jobs.every(\"upscale-inbox\", \"15m\")\ndef upscale_inbox():\n    for file in photos.list(\"inbox\"):\n        gpu.upscale({\"volume\": photos, \"path\": file[\"path\"]}, scale=4, to=f\"upscaled/{file['name']}\")"
+	},
+	"gpu.transcode": {
+		signature: "gpu.transcode(source: dict, to: str, codec: str = \"hevc\", height: int | None = None, quality: str = \"balanced\", card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
+		example: "gpu.transcode({\"volume\": movies, \"path\": \"Holiday.mov\"}, to=\"phone/Holiday.mp4\", codec=\"h264\", height=720)"
+	},
 	"notifications.send": {
 		signature: "notifications.send(text: str) -> None",
 		example: "notifications.send(\"The backup is ready\")"
