@@ -8,12 +8,13 @@ import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { settingsApi } from "@/api/settings.api";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
+import { Gpu } from "@/routes/settings/gpu.part";
 import { Settings } from "@/routes/settings/settings.parts";
 import { ButtonWidget, CrossfadeWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
 import { serverName } from "@/utils/server-name.util";
 
-const SECTIONS: SettingsSection[] = ["security", "sessions", "server", ...(IS_AI_READY ? ["ai" as const] : []), "github", "notifications", "app"];
+const SECTIONS: SettingsSection[] = ["security", "sessions", "server", "gpu", ...(IS_AI_READY ? ["ai" as const] : []), "github", "notifications", "app"];
 
 export const SettingsRoute: React.FC = () => {
 	const { t } = useTranslation();
@@ -154,6 +155,7 @@ export const SettingsRoute: React.FC = () => {
 								/>
 							)}
 							{section === "server" && <Settings.Backup />}
+							{section === "gpu" && <Gpu />}
 							{IS_AI_READY && section === "ai" && <Settings.Ai />}
 							{section === "github" && <Settings.Github />}
 							{section === "notifications" && (

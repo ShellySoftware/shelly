@@ -1829,6 +1829,7 @@
 			"security": "Sign-in and password",
 			"sessions": "Sessions",
 			"server": "Server",
+			"gpu": "Graphics cards",
 			"ai": "AI",
 			"notifications": "Notifications",
 			"app": "App",
@@ -1893,6 +1894,23 @@
 			"channel-alpha": "Alpha",
 			"channel-stable-text": "Checked versions only.",
 			"channel-alpha-text": "Alpha versions come before stable ones and may have bugs. You can go back to stable once a version newer than the current one comes out."
+		},
+		"gpu": {
+			"title": "Graphics cards",
+			"intro": "The server's graphics cards speed up photo and video upscaling, transcoding and neural networks. Cards turned on here can take this work from projects with the Graphics card permission.",
+			"empty": "No graphics cards were found on the server. Shelly works without them, but video and neural network work will run on the processor.",
+			"integrated": "integrated",
+			"discrete": "discrete",
+			"shared-memory": "memory shared with the system",
+			"memory": "{{total}} video memory",
+			"memory-used": "{{used}} of {{total}} used",
+			"load": "{{percent}} load",
+			"temperature": "{{degrees}} °C",
+			"share": "Let projects use {{name}}",
+			"issues": {
+				"no-driver": "No driver. Install it on the server (sudo ubuntu-drivers install) and restart the server.",
+				"no-toolkit": "No NVIDIA Container Toolkit, so the card cannot reach containers. Update the Shelly core or run the installer again."
+			}
 		},
 		"backup": {
 			"title": "Backup",
@@ -2180,6 +2198,7 @@
 		"device-offline": "The device is not online. Turn it on and check it is on the same network as the server.",
 		"device-refused": "The device refused: {{reason}}",
 		"device-not-found": "The device was not found. Press Search again.",
+		"gpu-not-found": "The server has no such graphics card.",
 		"ssh-unreachable": "Could not connect over SSH. Check the address and that SSH is on (sudo apt install openssh-server).",
 		"ssh-denied": "Wrong user or password, or password sign-in is off on this computer.",
 		"ssh-lost": "The connection to the computer dropped during the install. Run it again, it continues where it stopped.",
@@ -2290,6 +2309,7 @@
 			"system": "System packages",
 			"zfs": "ZFS",
 			"docker": "Docker",
+			"gpu": "NVIDIA card for containers",
 			"node": "Node.js",
 			"settings": "Server settings",
 			"core": "Building the core",

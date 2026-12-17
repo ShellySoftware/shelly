@@ -9,7 +9,7 @@ const KNOWN = new Set([
 	"storage-plain", "storage-busy", "storage-failed", "pool-in-use", "pool-mirrored", "zfs-missing",
 	"not-a-backup", "wrong-backup-password", "backup-damaged", "backup-newer", "backup-busy", "backup-interrupted", "server-not-empty", "backup-not-scheduled",
 	"remote-no-bucket", "remote-wrong-region", "remote-unreachable", "git-failed", "git-nothing-to-commit", "git-dirty", "git-conflict", "git-no-remote", "git-rejected", "github-not-connected", "github-unavailable", "repository-private", "repository-missing", "not-a-project", "terminal-busy", "no-pool", "quota-below-used",
-	"device-offline", "device-refused", "device-not-found",
+	"device-offline", "device-refused", "device-not-found", "gpu-not-found",
 	"ssh-unreachable", "ssh-denied", "ssh-lost", "sudo-denied", "no-sudo", "install-failed", "core-download", "no-core-release", "installing", "wsl-missing", "local-unsupported", "local-missing", "local-start-failed", "local-remove-failed", "wsl-denied", "wsl-enable-failed", "local-memory-invalid", "agent-config",
 	"update-unsupported", "update-unavailable", "update-busy", "update-signature", "update-failed"
 ]);

@@ -14,6 +14,17 @@ export const formatBytes = (bytes: number, language: string): string => {
 	}).format(value);
 }
 
+export const formatMemory = (bytes: number, language: string): string => {
+	const index = Math.min(UNITS.length - 1, Math.max(0, Math.floor(Math.log2(Math.max(bytes, 1)) / 10)));
+	const value = bytes / 1024 ** index;
+	return new Intl.NumberFormat(language, {
+		style: "unit",
+		unit: UNITS[index],
+		unitDisplay: "short",
+		maximumFractionDigits: value < 10 && index > 0 ? 1 : 0
+	}).format(value);
+}
+
 export const formatPercent = (fraction: number, language: string): string => (
 	new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(fraction)
 );

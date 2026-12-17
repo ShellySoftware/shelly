@@ -10,8 +10,8 @@ import { AuthLayout } from "@/layout/auth.layout";
 import { ButtonWidget, InputFloatingWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, StyledTextWidget, ToggleSwitchWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 
-const STEPS = ["download", "upload", "start", "system", "zfs", "docker", "node", "settings", "core", "database", "service"];
-const LOCAL_STEPS = ["check", "distro", "download", "upload", "start", "system", "docker", "node", "settings", "core", "database", "service"];
+const STEPS = ["download", "upload", "start", "system", "zfs", "docker", "gpu", "node", "settings", "core", "database", "service"];
+const LOCAL_STEPS = ["check", "distro", "download", "upload", "start", "system", "docker", "gpu", "node", "settings", "core", "database", "service"];
 
 type Phase = "form" | "confirm" | "running" | "failed";
 
