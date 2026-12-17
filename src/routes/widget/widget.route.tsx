@@ -2,14 +2,11 @@ import clsx from "clsx";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import widgetStyles from "./widget.module.scss";
-import { mediaApi, pageMediaOf } from "@/api/media.api";
 import { projectsApi } from "@/api/projects.api";
 import { realtimeApi } from "@/api/realtime.api";
 import { PlacedWidget, WidgetGlass, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
-import { useComputerFeed } from "@/hooks/computer-feed.use";
-
-const LIVE_LEASE_MS = 60_000;
+import { useProjectPage } from "@/hooks/project-page.use";
 
 const GLYPHS = {
 	grip: <><circle cx="9" cy="7" r="1.4" /><circle cx="15" cy="7" r="1.4" /><circle cx="9" cy="12" r="1.4" /><circle cx="15" cy="12" r="1.4" /><circle cx="9" cy="17" r="1.4" /><circle cx="15" cy="17" r="1.4" /></>,
@@ -36,11 +33,8 @@ export const WidgetRoute: React.FC = () => {
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
 	const key = new URLSearchParams(window.location.search).get("key") ?? "";
 	const [placed, setPlaced] = useState<PlacedWidget | null>(null);
-	const [url, setUrl] = useState<string | null>(null);
 	const [isMissing, setIsMissing] = useState(false);
-	const [isLive, setIsLive] = useState(false);
 	const frameRef = useRef<HTMLIFrameElement>(null);
-	const liveLastRef = useRef(new Map<string, unknown>());
 	const [hint, setHint] = useState<string | null>(null);
 	const [isOver, setIsOver] = useState(false);
 	const [opacity, setOpacity] = useState<number | null>(null);
@@ -91,39 +85,12 @@ export const WidgetRoute: React.FC = () => {
 	}, [key]);
 
 	const project = placed?.project ?? null;
-	const projectRef = useRef(project);
-	projectRef.current = project;
-	useComputerFeed(project, frameRef);
+	const { opened } = useProjectPage(project, frameRef, { isEnabled: project !== null, mediaSlot: `widget:${key}`, frameKey: placed?.page ?? "" });
+	const url = opened?.url ?? null;
 
 	useEffect(() => {
-		if (!project) return;
-		const stopControl = mediaApi.onControl(control => {
-			if (control.project === project) frameRef.current?.contentWindow?.postMessage({ type: "shelly:media", action: control.action }, "*");
-		});
-		return () => {
-			stopControl();
-			mediaApi.setShelly(`widget:${key}`, project, null);
-		}
-	}, [key, project]);
-
-	useEffect(() => {
-		if (!project) return;
-		let isActive = true;
-		let opened: string | null = null;
-		void projectsApi.openPage(project).then(value => {
-			if (!isActive) {
-				if (value) projectsApi.closePage(value);
-				return;
-			}
-			opened = value;
-			setUrl(value);
-			setIsMissing(!value);
-		});
-		return () => {
-			isActive = false;
-			if (opened) projectsApi.closePage(opened);
-		}
-	}, [project]);
+		if (opened) setIsMissing(!opened.url);
+	}, [opened]);
 
 	const widgetId = placed?.widget ?? null;
 
@@ -147,40 +114,6 @@ export const WidgetRoute: React.FC = () => {
 			isActive = false;
 		}
 	}, [key, opacity]);
-
-	useEffect(() => {
-		frameRef.current?.contentWindow?.postMessage({ type: "shelly:app", theme, language }, "*");
-	}, [theme, language]);
-
-	useEffect(() => {
-		if (!isLive || !project) return;
-		void projectsApi.watchLive(project).catch(() => undefined);
-		const timer = setInterval(() => void projectsApi.watchLive(project).catch(() => undefined), LIVE_LEASE_MS);
-		for (const [channel, data] of liveLastRef.current) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel, data }, "*");
-		return () => {
-			clearInterval(timer);
-			projectsApi.unwatchLive(project);
-		}
-	}, [isLive, project]);
-
-	useEffect(() => realtimeApi.onEvent(message => {
-		if (message.event !== "project:live") return;
-		const live = message.data as { project?: unknown; channel?: unknown; data?: unknown } | null;
-		if (live?.project !== project || typeof live.channel !== "string") return;
-		liveLastRef.current.set(live.channel, live.data);
-		if (isLive) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel: live.channel, data: live.data }, "*");
-	}), [isLive, project]);
-
-	useEffect(() => {
-		const onMessage = (event: MessageEvent) => {
-			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
-			const data = event.data as { type?: unknown; info?: unknown } | null;
-			if (data?.type === "shelly:playing" && projectRef.current) mediaApi.setShelly(`widget:${key}`, projectRef.current, pageMediaOf(data.info));
-			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") setIsLive(data.type === "shelly:live-start");
-		}
-		window.addEventListener("message", onMessage);
-		return () => window.removeEventListener("message", onMessage);
-	}, []);
 
 	const pinText = t(placed?.isOnTop ? "widgets.unpin" : "widgets.pin");
 	const source = placed && url && isServerReady ? `${url}${placed.page}?${new URLSearchParams({ theme, language })}` : null;

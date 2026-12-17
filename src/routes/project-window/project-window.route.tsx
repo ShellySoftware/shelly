@@ -3,23 +3,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import projectWindowStyles from "./project-window.module.scss";
 import { islandApi } from "@/api/island.api";
-import { mediaApi, pageMediaOf } from "@/api/media.api";
 import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
-import { realtimeApi } from "@/api/realtime.api";
 import { windowApi } from "@/api/window.api";
 import { ApiError } from "@/api/http.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
-import { useComputerFeed } from "@/hooks/computer-feed.use";
+import { useProjectPage } from "@/hooks/project-page.use";
 import { Project } from "@/interfaces/projects.interface";
 import { pickLocalized } from "@/utils/format.util";
 import { projectIconPng } from "@/utils/project-icon.util";
 import { ButtonWidget, SkeletonWidget, StyledTextWidget } from "@/widget";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-const LIVE_LEASE_MS = 60_000;
-const TOAST_LENGTH = 200;
-const TOAST_MS = 4000;
 const IS_MAC = navigator.userAgent.includes("Mac");
 const MAC_INSET = 80;
 
@@ -38,20 +33,17 @@ export const ProjectWindowRoute: React.FC = () => {
 	const id = new URLSearchParams(window.location.search).get("id") ?? "";
 	const [project, setProject] = useState<Project | null>(null);
 	const [failure, setFailure] = useState<Failure | null>(null);
-	const [url, setUrl] = useState<string | null>(null);
 	const [attempt, setAttempt] = useState(0);
 	const [isLoaded, setIsLoaded] = useState(false);
-	const [isLive, setIsLive] = useState(false);
 	const [isBusy, setIsBusy] = useState(false);
-	const [toast, setToast] = useState<{ text: string; tone: "neutral" | "success" | "warning"; key: number } | null>(null);
 	const frameRef = useRef<HTMLIFrameElement>(null);
-	const liveLastRef = useRef(new Map<string, unknown>());
 	const name = project ? pickLocalized(project.name, i18n.language) : "";
 	const isRunning = project?.isRunning ?? false;
 	const hasTitlebar = project?.window?.titlebar !== false;
 	const hasTitlebarRef = useRef(hasTitlebar);
 	hasTitlebarRef.current = hasTitlebar;
-	useComputerFeed(id || null, frameRef);
+	const { opened, toast } = useProjectPage(id || null, frameRef, { isEnabled: isRunning, mediaSlot: `window:${id}`, openKey: attempt });
+	const url = opened?.url ?? null;
 
 	useEffect(() => {
 		let isActive = true;
@@ -75,27 +67,8 @@ export const ProjectWindowRoute: React.FC = () => {
 	}, [project?.id, name, project?.customLogo, project?.siteLogo, project?.icon]);
 
 	useEffect(() => {
-		if (!isRunning) return;
-		let isActive = true;
-		let opened: string | null = null;
-		void projectsApi.openPage(id).then(value => {
-			if (!isActive) {
-				if (value) projectsApi.closePage(value);
-				return;
-			}
-			opened = value;
-			setUrl(value);
-			if (!value) setFailure("no-page");
-		});
-		return () => {
-			isActive = false;
-			if (opened) projectsApi.closePage(opened);
-		}
-	}, [id, isRunning, attempt]);
-
-	useEffect(() => {
-		frameRef.current?.contentWindow?.postMessage({ type: "shelly:app", theme, language }, "*");
-	}, [theme, language]);
+		if (opened && !opened.url) setFailure("no-page");
+	}, [opened]);
 
 	useEffect(() => {
 		if (failure) {
@@ -115,71 +88,20 @@ export const ProjectWindowRoute: React.FC = () => {
 	}, [isMaximized, isLoaded]);
 
 	useEffect(() => {
-		const stopControl = mediaApi.onControl(control => {
-			if (control.project === id) frameRef.current?.contentWindow?.postMessage({ type: "shelly:media", action: control.action }, "*");
-		});
-		return () => {
-			stopControl();
-			mediaApi.setShelly(`window:${id}`, id, null);
-		}
-	}, [id]);
-
-	useEffect(() => {
-		if (!isLive) return;
-		void projectsApi.watchLive(id).catch(() => undefined);
-		const timer = setInterval(() => void projectsApi.watchLive(id).catch(() => undefined), LIVE_LEASE_MS);
-		for (const [channel, data] of liveLastRef.current) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel, data }, "*");
-		return () => {
-			clearInterval(timer);
-			projectsApi.unwatchLive(id);
-		}
-	}, [isLive, id]);
-
-	useEffect(() => realtimeApi.onEvent(message => {
-		if (message.event !== "project:live") return;
-		const live = message.data as { project?: unknown; channel?: unknown; data?: unknown } | null;
-		if (live?.project !== id || typeof live.channel !== "string") return;
-		liveLastRef.current.set(live.channel, live.data);
-		if (isLive) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel: live.channel, data: live.data }, "*");
-	}), [isLive, id]);
-
-	useEffect(() => {
 		const onMessage = (event: MessageEvent) => {
 			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
-			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown; info?: unknown } | null;
-			if (data?.type === "shelly:playing") {
-				mediaApi.setShelly(`window:${id}`, id, pageMediaOf(data.info));
-				return;
-			}
-			if (data?.type === "shelly:window") {
-				const action = (event.data as { action?: unknown }).action;
-				if (hasTitlebarRef.current) return;
-				if (action === "drag") void getCurrentWindow().startDragging().catch(() => undefined);
-				if (action === "minimize") void windowApi.minimize();
-				if (action === "toggle-maximize") void windowApi.toggleMaximize();
-				if (action === "close") void windowApi.close();
-				return;
-			}
-			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") {
-				setIsLive(data.type === "shelly:live-start");
-				return;
-			}
-			if (data?.type !== "shelly:toast" || typeof data.text !== "string" || !data.text.trim()) return;
-			const tone = data.tone === "success" || data.tone === "warning" ? data.tone : "neutral";
-			setToast({ text: data.text.trim().slice(0, TOAST_LENGTH), tone, key: Date.now() });
+			const data = event.data as { type?: unknown; action?: unknown } | null;
+			if (data?.type !== "shelly:window" || hasTitlebarRef.current) return;
+			if (data.action === "drag") void getCurrentWindow().startDragging().catch(() => undefined);
+			if (data.action === "minimize") void windowApi.minimize();
+			if (data.action === "toggle-maximize") void windowApi.toggleMaximize();
+			if (data.action === "close") void windowApi.close();
 		}
 		window.addEventListener("message", onMessage);
 		return () => window.removeEventListener("message", onMessage);
-	}, [id]);
-
-	useEffect(() => {
-		if (!toast) return;
-		const timer = setTimeout(() => setToast(null), TOAST_MS);
-		return () => clearTimeout(timer);
-	}, [toast]);
+	}, []);
 
 	const retry = () => {
-		setUrl(null);
 		setIsLoaded(false);
 		setAttempt(current => current + 1);
 	}

@@ -3,13 +3,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalIcon } from "@/assets/icons/custom";
 import projectsStyles from "../projects.module.scss";
-import { mediaApi, pageMediaOf } from "@/api/media.api";
 import { projectWindowApi } from "@/api/project-window.api";
 import { projectsApi } from "@/api/projects.api";
 import { PlacedWidget, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
-import { useComputerFeed } from "@/hooks/computer-feed.use";
-import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
+import { useProjectPage } from "@/hooks/project-page.use";
 import { Project } from "@/interfaces/projects.interface";
 import { ButtonWidget, CardWidget, CrossfadeWidget, RevealWidget, SkeletonWidget, StyledTextWidget, TagWidget, ToggleSwitchWidget } from "@/widget";
 import { pickLocalized } from "@/utils/format.util";
@@ -17,10 +15,7 @@ import { projectInterface } from "@/utils/project-code.util";
 import { projectIconPng } from "@/utils/project-icon.util";
 import { Empty, Note, Row } from "@/routes/projects/parts/common.parts";
 
-const TOAST_LENGTH = 200;
 const PLATFORM = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "mac" : "linux";
-const TOAST_MS = 4000;
-const LIVE_LEASE_MS = 60_000;
 
 const PUBLIC_EXAMPLE = `[permissions]
 public = true`;
@@ -35,7 +30,6 @@ export const Interface: React.FC<{
 	const { t, i18n } = useTranslation();
 	const [reloads, setReloads] = useState(0);
 	const [loaded, setLoaded] = useState(-1);
-	const [address, setAddress] = useState<{ project: string; url: string | null } | null>(null);
 	const [copied, setCopied] = useState(false);
 	const [isExampleCopied, setIsExampleCopied] = useState(false);
 	const siteAddress = project.site.addresses[0] ?? null;
@@ -44,52 +38,14 @@ export const Interface: React.FC<{
 	const theme = useAppliedTheme();
 	const language = i18n.language.startsWith("ru") ? "ru" : "en";
 	const page = projectInterface(project);
-	const [toast, setToast] = useState<{ text: string; tone: "neutral" | "success" | "warning"; key: number } | null>(null);
-	const [isLive, setIsLive] = useState(false);
 	const [placed, setPlaced] = useState<PlacedWidget[]>([]);
 	const [hasShortcut, setHasShortcut] = useState(false);
 	const [isShortcutBusy, setIsShortcutBusy] = useState(false);
 	const ownWindow = project.window ?? null;
-	const projectIdRef = useRef(project.id);
-	projectIdRef.current = project.id;
-	const liveLastRef = useRef(new Map<string, unknown>());
-	const opened = address?.project === project.id ? address : null;
+	const frame = useProjectPage(project.id, frameRef, { isEnabled: project.isRunning, mediaSlot: "main", frameKey: reloads });
+	const { opened, toast } = frame;
 	const source = opened?.url ? `${opened.url}?${new URLSearchParams({ theme, language })}` : null;
 	const fallback = opened && !opened.url ? page : null;
-	useComputerFeed(project.id, frameRef);
-
-	useEffect(() => {
-		if (!project.isRunning) return;
-		let isActive = true;
-		let openedUrl: string | null = null;
-		void projectsApi.openPage(project.id).then(url => {
-			if (!isActive) {
-				if (url) projectsApi.closePage(url);
-				return;
-			}
-			openedUrl = url;
-			setAddress({ project: project.id, url });
-		});
-		return () => {
-			isActive = false;
-			if (openedUrl) projectsApi.closePage(openedUrl);
-		}
-	}, [project.id, project.isRunning]);
-
-	useEffect(() => {
-		frameRef.current?.contentWindow?.postMessage({ type: "shelly:app", theme, language }, "*");
-	}, [theme, language]);
-
-	useEffect(() => {
-		const id = project.id;
-		const stopControl = mediaApi.onControl(control => {
-			if (control.project === id) frameRef.current?.contentWindow?.postMessage({ type: "shelly:media", action: control.action }, "*");
-		});
-		return () => {
-			stopControl();
-			mediaApi.setShelly("main", id, null);
-		}
-	}, [project.id, source, reloads]);
 
 	useEffect(() => {
 		if (!ownWindow) return;
@@ -107,7 +63,7 @@ export const Interface: React.FC<{
 			}).then(() => true);
 		void done
 			.then(setHasShortcut)
-			.catch(() => setToast({ text: t("projects.window.shortcut-failed"), tone: "warning", key: Date.now() }))
+			.catch(() => frame.showToast(t("projects.window.shortcut-failed"), "warning"))
 			.finally(() => setIsShortcutBusy(false));
 	}
 
@@ -115,56 +71,6 @@ export const Interface: React.FC<{
 		void widgetsApi.list().then(setPlaced);
 		return widgetsApi.onChanged(setPlaced);
 	}, []);
-
-	useEffect(() => {
-		liveLastRef.current = new Map();
-		setIsLive(false);
-	}, [project.id, source]);
-
-	useEffect(() => {
-		if (!isLive) return;
-		const id = project.id;
-		void projectsApi.watchLive(id).catch(() => undefined);
-		const timer = setInterval(() => void projectsApi.watchLive(id).catch(() => undefined), LIVE_LEASE_MS);
-		for (const [channel, data] of liveLastRef.current) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel, data }, "*");
-		return () => {
-			clearInterval(timer);
-			projectsApi.unwatchLive(id);
-		}
-	}, [isLive, project.id]);
-
-	useRealtimeEvent("project:live", raw => {
-		const live = raw as { project?: unknown; channel?: unknown; data?: unknown } | null;
-		if (live?.project !== project.id || typeof live.channel !== "string") return;
-		liveLastRef.current.set(live.channel, live.data);
-		if (isLive) frameRef.current?.contentWindow?.postMessage({ type: "shelly:live", channel: live.channel, data: live.data }, "*");
-	});
-
-	useEffect(() => {
-		const onMessage = (event: MessageEvent) => {
-			if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
-			const data = event.data as { type?: unknown; text?: unknown; tone?: unknown; info?: unknown } | null;
-			if (data?.type === "shelly:playing") {
-				mediaApi.setShelly("main", projectIdRef.current, pageMediaOf(data.info));
-				return;
-			}
-			if (data?.type === "shelly:live-start" || data?.type === "shelly:live-stop") {
-				setIsLive(data.type === "shelly:live-start");
-				return;
-			}
-			if (data?.type !== "shelly:toast" || typeof data.text !== "string" || !data.text.trim()) return;
-			const tone = data.tone === "success" || data.tone === "warning" ? data.tone : "neutral";
-			setToast({ text: data.text.trim().slice(0, TOAST_LENGTH), tone, key: Date.now() });
-		}
-		window.addEventListener("message", onMessage);
-		return () => window.removeEventListener("message", onMessage);
-	}, []);
-
-	useEffect(() => {
-		if (!toast) return;
-		const timer = setTimeout(() => setToast(null), TOAST_MS);
-		return () => clearTimeout(timer);
-	}, [toast]);
 
 	return (
 		<CardWidget
