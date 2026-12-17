@@ -12,6 +12,7 @@ import { sessionApi } from "@/api/session.api";
 import { settingsApi } from "@/api/settings.api";
 import { NAVIGATION } from "@/constants/navigation.constant";
 import { Header } from "@/layout/header/header.parts";
+import { GpuHelperBar } from "@/layout/gpu-helper/gpu-helper.layout";
 import { LogoLayout } from "@/layout/logo.layout";
 import { UpdatesBar } from "@/layout/updates/updates.layout";
 import { ScaleRouteWidget } from "@/widget";
@@ -131,6 +132,7 @@ export const AppLayout: React.FC<{ server: string; onChangeServer: () => void; o
 				</div>
 			</header>
 			<UpdatesBar serverVersion={serverVersion} />
+			<GpuHelperBar />
 			<ScaleRouteWidget key={location.pathname.split("/")[1]}>
 				<Outlet />
 			</ScaleRouteWidget>

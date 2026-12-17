@@ -41,6 +41,12 @@ export const formatRelative = (time: number, language: string, now = Date.now())
 	return "";
 }
 
+export const formatSpan = (seconds: number, language: string): string => (
+	seconds < 3600
+		? new Intl.NumberFormat(language, { style: "unit", unit: "minute", unitDisplay: "short" }).format(Math.max(1, Math.round(seconds / 60)))
+		: new Intl.NumberFormat(language, { style: "unit", unit: "hour", unitDisplay: "short", maximumFractionDigits: seconds < 36000 ? 1 : 0 }).format(seconds / 3600)
+);
+
 export const formatDays = (milliseconds: number, language: string): string => (
 	new Intl.NumberFormat(language, { style: "unit", unit: "day", unitDisplay: "short" }).format(Math.floor(milliseconds / 86400000))
 );

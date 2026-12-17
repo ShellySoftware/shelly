@@ -526,20 +526,23 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "gpu.upscale",
-		signature: "gpu.upscale(source: { volume: Volume | string; path: string }, options?: { scale?: 2 | 4; to?: string; card?: string; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>",
+		signature: "gpu.upscale(source: { volume: Volume | string; path: string }, options?: { scale?: 2 | 3 | 4; to?: string; card?: string; cards?: \"all\" | string[]; codec?: \"h264\" | \"hevc\"; quality?: \"small\" | \"balanced\" | \"best\"; onProgress?: (part: number) => void }): Promise<{ volume: string; path: string; cards: string[] }>",
 		summary: {
-			en: "Makes a photo larger and sharper on a graphics card with Real-ESRGAN: png, jpg or webp. Each card has its own queue, projects take turns, and a separate card goes before the graphics in the processor. The task runs in its own container without the internet and sees only that volume.",
-			ru: "Увеличивает фото и делает его чётче на видеокарте с Real-ESRGAN: png, jpg или webp. У каждой карты своя очередь, проекты идут по очереди, а отдельная карта берётся раньше графики в процессоре. Задача работает в своём контейнере без интернета и видит только этот том."
+			en: "Makes a photo or a video larger and sharper on graphics cards with Real-ESRGAN. A photo (png, jpg, webp) goes to one card. A video is cut into pieces of a few seconds; with cards the pieces go to several cards at once, a card that finished early helps the slowest one, a failed piece is redone on another card, and the pieces are joined back with the original sound. Each card has its own queue and projects take turns. A long video takes hours, so call it from a job.",
+			ru: "Увеличивает фото или видео и делает их чётче на видеокартах с Real-ESRGAN. Фото (png, jpg, webp) идёт на одну карту. Видео режется на куски по несколько секунд; с cards куски идут на несколько карт сразу, освободившаяся карта помогает самой медленной, упавший кусок переделывается на другой карте, а потом куски склеиваются с исходным звуком. У каждой карты своя очередь, проекты идут по очереди. Длинное видео — это часы, поэтому вызывайте из задачи."
 		},
 		parameters: [
-			{ name: "source", text: { en: "The photo on a volume the project may use.", ru: "Фото на томе, к которому у проекта есть доступ." } },
-			{ name: "options.scale", text: { en: "2 or 4 times; 2 by default.", ru: "Во сколько раз, 2 или 4; по умолчанию 2." } },
+			{ name: "source", text: { en: "The photo or video on a volume the project may use.", ru: "Фото или видео на томе, к которому у проекта есть доступ." } },
+			{ name: "options.scale", text: { en: "2 or 4 times, a video also 3; 2 by default.", ru: "Во сколько раз, 2 или 4, видео ещё и 3; по умолчанию 2." } },
 			{ name: "options.to", text: { en: "Where to save on the same volume, like upscaled/photo.png; next to the original with -x2 or -x4 by default. The extension picks the format.", ru: "Куда сохранить на том же томе, например upscaled/photo.png; по умолчанию рядом с оригиналом с -x2 или -x4. Формат — по расширению." } },
-			{ name: "options.card", text: { en: "The id of a card from gpu.cards(), to run on that card only; the first free one by default.", ru: "id карты из gpu.cards(), чтобы работать только на ней; по умолчанию — первая свободная." } },
+			{ name: "options.card", text: { en: "The id of a card from gpu.cards(), to run on that card only; the fastest one by default.", ru: "id карты из gpu.cards(), чтобы работать только на ней; по умолчанию — самая быстрая." } },
+			{ name: "options.cards", text: { en: "For a video: \"all\" to share the pieces between every card projects may use, or a list of ids.", ru: "Для видео: \"all\" — поделить куски между всеми картами, разрешёнными проектам, или список id." } },
+			{ name: "options.codec", text: { en: "For a video: h264 or hevc; hevc by default. The pieces are encoded by the processor, so every card gives the same result.", ru: "Для видео: h264 или hevc; по умолчанию hevc. Куски кодирует процессор, поэтому у любой карты результат одинаковый." } },
+			{ name: "options.quality", text: { en: "For a video: small, balanced or best.", ru: "Для видео: small, balanced или best." } },
 			{ name: "options.onProgress", text: { en: "Gets the share done, from 0 to 1.", ru: "Получает долю готового, от 0 до 1." } }
 		],
 		permission: "gpu",
-		example: "jobs.every(\"upscale-inbox\", \"15m\", async () => {\n\tfor (const file of await photos.list(\"inbox\")) {\n\t\tawait gpu.upscale({ volume: photos, path: file.path }, { scale: 4, to: `upscaled/${file.name}` });\n\t}\n});"
+		example: "jobs.every(\"upscale-inbox\", \"15m\", async () => {\n\tfor (const file of await photos.list(\"inbox\")) {\n\t\tawait gpu.upscale({ volume: photos, path: file.path }, { scale: 4, to: `upscaled/${file.name}` });\n\t}\n});\n\nawait gpu.upscale({ volume: movies, path: \"Old film.avi\" }, { scale: 2, to: \"Old film x2.mkv\", cards: \"all\", onProgress: part => log.info(`${Math.round(part * 100)}%`) });"
 	},
 	{
 		name: "gpu.transcode",

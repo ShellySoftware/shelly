@@ -104,6 +104,17 @@ export const Gpu: React.FC = () => {
 		}
 	}
 
+	const allowHelpers = async (isAllowed: boolean) => {
+		const apply = (value: boolean) => setState(current => current && { ...current, helpers: { isAllowed: value, active: current.helpers?.active ?? [] } });
+		apply(isAllowed);
+		try {
+			setState(await gpuApi.helpers(isAllowed));
+		} catch (caught) {
+			apply(!isAllowed);
+			setError(errorMessage(caught));
+		}
+	}
+
 	const share = async (card: GpuCard, isShared: boolean) => {
 		const apply = (value: boolean) => setState(current => current && { ...current, cards: current.cards.map(item => (item.id === card.id ? { ...item, isShared: value } : item)) });
 		apply(isShared);
@@ -151,6 +162,30 @@ export const Gpu: React.FC = () => {
 					/>
 				))}
 			</CrossfadeWidget>
+			{state !== null && state.cards.length > 0 && state.helpers && (
+				<Settings.Row
+					title={t("settings.gpu.helpers")}
+					text={(
+						<>
+							{t("settings.gpu.helpers-text")}
+							{state.helpers.active.map(helper => (
+								<span
+									key={`${helper.name}-${helper.piece}`}
+									className={settingsStyles.gpu__status}
+								>
+									{t("settings.gpu.helper-active", { name: helper.name, project: helper.projectId, piece: helper.piece, pieces: helper.pieces })}
+								</span>
+							))}
+						</>
+					)}
+				>
+					<ToggleSwitchWidget
+						label={t("settings.gpu.helpers")}
+						isChecked={state.helpers.isAllowed}
+						onChange={isAllowed => void allowHelpers(isAllowed).catch(() => undefined)}
+					/>
+				</Settings.Row>
+			)}
 			{error && (
 				<StyledTextWidget
 					size="s12"

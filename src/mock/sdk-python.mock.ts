@@ -99,7 +99,7 @@ export const PYTHON_DOCS: Record<string, PythonDoc> = {
 		example: "cards = gpu.cards()\nif not cards:\n    log.warn(\"no graphics card, upscaling is off\")"
 	},
 	"gpu.upscale": {
-		signature: "gpu.upscale(source: dict, scale: int = 2, to: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
+		signature: "gpu.upscale(source: dict, scale: int = 2, to: str | None = None, card: str | None = None, cards: str | list[str] | None = None, codec: str | None = None, quality: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
 		example: "@jobs.every(\"upscale-inbox\", \"15m\")\ndef upscale_inbox():\n    for file in photos.list(\"inbox\"):\n        gpu.upscale({\"volume\": photos, \"path\": file[\"path\"]}, scale=4, to=f\"upscaled/{file['name']}\")"
 	},
 	"gpu.transcode": {

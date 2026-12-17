@@ -4,6 +4,7 @@ pub mod bridge;
 pub mod computer;
 pub mod device;
 pub mod generation;
+pub mod gpu_helper;
 pub mod locale;
 pub mod media;
 pub mod notifier;

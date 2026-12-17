@@ -9,12 +9,14 @@ import { accessApi } from "@/api/access.api";
 import { aiApi } from "@/api/ai.api";
 import { appApi, DeviceNotifications } from "@/api/app.api";
 import { autostartApi, AutostartState } from "@/api/autostart.api";
+import { gpuHelperApi } from "@/api/gpu-helper.api";
 import { AgentKind, agentsApi, AgentsState } from "@/api/agents.api";
 import { installApi, LocalMemory } from "@/api/install.api";
 import { islandApi, IslandState } from "@/api/island.api";
 import { serverApi } from "@/api/server.api";
 import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
+import { useGpuHelper } from "@/hooks/gpu-helper.use";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
 import { appUpdatesStore, useAppUpdates } from "@/hooks/app-updates.use";
@@ -2001,6 +2003,7 @@ const App: React.FC = () => {
 			.catch(caught => setAutostartError(errorMessage(caught)))
 			.finally(() => setIsChangingIsland(false));
 	}
+	const gpuHelper = useGpuHelper();
 	const [autostart, setAutostart] = useState<AutostartState | null>(null);
 	const [isChangingAutostart, setIsChangingAutostart] = useState(false);
 
@@ -2055,6 +2058,18 @@ const App: React.FC = () => {
 							isChecked={autostart.isEnabled}
 							isDisabled={isChangingAutostart}
 							onChange={changeAutostart}
+						/>
+					</Row>
+				)}
+				{gpuHelper.status?.isSupported && (
+					<Row
+						title={t("settings.app.gpu-helper")}
+						text={t("settings.app.gpu-helper-text")}
+					>
+						<ToggleSwitchWidget
+							label={t("settings.app.gpu-helper")}
+							isChecked={gpuHelper.status.isAuto}
+							onChange={isEnabled => gpuHelper.apply(gpuHelperApi.setAuto(isEnabled))}
 						/>
 					</Row>
 				)}

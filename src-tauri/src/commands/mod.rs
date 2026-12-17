@@ -7,6 +7,7 @@ pub mod computer;
 pub mod dialog;
 pub mod editor;
 pub mod files;
+pub mod gpu_helper;
 pub mod handler;
 pub mod install;
 pub mod island;

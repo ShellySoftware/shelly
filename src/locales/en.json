@@ -1927,7 +1927,10 @@
 				"image-failed": "the graphics card image did not build, see the core log",
 				"failed": "the container did not start",
 				"no-device": "Vulkan does not see the card"
-			}
+			},
+			"helpers": "Help from computers' graphics cards",
+			"helpers-text": "A computer with the Shelly app on the same home network can take pieces of a video upscale on its graphics card. The app asks the computer's owner first.",
+			"helper-active": "{{name}} is helping now: {{project}}, piece {{piece}} of {{pieces}}"
 		},
 		"backup": {
 			"title": "Backup",
@@ -2115,7 +2118,9 @@
 			"agents-codex-text": "Shelly adds hooks to the Codex settings: the island shows what the agent does, when it waits for your permission and when it is done. Needs Codex 0.124 or newer.",
 			"agents-sounds": "Agent sounds",
 			"agents-sounds-text": "A short signal when an agent waits for you and when it is done.",
-			"agents-missing": "Not found on this computer"
+			"agents-missing": "Not found on this computer",
+			"gpu-helper": "Help the server with the graphics card without asking",
+			"gpu-helper-text": "When the server upscales a video, this computer's graphics card takes some of the pieces right away. While a game or a full-screen window is open, the help pauses. Works only on the home network and only on Windows."
 		},
 		"github": {
 			"title": "GitHub",
@@ -2441,5 +2446,23 @@
 		"unpin": "Back to the desktop",
 		"remove": "Remove",
 		"unavailable": "The widget is unavailable"
+	},
+	"gpuHelper": {
+		"offer": "The server is upscaling a video · {{project}} · ~{{left}} left. This computer's graphics card can take some of the pieces.",
+		"offer-short": "The server is upscaling a video · {{project}}. This computer's graphics card can take some of the pieces.",
+		"help": "Help",
+		"always": "Always help",
+		"not-now": "Not now",
+		"preparing": "Getting this computer's graphics card ready…",
+		"installing": "Downloading Real-ESRGAN and ffmpeg for the graphics card, once · {{percent}}",
+		"downloading": "Downloading the video from the server · {{percent}}",
+		"working": "{{card}} is helping the server",
+		"this-card": "The graphics card",
+		"piece": "piece {{piece}} of {{pieces}}",
+		"fps": "{{fps}} frames/s",
+		"paused": "Helping the server is paused: a game or a full-screen window is open",
+		"error": "The graphics card could not help the server: {{reason}}",
+		"stop": "Stop",
+		"close": "Close"
 	}
 }

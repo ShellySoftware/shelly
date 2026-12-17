@@ -36,8 +36,44 @@ export interface GpuJob {
 	startedAt: number | null;
 }
 
+export interface GpuHelperActive {
+	name: string;
+	projectId: string;
+	piece: number;
+	pieces: number;
+	progress: number | null;
+	startedAt: number;
+}
+
 export interface GpuState {
 	cards: GpuCard[];
 	jobs: GpuJob[];
 	image: GpuImageState;
+	helpers?: { isAllowed: boolean; active: GpuHelperActive[] };
+}
+
+export interface GpuHelperOffer {
+	workId: string;
+	projectId: string;
+	piecesTotal: number;
+	piecesDone: number;
+	etaSeconds: number | null;
+	label: string;
+}
+
+export type GpuHelperPhase = "idle" | "offer" | "preparing" | "installing" | "downloading" | "working" | "paused" | "error";
+
+export interface GpuHelperStatus {
+	state: GpuHelperPhase;
+	isSupported: boolean;
+	isAuto: boolean;
+	offer: GpuHelperOffer | null;
+	card: string | null;
+	piece: number | null;
+	pieces: number | null;
+	progress: number | null;
+	fps: number | null;
+	install: number | null;
+	done: number;
+	error: string | null;
 }

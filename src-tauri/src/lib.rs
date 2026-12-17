@@ -132,6 +132,7 @@ pub fn run() {
             application::media::setup(app.handle());
             backend::local::setup(app.handle());
             application::agents::setup(app.handle());
+            application::gpu_helper::setup(app.handle());
             Ok(())
         })
         .register_asynchronous_uri_scheme_protocol(backend::pages::SCHEME, |context, request, responder| {

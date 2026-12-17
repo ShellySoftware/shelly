@@ -1,0 +1,9 @@
+.bar {
+	padding-top: var(--spacing-large);
+}
+
+.actions {
+	display: flex;
+	gap: var(--spacing-small);
+	align-items: center;
+}

@@ -40,7 +40,11 @@ pub struct Settings {
     #[serde(default)]
     pub widgets: Vec<crate::application::ui::widgets::PlacedWidget>,
     #[serde(default)]
-    pub welcomed: Option<bool>
+    pub welcomed: Option<bool>,
+    #[serde(default)]
+    pub gpu_helper_auto: Option<bool>,
+    #[serde(default)]
+    pub gpu_helper_id: Option<String>
 }
 
 impl Settings {
