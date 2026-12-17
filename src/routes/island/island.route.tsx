@@ -9,6 +9,7 @@ import { FILES_MEDIA_SOURCE, MediaAction, mediaApi, NowPlaying } from "@/api/med
 import { overviewApi } from "@/api/overview.api";
 import { realtimeApi } from "@/api/realtime.api";
 import { serverApi } from "@/api/server.api";
+import { useServerConnection } from "@/hooks/server-connection.use";
 import { Overview, OverviewProject } from "@/interfaces/overview.interface";
 import { NAUTILUS } from "@/layout/logo.layout";
 import { PROJECT_ICONS } from "@/routes/projects/parts/common.parts";
@@ -198,7 +199,8 @@ export const IslandRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const [overview, setOverview] = useState<Overview | null>(null);
 	const [isLoaded, setIsLoaded] = useState(false);
-	const [isConnected, setIsConnected] = useState(true);
+	const connection = useServerConnection().isConnected;
+	const isConnected = connection !== false;
 	const [address, setAddress] = useState<string | null>(null);
 	const [isOpen, setIsOpen] = useState(false);
 	const [pulse, setPulse] = useState<Pulse | null>(null);
@@ -258,26 +260,21 @@ export const IslandRoute: React.FC = () => {
 		const stopEvents = realtimeApi.onEvent(message => {
 			if (message.event === "projects:updated") load();
 		});
-		void realtimeApi.isConnected().then(value => {
-			connectedRef.current = value;
-			setIsConnected(value);
-		});
-		const stopState = realtimeApi.onState(value => {
-			const previous = connectedRef.current;
-			connectedRef.current = value;
-			setIsConnected(value);
-			if (value && previous === false) {
-				showPulse(t("island.pulse.back"), "success");
-				load();
-			}
-		});
 		return () => {
 			window.clearInterval(refresh);
 			window.clearTimeout(pulseTimerRef.current);
 			stopEvents();
-			stopState();
 		}
-	}, [load, showPulse, t]);
+	}, [load]);
+
+	useEffect(() => {
+		const previous = connectedRef.current;
+		connectedRef.current = connection;
+		if (connection && previous === false) {
+			showPulse(t("island.pulse.back"), "success");
+			load();
+		}
+	}, [connection]);
 
 	useEffect(() => {
 		const take = (value: NowPlaying | null) => setPlaying(value ? { value, at: Date.now() } : null);

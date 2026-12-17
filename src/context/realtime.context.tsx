@@ -1,5 +1,5 @@
-import React, { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { realtimeApi } from "@/api/realtime.api";
+import React, { createContext, PropsWithChildren, useCallback, useContext, useMemo, useState } from "react";
+import { useServerConnection } from "@/hooks/server-connection.use";
 import { REALTIME_PARENT, RealtimeNode } from "@/constants/realtime-tree.constant";
 import { RealtimeNodeStatus } from "@/interfaces/realtime.interface";
 
@@ -14,22 +14,10 @@ interface RealtimeContextValue {
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
 export const RealtimeProvider: React.FC<PropsWithChildren<{ isSignedIn: boolean }>> = ({ isSignedIn, children }) => {
-	const [isConnected, setIsConnected] = useState(false);
-	const [epoch, setEpoch] = useState(0);
+	const connection = useServerConnection();
+	const isConnected = connection.isConnected === true;
+	const epoch = connection.epoch;
 	const [statuses, setStatuses] = useState<Partial<Record<RealtimeNode, RealtimeNodeStatus>>>({});
-	const isConnectedRef = useRef(false);
-
-	useEffect(() => {
-		const apply = (next: boolean) => {
-			if (isConnectedRef.current === next) return;
-			isConnectedRef.current = next;
-			setIsConnected(next);
-			if (next) setEpoch(current => current + 1);
-		}
-		const stop = realtimeApi.onState(apply);
-		void realtimeApi.isConnected().then(apply);
-		return stop;
-	}, []);
 
 	const isReady = useCallback((node: RealtimeNode | null): boolean => {
 		for (let current = node; current; current = REALTIME_PARENT[current]) {

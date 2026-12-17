@@ -3,10 +3,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import widgetStyles from "./widget.module.scss";
 import { projectsApi } from "@/api/projects.api";
-import { realtimeApi } from "@/api/realtime.api";
 import { PlacedWidget, WidgetGlass, widgetsApi } from "@/api/widgets.api";
 import { useAppliedTheme } from "@/hooks/applied-theme.use";
 import { useProjectPage } from "@/hooks/project-page.use";
+import { useServerConnection } from "@/hooks/server-connection.use";
 
 const GLYPHS = {
 	grip: <><circle cx="9" cy="7" r="1.4" /><circle cx="15" cy="7" r="1.4" /><circle cx="9" cy="12" r="1.4" /><circle cx="15" cy="12" r="1.4" /><circle cx="9" cy="17" r="1.4" /><circle cx="15" cy="17" r="1.4" /></>,
@@ -39,22 +39,7 @@ export const WidgetRoute: React.FC = () => {
 	const [isOver, setIsOver] = useState(false);
 	const [opacity, setOpacity] = useState<number | null>(null);
 	const [glass, setGlass] = useState<WidgetGlass | null>(null);
-	const [isServerReady, setIsServerReady] = useState(false);
-
-	useEffect(() => {
-		if (isServerReady) return;
-		let isActive = true;
-		void realtimeApi.isConnected().then(value => {
-			if (isActive && value) setIsServerReady(true);
-		});
-		const stop = realtimeApi.onState(value => {
-			if (value) setIsServerReady(true);
-		});
-		return () => {
-			isActive = false;
-			stop();
-		}
-	}, [isServerReady]);
+	const isServerReady = useServerConnection().epoch > 0;
 
 	useEffect(() => {
 		let frame = requestAnimationFrame(() => {
