@@ -150,6 +150,13 @@
 	color: var(--base-color-warning);
 }
 
+.gpu__status {
+	display: block;
+	margin-top: 2px;
+	line-height: 1.45;
+	color: var(--base-color-text-secondary);
+}
+
 .note {
 	display: block;
 	margin-top: var(--spacing-large);

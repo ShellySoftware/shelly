@@ -1910,6 +1910,21 @@
 			"issues": {
 				"no-driver": "No driver. Install it on the server (sudo ubuntu-drivers install) and restart the server.",
 				"no-toolkit": "No NVIDIA Container Toolkit, so the card cannot reach containers. Update the Shelly core or run the installer again."
+			},
+			"busy": "Busy now: {{task}} · {{project}}",
+			"check": {
+				"button": "Check",
+				"running": "Checking the card in a container…",
+				"building": "Building the graphics card image, the first time takes a few minutes…",
+				"working": "Works in a container: {{device}} · checked {{when}}",
+				"broken": "Does not work in a container: {{reason}}"
+			},
+			"failures": {
+				"no-card": "the card is not available",
+				"timeout": "the check took longer than a minute",
+				"image-failed": "the graphics card image did not build, see the core log",
+				"failed": "the container did not start",
+				"no-device": "Vulkan does not see the card"
 			}
 		},
 		"backup": {
