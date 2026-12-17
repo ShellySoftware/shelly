@@ -1,6 +1,6 @@
 [package]
 name = "shelly"
-version = "1.0.0"
+version = "1.0.1"
 description = "Shelly — home server"
 edition = "2021"
 
