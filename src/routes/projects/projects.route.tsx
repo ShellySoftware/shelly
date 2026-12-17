@@ -338,7 +338,7 @@ export const ProjectsRoute: React.FC = () => {
 			)}
 			<RevealWidget isOpen={isPageRevealed && !!data && data.projects.length === 0}>
 				<CardWidget title={t("projects.empty.title")}>
-					<div className={projectsStyles.empty}>
+					<div className={projectsStyles["projects__empty"]}>
 						<p>{t("projects.empty.text")}</p>
 						<ButtonWidget
 							variant="primary"

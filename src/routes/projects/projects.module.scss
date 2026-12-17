@@ -304,11 +304,16 @@
 	color: var(--base-color-text-secondary);
 }
 
-.empty {
+.projects__empty {
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-large);
 	align-items: flex-start;
+
+	p {
+		margin: 0;
+		color: var(--base-color-text-secondary);
+	}
 }
 
 .form__actions {
