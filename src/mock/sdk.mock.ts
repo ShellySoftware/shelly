@@ -1104,7 +1104,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["shelly.toml:permissions.gpu", "@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
+const PLANNED = new Set(["@shelly/sdk:gpu.cards", "@shelly/sdk:gpu.upscale", "@shelly/sdk:gpu.transcode", "@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
 	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
 	"shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",

@@ -228,7 +228,7 @@ export const projectsMock = (now = Date.now()): Projects => withSources({
 				[138, "warning", "phone is not at home, check skipped"],
 				[198, "info", "phone check: 23 new photos copied"]
 			]),
-			permissions: [permission("volume", "tank/photos"), permission("jobs"), permission("notify"), permission("public", null, false)],
+			permissions: [permission("volume", "tank/photos"), permission("jobs"), permission("notify"), permission("gpu", null, false), permission("public", null, false)],
 			site: { isPublic: false, areFilesOpen: false, addresses: [] },
 			limits: { livePages: 500, sockets: 1000 }
 		},
