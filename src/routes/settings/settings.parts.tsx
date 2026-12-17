@@ -17,9 +17,10 @@ import { backupApi } from "@/api/backup.api";
 import { ExternalIcon } from "@/assets/icons/custom";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
+import { coreUpdatesStore, useCoreUpdates } from "@/hooks/core-updates.use";
 import { settingsApi } from "@/api/settings.api";
 import { updatesApi } from "@/api/updates.api";
-import { AppUpdates, CoreUpdates, UpdateChannel } from "@/interfaces/updates.interface";
+import { AppUpdates, UpdateChannel } from "@/interfaces/updates.interface";
 import { CoreUpdatePopup, useAppInstall, useAppVersion } from "@/layout/updates/updates.layout";
 import { Access as AccessData } from "@/interfaces/access.interface";
 import { githubApi } from "@/api/github.api";
@@ -302,22 +303,13 @@ const Server: React.FC<{
 	const { t, i18n } = useTranslation();
 	const [name, setName] = useState(server.name);
 	const [isRenaming, setIsRenaming] = useState(false);
-	const [core, setCore] = useState<CoreUpdates | null>(null);
 	const [app, setApp] = useState<AppUpdates | null>(null);
 	const [isChecking, setIsChecking] = useState(false);
 	const [isConfirmingUpdate, setIsConfirmingUpdate] = useState(false);
 	const [checkError, setCheckError] = useState<string | null>(null);
 	const appVersion = useAppVersion();
 	const appInstall = useAppInstall();
-	const [isCoreLoaded, setIsCoreLoaded] = useState(false);
-	const loadCore = () => void updatesApi.core().then(setCore).catch(() => undefined).finally(() => setIsCoreLoaded(true));
-	const isUpdatingCore = core?.state === "downloading" || core?.state === "installing";
-
-	useEffect(() => {
-		loadCore();
-	}, []);
-
-	useRealtimeEvent("updates:updated", loadCore);
+	const { core, isLoaded: isCoreLoaded, isInstalling: isUpdatingCore } = useCoreUpdates(`${server.version}|${server.startedAt}`);
 	const [token, setToken] = useState("");
 	const [isConnecting, setIsConnecting] = useState(false);
 	const [tunnelError, setTunnelError] = useState<string | null>(null);
@@ -339,7 +331,7 @@ const Server: React.FC<{
 		setIsChangingChannel(true);
 		setChannelError(null);
 		try {
-			setCore(await updatesApi.setChannel(channel));
+			coreUpdatesStore.put(await updatesApi.setChannel(channel));
 		} catch (caught) {
 			setChannelError(errorMessage(caught));
 		} finally {
@@ -352,7 +344,7 @@ const Server: React.FC<{
 		setCheckError(null);
 		try {
 			const [checkedCore, checkedApp] = await Promise.all([updatesApi.checkCore(), updatesApi.app(server.version)]);
-			setCore(checkedCore);
+			coreUpdatesStore.put(checkedCore);
 			setApp(checkedApp);
 			if (checkedCore.error) setCheckError(errorMessage({ code: checkedCore.error, status: 0 }));
 		} catch (caught) {
@@ -510,7 +502,7 @@ const Server: React.FC<{
 				status={core}
 				isOpen={isConfirmingUpdate}
 				onClose={() => setIsConfirmingUpdate(false)}
-				onStarted={setCore}
+				onStarted={coreUpdatesStore.put}
 			/>
 			<CardWidget
 				title={t("settings.tunnel.title")}

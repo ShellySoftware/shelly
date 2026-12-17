@@ -1,10 +1,10 @@
 import { getVersion } from "@tauri-apps/api/app";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import updatesStyles from "./updates.module.scss";
 import { isAvailable } from "@/api/tauri.api";
 import { updatesApi } from "@/api/updates.api";
-import { useRealtimeEvent } from "@/hooks/realtime/realtime-event.use";
+import { coreUpdatesStore, useCoreUpdates } from "@/hooks/core-updates.use";
 import { AppUpdate, AppUpdateProgress, AppUpdates, CoreUpdates } from "@/interfaces/updates.interface";
 import { AuthLayout } from "@/layout/auth.layout";
 import { ButtonWidget, CrossfadeWidget, LinearProgressWidget, NoticeWidget, PopupWidget, RevealWidget, StyledTextWidget } from "@/widget";
@@ -13,7 +13,6 @@ import { formatBytes, pickLocalized } from "@/utils/format.util";
 import { isNewer } from "@/utils/version.util";
 
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
-const INSTALL_POLL_MS = 4000;
 const DISMISSED_KEY = "shelly.dismissed-update";
 
 const readDismissed = (): string | null => {
@@ -229,11 +228,10 @@ const bannerOf = (app: AppUpdates | null, core: CoreUpdates | null, serverVersio
 export const UpdatesBar: React.FC<{ serverVersion: string | null }> = ({ serverVersion }) => {
 	const { t } = useTranslation();
 	const [app, setApp] = useState<AppUpdates | null>(null);
-	const [core, setCore] = useState<CoreUpdates | null>(null);
 	const [dismissed, setDismissed] = useState(readDismissed);
 	const [isConfirming, setIsConfirming] = useState(false);
 	const { isInstalling, error, install } = useAppInstall();
-	const loadCore = useCallback(() => void updatesApi.core().then(setCore).catch(() => undefined), []);
+	const { core } = useCoreUpdates(serverVersion ?? "");
 	const banner = bannerOf(app, core, serverVersion, dismissed);
 
 	useEffect(() => {
@@ -243,17 +241,6 @@ export const UpdatesBar: React.FC<{ serverVersion: string | null }> = ({ serverV
 		return () => clearInterval(timer);
 	}, [serverVersion]);
 
-	useEffect(() => {
-		loadCore();
-	}, [serverVersion, loadCore]);
-
-	useEffect(() => {
-		if (banner?.kind !== "core-installing") return;
-		const timer = setInterval(loadCore, INSTALL_POLL_MS);
-		return () => clearInterval(timer);
-	}, [banner?.kind, loadCore]);
-
-	useRealtimeEvent("updates:updated", loadCore);
 
 	const action = (() => {
 		if (!banner) return null;
@@ -315,7 +302,7 @@ export const UpdatesBar: React.FC<{ serverVersion: string | null }> = ({ serverV
 				status={core}
 				isOpen={isConfirming}
 				onClose={() => setIsConfirming(false)}
-				onStarted={setCore}
+				onStarted={coreUpdatesStore.put}
 			/>
 		</>
 	);
