@@ -363,8 +363,8 @@ const Space: React.FC<{ space: SpaceData; canCreatePool: boolean; onCreate: () =
 
 Space.displayName = "Storage.Space";
 
-const PoolCreate: React.FC<{ disks: DiskData[]; form: PoolForm; error: string | null; onChange: (form: PoolForm) => void; onSubmit: () => void }> = ({
-	disks, form, error, onChange, onSubmit
+const PoolCreate: React.FC<{ disks: DiskData[]; form: PoolForm; taken: string[]; error: string | null; onChange: (form: PoolForm) => void; onSubmit: () => void }> = ({
+	disks, form, taken, error, onChange, onSubmit
 }) => {
 	const { t, i18n } = useTranslation();
 	const layouts = layoutsFor(form.disks.length);
@@ -389,6 +389,8 @@ const PoolCreate: React.FC<{ disks: DiskData[]; form: PoolForm; error: string | 
 				maxLength={32}
 				placeholder={t("storage.create.name")}
 				value={form.name}
+				isError={taken.includes(form.name)}
+				errorMessage={taken.includes(form.name) ? t("storage.create.name-taken", { name: form.name }) : undefined}
 				onChange={event => onChange({ ...form, name: event.target.value.trim() })}
 			/>
 			<StyledTextWidget
@@ -515,7 +517,7 @@ const Snapshots: React.FC<{ snapshots: Snapshot[]; isCreating: boolean; onCreate
 
 Snapshots.displayName = "Storage.Snapshots";
 
-const Volumes: React.FC<{ volumes: StorageVolume[]; onQuota: (volume: StorageVolume) => void }> = ({ volumes, onQuota }) => {
+const Volumes: React.FC<{ volumes: StorageVolume[]; isPlain: boolean; onQuota: (volume: StorageVolume) => void }> = ({ volumes, isPlain, onQuota }) => {
 	const { t, i18n } = useTranslation();
 
 	return (
@@ -528,10 +530,12 @@ const Volumes: React.FC<{ volumes: StorageVolume[]; onQuota: (volume: StorageVol
 						icon={DiskIcon}
 						iconTone="dark"
 						title={volume.name}
-						text={volume.quotaBytes === null
-							? t("storage.volumes.used-free", { used: formatBytes(volume.usedBytes, i18n.language) })
-							: t("storage.volumes.used-of", { used: formatBytes(volume.usedBytes, i18n.language), quota: formatBytes(volume.quotaBytes, i18n.language), percent: formatPercent(volume.usedBytes / volume.quotaBytes, i18n.language) })}
-						side={(
+						text={isPlain
+							? t("storage.volumes.used-plain", { used: formatBytes(volume.usedBytes, i18n.language) })
+							: volume.quotaBytes === null
+								? t("storage.volumes.used-free", { used: formatBytes(volume.usedBytes, i18n.language) })
+								: t("storage.volumes.used-of", { used: formatBytes(volume.usedBytes, i18n.language), quota: formatBytes(volume.quotaBytes, i18n.language), percent: formatPercent(volume.usedBytes / volume.quotaBytes, i18n.language) })}
+						side={isPlain ? undefined : (
 							<ButtonWidget
 								variant="secondary"
 								size="small"
@@ -548,7 +552,7 @@ const Volumes: React.FC<{ volumes: StorageVolume[]; onQuota: (volume: StorageVol
 				weight="w400"
 				className={storageStyles.note}
 			>
-				{t("storage.volumes.note")}
+				{t(isPlain ? "storage.volumes.note-plain" : "storage.volumes.note")}
 			</StyledTextWidget>
 		</CardWidget>
 	);

@@ -252,6 +252,12 @@
 		}
 	},
 	"files": {
+		"no-volumes": {
+			"title": "No volumes yet",
+			"text": "A volume is a folder on the server where projects keep files: photos, films, documents. Volumes appear when you install a project and allow it a volume. If the server has free disks, create a pool in Storage first, so volumes get restore points and a mirror.",
+			"projects": "Go to projects",
+			"storage": "Go to storage"
+		},
 		"title": "Files",
 		"subtitle": "Files on the server's volumes: folders, uploads, links and the trash.",
 		"failed": "Could not load the volumes.",
@@ -700,6 +706,7 @@
 			"open": "Create a pool",
 			"title": "Create a ZFS pool",
 			"subtitle": "New volumes live on the chosen disks — with restore points, checks and disk replacement.",
+			"name-taken": "The name “{{name}}” is taken by volumes in plain folders — choose another.",
 			"name": "Pool name",
 			"disks": "Disks",
 			"layout": "How to store",
@@ -720,10 +727,12 @@
 		},
 		"volumes": {
 			"title": "Volumes",
+			"used-plain": "{{used}} used · a plain folder on the server disk",
 			"used-free": "{{used}} used · no limit",
 			"used-of": "{{used}} of {{quota}} used · {{percent}}",
 			"limit": "Limit",
 			"note": "A limit keeps one volume — and the projects that write to it — from taking the whole pool. Without a limit a volume can grow up to the pool's free space.",
+			"note-plain": "Without a pool, volumes live in plain folders on the server disk: projects work, but there are no restore points, mirror or limits here. Backups work as usual.",
 			"limit-title": "Volume limit",
 			"limit-text": "{{used}} is used now. The limit cannot be smaller than that.",
 			"limit-gb": "Limit, GB",
@@ -2239,6 +2248,7 @@
 		"remote-wrong-region": "The bucket is in another region.",
 		"remote-unreachable": "The storage did not answer. Check the address and the server's internet.",
 		"remote-exists": "A storage with this name is already connected.",
+		"pool-name-taken": "The name “{{name}}” is taken by a folder on the server — choose another.",
 		"storage-plain": "The server has no ZFS pool.",
 		"storage-busy": "The pool is busy with a disk replacement or another action. Try again later.",
 		"storage-failed": "ZFS could not run the command: {{message}}",

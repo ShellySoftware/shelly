@@ -505,3 +505,12 @@
 	justify-content: center;
 	min-height: 36px;
 }
+
+.files__note {
+	color: var(--base-color-text-secondary);
+}
+
+.files__actions {
+	display: flex;
+	gap: var(--spacing-small);
+}

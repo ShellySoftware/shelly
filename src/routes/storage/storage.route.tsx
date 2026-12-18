@@ -60,13 +60,17 @@ export const StorageRoute: React.FC = () => {
 		setActionError(null);
 	}, [poolName === null, replacing, restoring, isAdding, poolForm === null]);
 
+	const takenPools = data?.mode === "plain" ? [...new Set(data.volumes.map(volume => volume.name.split("/")[0]))] : [];
+
 	const openPoolForm = () => {
 		const disks = (data?.freeDisks ?? []).slice(0, 2).map(disk => disk.id);
-		setPoolForm({ name: "tank", layout: defaultLayout(disks.length), disks });
+		const taken = new Set(takenPools);
+		const name = ["tank", "pool", "data", "storage"].find(item => !taken.has(item)) ?? `tank${taken.size + 1}`;
+		setPoolForm({ name, layout: defaultLayout(disks.length), disks });
 	}
 
 	const createPool = async () => {
-		if (!poolForm || !poolForm.name || !layoutsFor(poolForm.disks.length).includes(poolForm.layout)) return;
+		if (!poolForm || !poolForm.name || takenPools.includes(poolForm.name) || !layoutsFor(poolForm.disks.length).includes(poolForm.layout)) return;
 		setIsCreatingPool(true);
 		try {
 			await storageApi.createPool(poolForm);
@@ -287,9 +291,10 @@ export const StorageRoute: React.FC = () => {
 								canCreatePool={data.canCreatePool}
 								onCreate={openPoolForm}
 							/>}
-							{data.mode === "zfs" && data.volumes.length > 0 && (
+							{data.volumes.length > 0 && (
 								<Storage.Volumes
 									volumes={data.volumes}
+									isPlain={data.mode === "plain"}
 									onQuota={openQuota}
 								/>
 							)}
@@ -385,7 +390,7 @@ export const StorageRoute: React.FC = () => {
 							form="storage-create-form"
 							text={t("storage.create.submit")}
 							isLoading={isCreatingPool}
-							isDisabled={!poolForm?.name || !poolForm || !layoutsFor(poolForm.disks.length).includes(poolForm.layout)}
+							isDisabled={!poolForm?.name || !poolForm || takenPools.includes(poolForm.name) || !layoutsFor(poolForm.disks.length).includes(poolForm.layout)}
 						/>
 					</>
 				)}
@@ -395,6 +400,7 @@ export const StorageRoute: React.FC = () => {
 					<Storage.PoolCreate
 						disks={data.freeDisks}
 						form={poolForm}
+						taken={takenPools}
 						error={actionError}
 						onChange={setPoolForm}
 						onSubmit={() => void createPool().catch(() => undefined)}

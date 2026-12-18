@@ -84,7 +84,8 @@ export const storageMock = (now = Date.now()): Storage => {
 	if (layout === "plain" || layout === "fresh") {
 		const isFresh = layout === "fresh";
 		const freeDisks = isFresh ? [SDA(), SDB(), disk("sdc", "WD Red Plus 4 TB", "/dev/sdc", "WX12…9A1", 36, 8401)] : [];
-		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, volumes: [], vdevs: [], freeDisks, snapshots: [], remotes, canCreatePool: isFresh }
+		const volumes = isFresh ? [{ name: "tank/files", usedBytes: 41 * GIGABYTE, quotaBytes: null }, { name: "tank/photos", usedBytes: 212 * GIGABYTE, quotaBytes: null }] : []
+		return { mode: "plain", space: { usedBytes: 588 * GIGABYTE, totalBytes: 1000 * GIGABYTE }, pool: null, volumes, vdevs: [], freeDisks, snapshots: [], remotes, canCreatePool: isFresh }
 	}
 	return {
 		mode: "zfs",

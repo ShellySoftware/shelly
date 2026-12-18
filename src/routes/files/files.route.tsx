@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PlusIcon } from "@/assets/icons/custom";
 import { CLEAR_SELECTION_SHORTCUT } from "@/constants/shortcut.constant";
 import filesStyles from "./files.module.scss";
@@ -37,6 +37,7 @@ const canMove = (entry: FileEntry, folder: string): boolean => folder !== parent
 export const FilesRoute: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const [params, setParams] = useSearchParams();
+	const navigate = useNavigate();
 	const [volumes, setVolumes] = useCachedState<FileVolume[]>("files");
 	const [reloads, setReloads] = useState(0);
 	const [selected, setSelected] = useState<string[]>([]);
@@ -87,7 +88,7 @@ export const FilesRoute: React.FC = () => {
 	const [entries, setEntries] = useCachedState<FileEntry[]>(`files:${volume}:${path}`);
 	const [trash, setTrash] = useCachedState<TrashEntry[]>(`files-trash:${volume}`);
 	const [isSlow, setIsSlow] = useState(false);
-	const isRevealed = useRevealOnce("section", "files", !!volumes && (isTrash ? !!trash : !!entries));
+	const isRevealed = useRevealOnce("section", "files", !!volumes && (volumes.length === 0 || (isTrash ? !!trash : !!entries)));
 	const lastEntries = useRef<FileEntry[] | null>(null);
 	const lastTrash = useRef<TrashEntry[] | null>(null);
 	if (entries) lastEntries.current = entries;
@@ -464,7 +465,32 @@ export const FilesRoute: React.FC = () => {
 				ready={isRevealed && !!volumes}
 				skeleton={status === "error" ? null : <Files.Skeleton />}
 			>
-				{volumes && (
+				{volumes && volumes.length === 0 && (
+					<CardWidget title={t("files.no-volumes.title")}>
+						<StyledTextWidget
+							size="s14"
+							weight="w400"
+							className={filesStyles.files__note}
+						>
+							{t("files.no-volumes.text")}
+						</StyledTextWidget>
+						<div className={filesStyles.files__actions}>
+							<ButtonWidget
+								variant="primary"
+								borderRadius="12px"
+								text={t("files.no-volumes.projects")}
+								onClick={() => navigate("/projects")}
+							/>
+							<ButtonWidget
+								variant="secondary"
+								borderRadius="12px"
+								text={t("files.no-volumes.storage")}
+								onClick={() => navigate("/storage")}
+							/>
+						</div>
+					</CardWidget>
+				)}
+				{volumes && volumes.length > 0 && (
 					<div className={filesStyles.files__grid}>
 						<Files.Places
 							volumes={volumes}

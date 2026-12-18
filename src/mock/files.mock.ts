@@ -71,7 +71,7 @@ const entries = (volume: string): Stored[] => {
 	return list;
 }
 
-export const fileVolumesMock = (): FileVolume[] => Object.keys(stored).map(name => ({ name, usedBytes: totals[name], totalBytes: 4 * TERABYTE }));
+export const fileVolumesMock = (): FileVolume[] => ("__previewNoVolumes" in window ? [] : Object.keys(stored)).map(name => ({ name, usedBytes: totals[name], totalBytes: 4 * TERABYTE }));
 
 export const fileListMock = (volume: string, path: string): FileEntry[] => {
 	const list = entries(volume);
