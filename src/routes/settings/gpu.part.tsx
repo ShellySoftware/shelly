@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import settingsStyles from "./settings.module.scss";
 import { gpuApi } from "@/api/gpu.api";
-import { IS_AI_READY } from "@/constants/features.constant";
 import { GpuCard, GpuImageState, GpuJob, GpuState } from "@/interfaces/gpu.interface";
 import { Llm } from "@/routes/settings/llm.part";
 import { Settings, SkeletonRows } from "@/routes/settings/settings.parts";
@@ -208,7 +207,7 @@ Gpu.displayName = "Settings.Gpu";
 export const GpuSection: React.FC = () => (
 	<div className={settingsStyles.gpu__section}>
 		<Gpu />
-		{IS_AI_READY && <Llm />}
+		<Llm />
 	</div>
 );
 

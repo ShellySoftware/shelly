@@ -30,7 +30,6 @@ import { githubApi } from "@/api/github.api";
 import { GithubAccount, GithubLogin } from "@/interfaces/github.interface";
 import { AiConnection, AiConnectionKind, AiProvider } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
-import { IS_AI_READY } from "@/constants/features.constant";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
 	AutoHeightWidget, BadgeKind, BadgeWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
@@ -2181,7 +2180,7 @@ const SKELETON_CARDS: Record<SettingsSection, SkeletonCard[]> = {
 		{ heading: 160, action: 112, formIntro: 3, fields: 1, button: 360 },
 		{ heading: 150, head: 24, rows: 3, rowHeight: 56 }
 	],
-	gpu: [{ heading: 120, intro: 2, rows: 3 }, ...(IS_AI_READY ? [{ heading: 170, intro: 2, rows: 2 }] : [])],
+	gpu: [{ heading: 120, intro: 2, rows: 3 }, { heading: 170, intro: 2, rows: 2 }],
 	ai: [{ heading: 60, rows: 2 }],
 	github: [{ heading: 70, action: 112, head: 24, formIntro: 3, button: 208 }],
 	notifications: [{ heading: 160, rows: 6, firstRowHeight: 56, side: 40, sideHeight: 24, note: 2 }],
