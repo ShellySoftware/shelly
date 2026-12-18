@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
+const CHANGE_MS = 700;
+
 const evenPixels = (width: number): string => `${Math.ceil(width / 2) * 2}px`;
 
 const isLeaving = (item: Element): boolean => getComputedStyle(item).position === "absolute";
@@ -19,9 +21,13 @@ const naturalWidthOf = (element: HTMLElement, isMeasuredByChild: boolean): numbe
 
 export const useWholePixelWidth = <T extends HTMLElement>(content: unknown, isMeasuredByChild = false) => {
 	const ref = useRef<T>(null);
+	const contentRef = useRef<{ value: unknown } | null>(null);
+	const changedAtRef = useRef(0);
 
 	useLayoutEffect(() => {
 		let isActive = true;
+		if (contentRef.current && contentRef.current.value !== content) changedAtRef.current = performance.now();
+		contentRef.current = { value: content }
 
 		const measure = () => {
 			const element = ref.current;
@@ -39,6 +45,13 @@ export const useWholePixelWidth = <T extends HTMLElement>(content: unknown, isMe
 			}
 			const hasLeaving = isMeasuredByChild && [...(element.firstElementChild?.children ?? [])].some(isLeaving);
 			if (hasLeaving && parseFloat(next) < parseFloat(previous)) return;
+			if (performance.now() - changedAtRef.current > CHANGE_MS) {
+				element.style.transition = "none";
+				element.style.width = next;
+				void element.offsetWidth;
+				element.style.transition = "";
+				return;
+			}
 			if (previous && !isMeasuredByChild) {
 				element.style.width = previous;
 				void element.offsetWidth;

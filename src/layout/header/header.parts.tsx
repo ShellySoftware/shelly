@@ -298,12 +298,16 @@ const Notifications: React.FC = () => {
 		setNotifications(await notificationsApi.list());
 	}, []);
 
-	useRealtimeNode("notifications", load);
+	const { status } = useRealtimeNode("notifications", load);
+	const isConnected = status === "ready";
 	useRealtimeEvent("notifications:updated", () => void load().catch(() => undefined));
 
 	const readAll = () => {
+		const unreadIds = new Set(notifications.filter(notification => !notification.isRead).map(notification => notification.id));
 		setNotifications(current => current.map(notification => ({ ...notification, isRead: true })));
-		void notificationsApi.readAll().catch(() => undefined);
+		void notificationsApi.readAll().catch(() => {
+			setNotifications(current => current.map(notification => (unreadIds.has(notification.id) ? { ...notification, isRead: false } : notification)));
+		});
 	}
 
 	return (
@@ -360,7 +364,7 @@ const Notifications: React.FC = () => {
 						</StyledTextWidget>
 						<button
 							type="button"
-							disabled={unread === 0}
+							disabled={unread === 0 || !isConnected}
 							className={headerStyles.panel__action}
 							onClick={readAll}
 						>
