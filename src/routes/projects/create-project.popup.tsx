@@ -201,7 +201,6 @@ export const CreateProjectPopup: React.FC<{ isOpen: boolean; onClose: () => void
 	return (
 		<PopupWidget
 			isOpen={isOpen}
-			position="top"
 			title={t("projects.create.title")}
 			subtitle={t(report ? "projects.create.subtitle-report" : `projects.create.subtitle-${mode}`)}
 			closeLabel={t("projects.create.close")}
