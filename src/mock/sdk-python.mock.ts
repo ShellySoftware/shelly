@@ -114,6 +114,10 @@ export const PYTHON_DOCS: Record<string, PythonDoc> = {
 		signature: "gpu.chat(messages: list[dict], model: str | None = None, max_tokens: int | None = None, on_token: Callable[[str], None] | None = None) -> str",
 		example: "answer = gpu.chat([\n    {\"role\": \"system\", \"text\": \"Отвечай коротко.\"},\n    {\"role\": \"user\", \"text\": question},\n])"
 	},
+	"gpu.run": {
+		signature: "gpu.run(image: str, command: list[str], volumes: list[Volume | str] | None = None, card: str | None = None, timeout: str | None = None, on_output: Callable[[str], None] | None = None) -> dict",
+		example: "result = gpu.run(\n    \"ghcr.io/example/restore-faces:1\",\n    [\"restore\", \"/volumes/tank-photos/old\"],\n    volumes=[photos],\n    on_output=log.info,\n)"
+	},
 	"gpu.models": {
 		signature: "gpu.models() -> list[dict]",
 		example: "if not gpu.models():\n    log.warn(\"Попросите владельца установить языковую модель\")"

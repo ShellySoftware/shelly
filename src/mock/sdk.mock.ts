@@ -634,17 +634,19 @@ const DOCS: Doc[] = [
 		name: "gpu.run",
 		signature: "gpu.run(image: string, command: string[], options?: { volumes?: (Volume | string)[]; card?: string; timeout?: string; onOutput?: (line: string) => void }): Promise<{ exitCode: number; output: string }>",
 		summary: {
-			en: "Runs any tool that needs a graphics card in a separate container, under the same queues and permissions: a camera watcher, Stable Diffusion, your own model. Only the volumes listed are visible inside, and the container is removed when the command ends.",
-			ru: "Запускает любой инструмент, которому нужна видеокарта, в отдельном контейнере — под теми же очередями и разрешениями: распознавание на камерах, Stable Diffusion, своя модель. Внутри видны только перечисленные тома, а после команды контейнер удаляется."
+			en: "Runs any tool that needs a graphics card from a Docker image in a separate container, in the same queue as the other card tasks: a camera watcher, Stable Diffusion, your own model. Shelly downloads the image from its registry every time, so the tag gets its current version. Inside there is no network, no root and no extra rights, and only the volumes listed are visible, so models must live in the image or in a volume. The container is removed when the command ends; a non-zero exitCode is returned, not thrown. Images nobody used for two weeks are removed from the server.",
+			ru: "Запускает любой инструмент, которому нужна видеокарта, из образа Docker в отдельном контейнере — в той же очереди, что и другие задачи карты: распознавание на камерах, Stable Diffusion, своя модель. Shelly каждый раз скачивает образ из его реестра, так что по тегу берётся текущая версия. Внутри нет сети, root и лишних прав, видны только перечисленные тома — поэтому модели должны лежать в образе или в томе. После команды контейнер удаляется; ненулевой exitCode возвращается, а не бросается ошибкой. Образы, которыми две недели никто не пользовался, удаляются с сервера."
 		},
 		parameters: [
 			{ name: "image", text: { en: "A Docker image, like ghcr.io/owner/tool:1.2.", ru: "Образ Docker, например ghcr.io/owner/tool:1.2." } },
 			{ name: "command", text: { en: "The command and its arguments.", ru: "Команда и её аргументы." } },
-			{ name: "options.volumes", text: { en: "Volumes the project may use, mounted at /volumes/<name>.", ru: "Тома, к которым у проекта есть доступ; видны в /volumes/<имя>." } },
-			{ name: "options.timeout", text: { en: "Stop after this long, like 30m; 1h by default.", ru: "Остановить через это время, например 30m; по умолчанию 1h." } }
+			{ name: "options.volumes", text: { en: "Volumes the project may use, mounted at /volumes/<name> with / in the name turned into -, like /volumes/tank-photos.", ru: "Тома, к которым у проекта есть доступ; видны в /volumes/<имя>, где / в имени становится -, например /volumes/tank-photos." } },
+			{ name: "options.card", text: { en: "A card from gpu.cards(); the first free one by default.", ru: "Карта из gpu.cards(); по умолчанию первая свободная." } },
+			{ name: "options.timeout", text: { en: "Stop after this long, like 90s, 30m or 2h, up to 24h; 1h by default.", ru: "Остановить через это время, например 90s, 30m или 2h, до 24h; по умолчанию 1h." } },
+			{ name: "options.onOutput", text: { en: "Gets each line the command prints while it runs.", ru: "Получает каждую строку, которую печатает команда, пока она работает." } }
 		],
 		permission: "gpu",
-		example: "const result = await gpu.run(\"ghcr.io/example/restore-faces:1\", [\"restore\", \"/volumes/tank-photos/old\"], { volumes: [photos] });"
+		example: "const { exitCode } = await gpu.run(\"ghcr.io/example/restore-faces:1\", [\"restore\", \"/volumes/tank-photos/old\"], {\n\tvolumes: [photos],\n\ttimeout: \"2h\",\n\tonOutput: line => log.info(line)\n});"
 	},
 	{
 		name: "journal.record",
@@ -1134,7 +1136,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
+const PLANNED = new Set(["@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
 	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
 	"shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",
