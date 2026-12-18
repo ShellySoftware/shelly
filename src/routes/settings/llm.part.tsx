@@ -179,7 +179,9 @@ export const Llm: React.FC = () => {
 	const verdict = check && t(`settings.llm.verdict.${check.verdict === "ram" && check.videoBytes === 0 ? "cpu" : check.verdict}`, {
 		need: formatMemory(check.needBytes, language),
 		video: formatMemory(check.videoBytes, language),
-		memory: formatMemory(check.memoryBytes, language)
+		memory: formatMemory(check.memoryBytes, language),
+		weights: formatMemory(check.weightsBytes, language),
+		disk: formatMemory(check.diskBytes, language)
 	});
 	const installs = state?.installs.filter(item => !(item.state === "failed" && hidden.includes(item.name))) ?? [];
 
@@ -241,7 +243,7 @@ export const Llm: React.FC = () => {
 				className={settingsStyles.llm__form}
 				onSubmit={event => {
 					event.preventDefault();
-					void (check && checkedFor === name.trim() && check.verdict !== "no" ? install() : runCheck());
+					void (check && checkedFor === name.trim() && check.verdict !== "no" && check.verdict !== "disk" ? install() : runCheck());
 				}}
 			>
 				<div className={settingsStyles.llm__field}>
@@ -276,7 +278,7 @@ export const Llm: React.FC = () => {
 					borderRadius="12px"
 					text={t("settings.llm.install")}
 					isLoading={isInstalling}
-					isDisabled={!check || checkedFor !== name.trim() || check.verdict === "no" || isInstalling}
+					isDisabled={!check || checkedFor !== name.trim() || check.verdict === "no" || check.verdict === "disk" || isInstalling}
 					onClick={() => void install()}
 				/>
 			</form>

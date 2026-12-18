@@ -112,7 +112,9 @@ export const llmCheckMock = (name: string): LlmCheck => {
 	const needBytes = Math.round(weightsBytes * 1.1 + GIBIBYTE);
 	const videoBytes = 4 * GIBIBYTE;
 	const memoryBytes = 16 * GIBIBYTE;
-	return { name, weightsBytes, needBytes, videoBytes, memoryBytes, verdict: needBytes <= videoBytes * 0.95 ? "gpu" : needBytes <= videoBytes + memoryBytes * 0.5 ? "ram" : "no" }
+	const diskBytes = 30 * GIBIBYTE;
+	const fits = needBytes <= videoBytes * 0.95 ? "gpu" : needBytes <= videoBytes + memoryBytes * 0.5 ? "ram" : "no";
+	return { name, weightsBytes, needBytes, videoBytes, memoryBytes, diskBytes, verdict: fits !== "no" && weightsBytes + 10 * GIBIBYTE > diskBytes ? "disk" : fits }
 }
 
 export const llmInstallMock = (name: string): LlmState => {

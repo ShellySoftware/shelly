@@ -1923,7 +1923,8 @@
 				"gpu": "Fits the graphics cards: it needs about {{need}}, the cards have {{video}}.",
 				"ram": "Fits only together with the memory and will be slow: it needs about {{need}}, the cards have {{video}}. A smaller model or a Q4 quantization will be faster.",
 				"cpu": "No graphics cards are shared with projects, so the model will run on the processor — slowly. It needs about {{need}} of memory.",
-				"no": "Does not fit: it needs about {{need}}, and the server has {{video}} of video memory and {{memory}} of memory. Take a smaller model or a Q4 quantization."
+				"no": "Does not fit: it needs about {{need}}, and the server has {{video}} of video memory and {{memory}} of memory. Take a smaller model or a Q4 quantization.",
+				"disk": "Not enough disk space: the model takes {{weights}}, {{disk}} are free. Free some space — Shelly keeps 10 GB in reserve for projects."
 			},
 			"installing": {
 				"starting": "Starting Ollama…",
@@ -2234,6 +2235,8 @@
 		"tunnel-rejected": "Cloudflare did not accept the token. It needs the permission Account → Cloudflare Tunnel → Edit.",
 		"project-config": "The project description has a problem: {{text}}. Nothing was deployed.",
 		"project-not-running": "The project is stopped. Start it first.",
+		"gpu-model-too-big": "The model fits neither the video memory nor the server memory — take a smaller model or a Q4 quantization.",
+		"gpu-no-space": "The server disk does not have room for this model.",
 		"gpu-model-failed": "The model did not download or is not in the catalog: {{reason}}",
 		"gpu-no-model": "The server has no such model: {{reason}}",
 		"gpu-llm-failed": "Ollama did not answer: {{reason}}",

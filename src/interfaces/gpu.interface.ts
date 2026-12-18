@@ -80,7 +80,7 @@ export interface GpuHelperStatus {
 
 export type LlmServerState = "off" | "starting" | "ready" | "failed";
 
-export type LlmVerdict = "gpu" | "ram" | "no";
+export type LlmVerdict = "gpu" | "ram" | "no" | "disk";
 
 export interface LlmModel {
 	name: string;
@@ -113,5 +113,6 @@ export interface LlmCheck {
 	needBytes: number;
 	videoBytes: number;
 	memoryBytes: number;
+	diskBytes: number;
 	verdict: LlmVerdict;
 }
