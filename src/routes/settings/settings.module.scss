@@ -165,6 +165,13 @@
 	color: var(--base-color-text-secondary);
 }
 
+.skeleton__intro {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	padding-block: 4px;
+}
+
 .gpu__section {
 	display: flex;
 	flex-direction: column;

@@ -4,10 +4,15 @@ import React from "react";
 import skeletonStyles from "./skeleton.module.scss";
 import { useRevealOnce } from "@/hooks/reveal.use";
 
-const transition = { duration: 0.25, ease: "easeOut" } as const;
-const fadeVariants = {
-	hidden: { opacity: 0 },
-	visible: { opacity: 1 }
+const SKELETON_OUT_S = 0.12;
+const transition = { duration: 0.22, ease: "easeOut" } as const;
+const skeletonVariants = {
+	hidden: { opacity: 0, transition: { duration: SKELETON_OUT_S, ease: "easeIn" as const } },
+	visible: { opacity: 1, transition }
+}
+const contentVariants = {
+	hidden: { opacity: 0, transition },
+	visible: { opacity: 1, transition: { ...transition, delay: SKELETON_OUT_S } }
 }
 
 export const SkeletonRevealWidget = React.memo<{
@@ -31,11 +36,10 @@ export const SkeletonRevealWidget = React.memo<{
 					key="skeleton"
 					className={className}
 					style={style}
-					variants={fadeVariants}
+					variants={skeletonVariants}
 					initial="hidden"
 					animate="visible"
 					exit="hidden"
-					transition={transition}
 				>
 					{skeleton}
 				</motion.div>
@@ -45,11 +49,10 @@ export const SkeletonRevealWidget = React.memo<{
 					key="content"
 					className={className}
 					style={style}
-					variants={fadeVariants}
+					variants={contentVariants}
 					initial="hidden"
 					animate="visible"
 					exit="hidden"
-					transition={transition}
 					onAnimationComplete={definition => {
 						if (definition === "visible") onRevealed?.();
 					}}

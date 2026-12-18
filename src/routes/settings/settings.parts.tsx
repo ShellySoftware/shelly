@@ -2130,13 +2130,31 @@ interface SkeletonCard {
 	heading: number;
 	rows: number;
 	isForm?: boolean;
+	hasIntro?: boolean;
 }
+
+export const SKELETON_ROW_GAP = 32;
+
+export const SkeletonIntro: React.FC = () => (
+	<span className={settingsStyles.skeleton__intro}>
+		<SkeletonWidget
+			width="92%"
+			height={10}
+		/>
+		<SkeletonWidget
+			width="48%"
+			height={10}
+		/>
+	</span>
+);
+
+SkeletonIntro.displayName = "Settings.SkeletonIntro";
 
 const SKELETON_CARDS: Record<SettingsSection, SkeletonCard[]> = {
 	security: [{ heading: 90, rows: 4, isForm: true }, { heading: 160, rows: 1 }],
 	sessions: [{ heading: 100, rows: 3 }],
 	server: [{ heading: 90, rows: 6 }, { heading: 150, rows: 2 }, { heading: 130, rows: 2 }, { heading: 120, rows: 2 }],
-	gpu: [{ heading: 120, rows: 3 }, ...(IS_AI_READY ? [{ heading: 170, rows: 2 }] : [])],
+	gpu: [{ heading: 120, rows: 3, hasIntro: true }, ...(IS_AI_READY ? [{ heading: 170, rows: 2, hasIntro: true }] : [])],
 	ai: [{ heading: 60, rows: 2 }],
 	github: [{ heading: 80, rows: 2 }],
 	notifications: [{ heading: 130, rows: 6 }],
@@ -2156,6 +2174,7 @@ const Skeleton: React.FC<{ section: SettingsSection }> = ({ section }) => (
 			{SKELETON_CARDS[section].map((card, index) => (
 				<CardWidget key={index}>
 					<SkeletonHeadingWidget width={card.heading} />
+					{card.hasIntro && <SkeletonIntro />}
 					{card.isForm ? Array.from({ length: card.rows }, (_, field) => (
 						<SkeletonWidget
 							key={field}
@@ -2167,6 +2186,7 @@ const Skeleton: React.FC<{ section: SettingsSection }> = ({ section }) => (
 						<SkeletonRowsWidget
 							rows={card.rows}
 							side={130}
+							gap={card.hasIntro ? SKELETON_ROW_GAP : undefined}
 						/>
 					)}
 				</CardWidget>
