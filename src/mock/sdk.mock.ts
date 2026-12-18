@@ -565,30 +565,43 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "gpu.transcribe",
-		signature: "gpu.transcribe(source: { volume: Volume | string; path: string }, options?: { language?: string; subtitles?: string; translateTo?: string }): Promise<{ text: string; language: string; segments: { start: number; end: number; text: string }[] }>",
+		signature: "gpu.transcribe(source: { volume: Volume | string; path: string }, options?: { language?: string; subtitles?: string; translateTo?: \"en\"; card?: string; onProgress?: (part: number) => void }): Promise<{ text: string; language: string; segments: { start: number; end: number; text: string }[]; volume: string | null; path: string | null; card: string }>",
 		summary: {
-			en: "Turns speech in an audio or a video into text with Whisper on a graphics card, without sending anything outside: subtitles for films and home videos, text of voice messages, search by words inside recordings.",
-			ru: "Превращает речь в аудио или видео в текст с помощью Whisper на видеокарте, ничего не отправляя наружу: субтитры для фильмов и домашних видео, текст голосовых сообщений, поиск по словам внутри записей."
+			en: "Turns speech in an audio or a video into text with Whisper on a graphics card, without sending anything outside: subtitles for films and home videos, text of voice messages, search by words inside recordings. Works on NVIDIA, AMD and Intel cards. The first call downloads the model once, about 570 MB.",
+			ru: "Превращает речь в аудио или видео в текст с помощью Whisper на видеокарте, ничего не отправляя наружу: субтитры для фильмов и домашних видео, текст голосовых сообщений, поиск по словам внутри записей. Работает на картах NVIDIA, AMD и Intel. Первый вызов один раз скачивает модель, около 570 МБ."
 		},
 		parameters: [
 			{ name: "source", text: { en: "An audio or a video file.", ru: "Аудио- или видеофайл." } },
 			{ name: "options.language", text: { en: "Like ru or en; found by itself by default.", ru: "Например ru или en; по умолчанию определяется сам." } },
-			{ name: "options.subtitles", text: { en: "Also save subtitles to this .srt or .vtt file.", ru: "Ещё сохранить субтитры в этот файл .srt или .vtt." } },
-			{ name: "options.translateTo", text: { en: "Translate the text to this language.", ru: "Перевести текст на этот язык." } }
+			{ name: "options.subtitles", text: { en: "Also save subtitles to this .srt or .vtt file on the same volume.", ru: "Ещё сохранить субтитры в этот файл .srt или .vtt на том же томе." } },
+			{ name: "options.translateTo", text: { en: "Only \"en\": Whisper translates speech into English.", ru: "Только \"en\": Whisper переводит речь на английский." } },
+			{ name: "options.card", text: { en: "The id of a card from gpu.cards().", ru: "id карты из gpu.cards()." } },
+			{ name: "options.onProgress", text: { en: "Gets the share done, from 0 to 1.", ru: "Получает долю готового, от 0 до 1." } }
 		],
 		permission: "gpu",
-		example: "const { text } = await gpu.transcribe({ volume: inbox, path: \"voice.ogg\" });\nawait notifications.send(text.slice(0, 200));"
+		example: "const { text } = await gpu.transcribe({ volume: inbox, path: \"voice.ogg\" });\nawait notifications.send(text.slice(0, 200));\n\nawait gpu.transcribe({ volume: movies, path: \"Holiday.mp4\" }, { subtitles: \"Holiday.srt\" });"
 	},
 	{
 		name: "gpu.embed",
-		signature: "gpu.embed(input: string | { volume: Volume | string; path: string }): Promise<number[]>",
+		signature: "gpu.embed(input: string | { volume: Volume | string; path: string } | (string | { volume: Volume | string; path: string })[]): Promise<number[] | (number[] | null)[]>",
 		summary: {
-			en: "Turns a text or a picture into a list of numbers (CLIP) so the project can search photos by meaning — \"a dog on the beach\", \"a shop receipt\" — and find near duplicates. Keep the numbers in database and compare them; everything stays on the server.",
-			ru: "Превращает текст или картинку в набор чисел (CLIP), чтобы проект искал фото по смыслу — «собака на пляже», «чек из магазина» — и находил почти одинаковые снимки. Числа храните в database и сравнивайте; всё остаётся на сервере."
+			en: "Turns a text or a picture into 768 numbers (SigLIP 2) so the project can search photos by meaning — \"a dog on the beach\", \"a shop receipt\" — in many languages and find near duplicates. Keep the numbers in database and compare them with gpu.similarity; everything stays on the server. It runs on the server's processor, so it works without a graphics card too; the first call downloads the model once, about 660 MB.",
+			ru: "Превращает текст или картинку в 768 чисел (SigLIP 2), чтобы проект искал фото по смыслу — «собака на пляже», «чек из магазина» — на многих языках и находил почти одинаковые снимки. Числа храните в database и сравнивайте через gpu.similarity; всё остаётся на сервере. Работает на процессоре сервера, поэтому и без видеокарты; первый вызов один раз скачивает модель, около 660 МБ."
 		},
-		parameters: [{ name: "input", text: { en: "A text query or a picture on a volume.", ru: "Текст запроса или картинка на томе." } }],
+		parameters: [{ name: "input", text: { en: "A text, a picture on a volume, or a list of up to 256 of them at once — a list is much faster. In a list, a picture that cannot be read gives null.", ru: "Текст, картинка на томе или список до 256 штук сразу — списком намного быстрее. В списке картинка, которую не удалось прочитать, даёт null." } }],
 		permission: "gpu",
-		example: "const query = await gpu.embed(\"собака на пляже\");\nconst found = photos.filter(photo => similarity(photo.vector, query) > 0.3);"
+		example: "const vectors = await gpu.embed(files.map(file => ({ volume: photos, path: file.path })));\n\nconst query = await gpu.embed(\"собака на пляже\");\nconst found = saved.filter(photo => gpu.similarity(photo.vector, query) > 0.05);"
+	},
+	{
+		name: "gpu.similarity",
+		signature: "gpu.similarity(left: number[], right: number[]): number",
+		summary: {
+			en: "How close two vectors from gpu.embed are: the higher, the closer in meaning. Between a text and a picture the numbers are small — around 0.05–0.15 means a match; between two pictures above 0.9 means near duplicates.",
+			ru: "Насколько близки два вектора из gpu.embed: чем больше, тем ближе по смыслу. Между текстом и картинкой числа маленькие — примерно 0,05–0,15 уже совпадение; между двумя картинками больше 0,9 — почти одинаковые снимки."
+		},
+		parameters: [{ name: "left, right", text: { en: "Two vectors from gpu.embed.", ru: "Два вектора из gpu.embed." } }],
+		permission: "gpu",
+		example: "const best = saved\n\t.map(photo => ({ photo, score: gpu.similarity(photo.vector, query) }))\n\t.sort((left, right) => right.score - left.score)\n\t.slice(0, 20);"
 	},
 	{
 		name: "gpu.chat",
@@ -1109,7 +1122,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:gpu.transcribe", "@shelly/sdk:gpu.embed", "@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
+const PLANNED = new Set(["@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
 	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
 	"shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",

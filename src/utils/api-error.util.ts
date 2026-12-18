@@ -5,7 +5,7 @@ const KNOWN = new Set([
 	"network", "server-unavailable", "server-error", "forbidden", "too-large", "invalid-input", "too-many-attempts", "already-set-up", "not-set-up",
 	"wrong-setup-key", "setup-expired", "wrong-code", "invalid-credentials", "invalid-address", "not-shelly", "no-server", "storage",
 	"remote-denied", "domain-taken", "build-failed", "ai-key-rejected", "file-exists", "file-name", "file-busy", "not-found", "tunnel-rejected", "tunnel-unavailable", "tunnel-off", "jobs-not-allowed",
-	"project-config", "project-not-running", "project-unavailable", "already-exists",
+	"project-config", "project-not-running", "project-unavailable", "project-timeout", "already-exists",
 	"storage-plain", "storage-busy", "storage-failed", "pool-in-use", "pool-mirrored", "zfs-missing",
 	"not-a-backup", "wrong-backup-password", "backup-damaged", "backup-newer", "backup-busy", "backup-interrupted", "server-not-empty", "backup-not-scheduled",
 	"remote-no-bucket", "remote-wrong-region", "remote-unreachable", "git-failed", "git-nothing-to-commit", "git-dirty", "git-conflict", "git-no-remote", "git-rejected", "github-not-connected", "github-unavailable", "repository-private", "repository-missing", "not-a-project", "terminal-busy", "no-pool", "quota-below-used",

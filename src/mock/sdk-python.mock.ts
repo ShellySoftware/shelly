@@ -106,6 +106,18 @@ export const PYTHON_DOCS: Record<string, PythonDoc> = {
 		signature: "gpu.transcode(source: dict, to: str, codec: str = \"hevc\", height: int | None = None, quality: str = \"balanced\", card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
 		example: "gpu.transcode({\"volume\": movies, \"path\": \"Holiday.mov\"}, to=\"phone/Holiday.mp4\", codec=\"h264\", height=720)"
 	},
+	"gpu.transcribe": {
+		signature: "gpu.transcribe(source: dict, language: str = \"auto\", translate_to: str | None = None, subtitles: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
+		example: "text = gpu.transcribe({\"volume\": inbox, \"path\": \"voice.ogg\"})[\"text\"]\ngpu.transcribe({\"volume\": movies, \"path\": \"Holiday.mp4\"}, subtitles=\"Holiday.srt\")"
+	},
+	"gpu.embed": {
+		signature: "gpu.embed(value: str | dict | list) -> list[float] | list[list[float] | None]",
+		example: "query = gpu.embed(\"собака на пляже\")\nfound = [photo for photo in saved if gpu.similarity(photo[\"vector\"], query) > 0.05]"
+	},
+	"gpu.similarity": {
+		signature: "gpu.similarity(left: list[float], right: list[float]) -> float",
+		example: "score = gpu.similarity(photo[\"vector\"], query)"
+	},
 	"notifications.send": {
 		signature: "notifications.send(text: str) -> None",
 		example: "notifications.send(\"The backup is ready\")"
