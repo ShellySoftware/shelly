@@ -987,7 +987,12 @@ export const Map: React.FC<{ project: Project; onOpen: (file: string, line: numb
 								isOpen={mapView === "schema" && !!changes}
 								isHorizontal
 							>
-								<div className={projectsStyles.map__picker}>
+								<div
+									className={clsx(
+										projectsStyles.map__picker,
+										projectsStyles["map__picker--fit"]
+									)}
+								>
 									<span className={projectsStyles.map__divider} />
 									<button
 										type="button"

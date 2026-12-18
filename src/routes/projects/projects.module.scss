@@ -1625,6 +1625,10 @@
 	width: 236px;
 	padding-left: 2px;
 
+	&--fit {
+		width: auto;
+	}
+
 	[class*="select-option-widget__control"] {
 		height: 30px;
 		padding: 0 var(--spacing-small);
