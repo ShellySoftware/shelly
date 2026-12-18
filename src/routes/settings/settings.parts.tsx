@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import React, { useEffect, useState } from "react";
+import { useCachedState, useCachedValue } from "@/hooks/cached-state.use";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import settingsStyles from "./settings.module.scss";
@@ -634,9 +635,9 @@ const MEMORY_CHOICES = [2, 4, 8, 16];
 
 const LocalServer: React.FC = () => {
 	const { t } = useTranslation();
-	const [isLocal, setIsLocal] = useState(false);
-	const [port, setPort] = useState<number | null>(null);
-	const [memory, setMemory] = useState<LocalMemory | null>(null);
+	const [isLocal, setIsLocal] = useCachedValue("settings-local", false);
+	const [port, setPort] = useCachedValue<number | null>("settings-local-port", null);
+	const [memory, setMemory] = useCachedState<LocalMemory>("settings-local-memory");
 	const [pendingLimit, setPendingLimit] = useState<number | null | undefined>(undefined);
 	const [isApplying, setIsApplying] = useState(false);
 	const [busy, setBusy] = useState<"stop" | "remove" | null>(null);
@@ -838,7 +839,7 @@ const LocalServer: React.FC = () => {
 
 const Access: React.FC<{ current: string }> = ({ current }) => {
 	const { t } = useTranslation();
-	const [access, setAccess] = useState<AccessData | null>(null);
+	const [access, setAccess] = useCachedState<AccessData>("settings-access");
 	const [copied, setCopied] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -1260,7 +1261,7 @@ const Backup: React.FC = () => {
 	const [bytes, setBytes] = useState(0);
 	const [error, setError] = useState<string | null>(null);
 	const [isSaved, setIsSaved] = useState(false);
-	const [state, setState] = useState<BackupState | null>(null);
+	const [state, setState] = useCachedState<BackupState>("settings-backup");
 	const [isScheduling, setIsScheduling] = useState(false);
 	const [isListing, setIsListing] = useState(false);
 	const [isStarting, setIsStarting] = useState(false);
@@ -1577,7 +1578,7 @@ Backup.displayName = "Settings.Backup";
 
 const Ai: React.FC = () => {
 	const { t } = useTranslation();
-	const [connection, setConnection] = useState<AiConnection | null | undefined>(undefined);
+	const [connection, setConnection] = useCachedValue<AiConnection | null | undefined>("settings-ai", undefined);
 	const [provider, setProvider] = useState<AiProvider>("claude");
 	const [kind, setKind] = useState<AiConnectionKind>("subscription");
 	const [key, setKey] = useState("");
@@ -1721,7 +1722,7 @@ Ai.displayName = "Settings.Ai";
 
 const Github: React.FC = () => {
 	const { t } = useTranslation();
-	const [account, setAccount] = useState<GithubAccount | null | undefined>(undefined);
+	const [account, setAccount] = useCachedValue<GithubAccount | null | undefined>("settings-github", undefined);
 	const [login, setLogin] = useState<GithubLogin | null>(null);
 	const [isStarting, setIsStarting] = useState(false);
 	const [isCopied, setIsCopied] = useState(false);
@@ -1903,7 +1904,7 @@ Github.displayName = "Settings.Github";
 
 const Notifications: React.FC<{ notifications: SettingsData["notifications"]; onChange: (key: NotificationKey, isEnabled: boolean) => void }> = ({ notifications, onChange }) => {
 	const { t } = useTranslation();
-	const [onDevice, setOnDevice] = useState<DeviceNotifications | null>(null);
+	const [onDevice, setOnDevice] = useCachedState<DeviceNotifications>("settings-device-notifications");
 
 	useEffect(() => {
 		void appApi.deviceNotifications().then(value => setOnDevice(value ?? { isEnabled: true, isAllowed: true })).catch(() => setOnDevice({ isEnabled: true, isAllowed: true }));
@@ -1965,10 +1966,10 @@ const App: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const { theme, setTheme } = useTheme();
 	const [autostartError, setAutostartError] = useState<string | null>(null);
-	const [island, setIsland] = useState<IslandState | null>(null);
+	const [island, setIsland] = useCachedState<IslandState>("settings-island");
 	const islandKey = !island?.isTaskbar ? "settings.app.island" : navigator.userAgent.includes("Mac") ? "settings.app.island-menubar" : "settings.app.island-taskbar";
 	const [isChangingIsland, setIsChangingIsland] = useState(false);
-	const [agents, setAgents] = useState<AgentsState | null>(null);
+	const [agents, setAgents] = useCachedState<AgentsState>("settings-agents");
 	const [changingAgent, setChangingAgent] = useState<AgentKind | "sounds" | null>(null);
 
 	useEffect(() => {
@@ -1999,7 +2000,7 @@ const App: React.FC = () => {
 			.finally(() => setIsChangingIsland(false));
 	}
 	const gpuHelper = useGpuHelper();
-	const [autostart, setAutostart] = useState<AutostartState | null>(null);
+	const [autostart, setAutostart] = useCachedState<AutostartState>("settings-autostart");
 	const [isChangingAutostart, setIsChangingAutostart] = useState(false);
 
 	useEffect(() => {

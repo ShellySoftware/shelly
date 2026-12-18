@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useTranslation } from "react-i18next";
 import settingsStyles from "./settings.module.scss";
 import { gpuApi } from "@/api/gpu.api";
@@ -81,7 +82,7 @@ Card.displayName = "Settings.GpuCard";
 
 const Gpu: React.FC = () => {
 	const { t } = useTranslation();
-	const [state, setState] = useState<GpuState | null>(null);
+	const [state, setState] = useCachedState<GpuState>("settings-gpu");
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {

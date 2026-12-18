@@ -31,11 +31,18 @@ const writeDismissed = (version: string) => {
 	}
 }
 
+let knownVersion: string | null = null;
+
 export const useAppVersion = (): string | null => {
-	const [version, setVersion] = useState<string | null>(null);
+	const [version, setVersion] = useState<string | null>(knownVersion);
 
 	useEffect(() => {
-		void (isAvailable() ? getVersion() : Promise.resolve("0.0.1")).then(setVersion).catch(() => setVersion(""));
+		if (knownVersion !== null) return;
+		const remember = (found: string) => {
+			knownVersion = found;
+			setVersion(found);
+		}
+		void (isAvailable() ? getVersion() : Promise.resolve("0.0.1")).then(remember).catch(() => remember(""));
 	}, []);
 
 	return version;

@@ -27,3 +27,15 @@ export const useCachedState = <T>(key: string): [T | null, (next: SetStateAction
 	}, [key]);
 	return [state.key === key ? state.value ?? read<T>(key) : read<T>(key), set];
 }
+
+export const useCachedValue = <T>(key: string, fallback: T): [T, (next: SetStateAction<T>) => void] => {
+	const [value, setValue] = useState<T>(() => (cache.has(key) ? cache.get(key) as T : fallback));
+	const set = useCallback((next: SetStateAction<T>) => {
+		setValue(previous => {
+			const changed = typeof next === "function" ? (next as (current: T) => T)(previous) : next;
+			cache.set(key, changed);
+			return changed;
+		});
+	}, [key]);
+	return [value, set];
+}

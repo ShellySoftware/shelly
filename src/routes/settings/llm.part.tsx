@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { useTranslation } from "react-i18next";
 import settingsStyles from "./settings.module.scss";
 import { gpuApi } from "@/api/gpu.api";
@@ -113,9 +114,9 @@ Install.displayName = "Settings.LlmInstall";
 export const Llm: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
-	const [state, setState] = useState<LlmState | null>(null);
+	const [state, setState] = useCachedState<LlmState>("settings-llm");
 	const [error, setError] = useState<string | null>(null);
-	const [isMissing, setIsMissing] = useState(false);
+	const [isMissing, setIsMissing] = useCachedState<boolean>("settings-llm-missing");
 	const [name, setName] = useState("");
 	const [check, setCheck] = useState<LlmCheck | null>(null);
 	const [checkedFor, setCheckedFor] = useState("");

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useCachedState } from "@/hooks/cached-state.use";
 import { gpuHelperApi } from "@/api/gpu-helper.api";
 import { GpuHelperStatus } from "@/interfaces/gpu.interface";
 
 export const useGpuHelper = () => {
-	const [status, setStatus] = useState<GpuHelperStatus | null>(null);
+	const [status, setStatus] = useCachedState<GpuHelperStatus>("gpu-helper");
 
 	useEffect(() => {
 		void gpuHelperApi.status().then(setStatus).catch(() => undefined);
