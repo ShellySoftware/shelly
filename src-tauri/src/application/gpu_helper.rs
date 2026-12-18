@@ -380,7 +380,9 @@ async fn work(app: &AppHandle) -> Result<(), String> {
             Ok(false) => {}
             Err(error) if error == LEASE_LOST => {}
             Err(error) => {
-                let _ = call(app, Method::POST, &format!("/gpu/helper/leases/{}/release", piece.lease_id), Some(json!({ "helper": helper, "isFailed": !is_stopped() }))).await;
+                if is_id(&piece.lease_id) {
+                    let _ = call(app, Method::POST, &format!("/gpu/helper/leases/{}/release", piece.lease_id), Some(json!({ "helper": helper, "isFailed": !is_stopped() }))).await;
+                }
                 if is_stopped() {
                     return Ok(());
                 }
@@ -398,7 +400,47 @@ async fn sleep_unless_stopped(duration: Duration) {
     }
 }
 
+fn is_id(value: &str) -> bool {
+    !value.is_empty() && value.len() <= 64 && value.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '-')
+}
+
+fn is_rate(value: &str) -> bool {
+    let mut parts = value.split('/');
+    let is_number = |part: &str| !part.is_empty() && part.len() <= 12 && part.chars().all(|letter| letter.is_ascii_digit() || letter == '.') && part.parse::<f64>().map(|number| number > 0.0).unwrap_or(false);
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(top), None, None) => is_number(top),
+        (Some(top), Some(bottom), None) => is_number(top) && is_number(bottom),
+        _ => false
+    }
+}
+
+fn is_encode(encode: &[String]) -> bool {
+    let list: Vec<&str> = encode.iter().map(String::as_str).collect();
+    let crf = |value: &str| value.parse::<u32>().map(|number| number <= 51).unwrap_or(false);
+    match list.as_slice() {
+        ["-c:v", "libx264", "-preset", "medium", "-crf", quality, "-pix_fmt", "yuv420p", "-x264-params", "repeat-headers=1"] => crf(quality),
+        ["-c:v", "libx265", "-preset", "medium", "-crf", quality, "-pix_fmt", "yuv420p", "-x265-params", "log-level=error:repeat-headers=1"] => crf(quality),
+        _ => false
+    }
+}
+
+fn is_safe(piece: &Piece) -> bool {
+    let recipe = &piece.recipe;
+    is_id(&piece.lease_id)
+        && is_id(&piece.work_id)
+        && recipe.seek.len() <= 24
+        && recipe.seek.parse::<f64>().map(|seek| seek.is_finite() && seek >= 0.0).unwrap_or(false)
+        && is_rate(&recipe.fps)
+        && recipe.model == "realesr-animevideov3"
+        && (2..=4).contains(&recipe.scale)
+        && recipe.frames <= 10_000_000
+        && is_encode(&recipe.encode)
+}
+
 async fn run_piece(app: &AppHandle, tools: &Tools, helper: &str, piece: &Piece) -> Result<bool, String> {
+    if !is_safe(piece) {
+        return Err("the server sent a recipe this app does not run".into());
+    }
     let source = source(app, helper, piece).await?;
     let folder = root(app).join("work");
     let _ = tokio::fs::remove_dir_all(&folder).await;
