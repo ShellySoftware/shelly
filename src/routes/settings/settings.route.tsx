@@ -117,7 +117,12 @@ export const SettingsRoute: React.FC = () => {
 			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!data}
-				skeleton={status === "error" ? null : <Settings.Skeleton section={section} />}
+				skeleton={status === "error" ? null : (
+					<Settings.Skeleton
+						section={section}
+						sections={SECTIONS.length}
+					/>
+				)}
 			>
 				{data && (
 					<div className={settingsStyles.settings__grid}>

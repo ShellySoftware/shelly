@@ -5,8 +5,8 @@ import { gpuApi } from "@/api/gpu.api";
 import { IS_AI_READY } from "@/constants/features.constant";
 import { GpuCard, GpuImageState, GpuJob, GpuState } from "@/interfaces/gpu.interface";
 import { Llm } from "@/routes/settings/llm.part";
-import { Settings, SKELETON_ROW_GAP } from "@/routes/settings/settings.parts";
-import { AutoHeightWidget, ButtonWidget, CardWidget, SkeletonRevealWidget, SkeletonRowsWidget, StyledTextWidget, SwapWidget, ToggleSwitchWidget } from "@/widget";
+import { Settings, SkeletonRows } from "@/routes/settings/settings.parts";
+import { AutoHeightWidget, ButtonWidget, CardWidget, SkeletonRevealWidget, StyledTextWidget, SwapWidget, ToggleSwitchWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatMemory, formatPercent, formatRelative } from "@/utils/format.util";
 
@@ -144,13 +144,7 @@ const Gpu: React.FC = () => {
 			<SkeletonRevealWidget
 				ready={state !== null || error !== null}
 				className={settingsStyles.rows}
-				skeleton={(
-					<SkeletonRowsWidget
-						rows={3}
-						side={130}
-						gap={SKELETON_ROW_GAP}
-					/>
-				)}
+				skeleton={<SkeletonRows rows={3} />}
 			>
 				{state !== null && state.cards.length === 0 && (
 					<StyledTextWidget

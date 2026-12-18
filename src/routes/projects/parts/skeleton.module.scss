@@ -1,0 +1,14 @@
+.item {
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1fr) 8px;
+	gap: var(--spacing-small);
+	align-items: center;
+	padding: var(--spacing-small);
+}
+
+.actions {
+	display: flex;
+	gap: var(--spacing-medium);
+	justify-content: flex-end;
+	margin-top: var(--spacing-large);
+}

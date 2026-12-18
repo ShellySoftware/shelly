@@ -9,7 +9,7 @@ import { CASTABLE } from "@/routes/devices/remote.part";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { DropdownMenuHandle } from "@/interfaces/base-widgets.interface";
 import { FileEntry, FileVolume, TrashEntry } from "@/interfaces/files.interface";
-import { ButtonWidget, CardWidget, DropdownMenuWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget } from "@/widget";
+import { ButtonWidget, CardWidget, DropdownMenuWidget, RevealWidget, SkeletonWidget, StyledTextWidget } from "@/widget";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
 
 const EntryIcon: React.FC<{ kind: "folder" | "file"; name: string; size: number }> = ({ kind, name, size }) => {
@@ -406,32 +406,153 @@ const Trash: React.FC<{ items: TrashEntry[]; busy: number | null; onRestore: (it
 
 Trash.displayName = "Files.Trash";
 
-const Rows: React.FC = () => (
-	<SkeletonRowsWidget
-		rows={6}
-		icon={28}
-		lines={1}
-		side={150}
-		gap={16}
-	/>
+const SKELETON_NAMES = ["34%", "26%", "40%", "22%", "30%"];
+
+const Rows: React.FC<{ isTrash?: boolean }> = ({ isTrash = false }) => (
+	<div className={filesStyles.list}>
+		{!isTrash && (
+			<div className={clsx(
+				filesStyles.row,
+				filesStyles["row--header"]
+			)}>
+				<span />
+				<span className={filesStyles.skeleton__cell}>
+					<SkeletonWidget
+						width={64}
+						height={10}
+					/>
+				</span>
+				<span className={filesStyles.skeleton__cell}>
+					<SkeletonWidget
+						width={48}
+						height={10}
+					/>
+				</span>
+				<span className={filesStyles.skeleton__cell}>
+					<SkeletonWidget
+						width={60}
+						height={10}
+					/>
+				</span>
+			</div>
+		)}
+		{SKELETON_NAMES.map((name, index) => (
+			<div
+				key={index}
+				className={clsx(
+					filesStyles.skeleton__row,
+					{
+						[filesStyles["skeleton__row--trash"]]: isTrash
+					}
+				)}
+			>
+				<SkeletonWidget
+					width={28}
+					height={28}
+					rounded="12px"
+				/>
+				{isTrash ? (
+					<>
+						<span className={filesStyles.skeleton__body}>
+							<SkeletonWidget
+								width={name}
+								height={12}
+							/>
+							<SkeletonWidget
+								width="58%"
+								height={10}
+							/>
+						</span>
+						<SkeletonWidget
+							width={110}
+							height={32}
+							rounded="12px"
+						/>
+					</>
+				) : (
+					<>
+						<SkeletonWidget
+							width={name}
+							height={12}
+						/>
+						<SkeletonWidget
+							width={index % 2 === 0 ? 64 : 48}
+							height={10}
+						/>
+						<SkeletonWidget
+							width={index % 2 === 0 ? 72 : 96}
+							height={10}
+						/>
+					</>
+				)}
+			</div>
+		))}
+	</div>
 );
 
 Rows.displayName = "Files.Rows";
 
+const SKELETON_PLACES = ["58%", "70%", "62%", "54%"];
+
+const SkeletonPlace: React.FC<{ width: string }> = ({ width }) => (
+	<span className={filesStyles.skeleton__place}>
+		<SkeletonWidget
+			width={28}
+			height={28}
+			rounded="12px"
+		/>
+		<span className={filesStyles.skeleton__body}>
+			<SkeletonWidget
+				width={width}
+				height={12}
+			/>
+			<SkeletonWidget
+				width="36%"
+				height={10}
+			/>
+		</span>
+	</span>
+);
+
+SkeletonPlace.displayName = "Files.SkeletonPlace";
+
 const Skeleton: React.FC = () => (
 	<div className={filesStyles.files__grid}>
-		<CardWidget>
-			<SkeletonRowsWidget
-				rows={5}
-				icon={28}
-				gap={16}
-			/>
+		<CardWidget className={filesStyles.places}>
+			<div className={filesStyles.places__items}>
+				{SKELETON_PLACES.map((width, index) => (
+					<SkeletonPlace
+						key={index}
+						width={width}
+					/>
+				))}
+				<span className={filesStyles.places__divider} />
+				<SkeletonPlace width="50%" />
+			</div>
 		</CardWidget>
 		<CardWidget>
-			<SkeletonHeadingWidget
-				width={180}
-				action={300}
-			/>
+			<div className={filesStyles.toolbar}>
+				<SkeletonWidget
+					width={90}
+					height={14}
+					className={filesStyles.toolbar__title}
+				/>
+				<SkeletonWidget
+					width={200}
+					height={36}
+					rounded="12px"
+				/>
+				<SkeletonWidget
+					width={104}
+					height={36}
+					rounded="12px"
+				/>
+				<SkeletonWidget
+					width={106}
+					height={36}
+					rounded="12px"
+				/>
+			</div>
 			<Rows />
 		</CardWidget>
 	</div>

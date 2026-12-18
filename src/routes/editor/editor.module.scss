@@ -214,6 +214,20 @@
 	}
 }
 
+.files__skeleton-rows {
+	display: block;
+	margin-top: calc(var(--spacing-extra-small) * -1);
+	padding: 0 var(--spacing-small);
+}
+
+.files__skeleton-action {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+}
+
 .files__action {
 	@include focus-ring;
 

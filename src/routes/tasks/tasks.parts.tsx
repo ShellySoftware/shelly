@@ -221,7 +221,10 @@ const Skeleton: React.FC = () => (
 			))}
 		</div>
 		<CardWidget>
-			<SkeletonHeadingWidget action={300} />
+			<SkeletonHeadingWidget
+				action={286}
+				actionHeight={36}
+			/>
 			<SkeletonRowsWidget
 				rows={5}
 				icon={48}

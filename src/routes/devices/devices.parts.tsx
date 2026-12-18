@@ -6,7 +6,7 @@ import { MonitorIcon } from "@/assets/icons/custom";
 import devicesStyles from "./devices.module.scss";
 import { Remote } from "@/routes/devices/remote.part";
 import { Device, DeviceKind, FoundDevice, Playback } from "@/interfaces/devices.interface";
-import { ButtonWidget, CardWidget, RevealWidget, SkeletonHeadingWidget, SkeletonRowsWidget, StyledTextWidget, SwapWidget, TagWidget } from "@/widget";
+import { ButtonWidget, CardWidget, RevealWidget, SkeletonHeadingWidget, SkeletonLineWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget } from "@/widget";
 import { useLeavingList } from "@/hooks/leaving-list.use";
 import { formatRelative, pickLocalized } from "@/utils/format.util";
 
@@ -290,37 +290,66 @@ const Usage: React.FC = () => {
 
 Usage.displayName = "Devices.Usage";
 
+const SKELETON_DEVICES = [{ name: 40, tag: 78, text: "22%", used: "34%" }, { name: 70, tag: 70, text: "40%", used: "28%" }];
+
 const Skeleton: React.FC = () => (
-	<div className={devicesStyles.devices__grid}>
-		<CardWidget>
-			<SkeletonHeadingWidget width={220} />
-			<SkeletonRowsWidget
-				rows={3}
-				icon={48}
-				side={190}
-				isBordered
-			/>
-		</CardWidget>
-		<div className={devicesStyles.devices__side}>
-			<CardWidget>
-				<SkeletonHeadingWidget
-					width={70}
-					action={84}
-				/>
-				<SkeletonRowsWidget
-					rows={1}
-					lines={2}
-				/>
-			</CardWidget>
-			<CardWidget>
-				<SkeletonHeadingWidget width={160} />
-				<SkeletonRowsWidget
-					rows={3}
-					lines={1}
-				/>
-			</CardWidget>
+	<CardWidget>
+		<SkeletonHeadingWidget
+			width={210}
+			actionHeight={22}
+		/>
+		<div className={devicesStyles.devices}>
+			{SKELETON_DEVICES.map((device, index) => (
+				<div
+					key={index}
+					className={devicesStyles.device}
+				>
+					<SkeletonWidget
+						width={48}
+						height={48}
+						rounded="12px"
+					/>
+					<span className={devicesStyles.device__body}>
+						<span className={devicesStyles.device__title}>
+							<SkeletonWidget
+								width={device.name}
+								height={12}
+							/>
+							<SkeletonWidget
+								width={device.tag}
+								height={22}
+								rounded="pill"
+							/>
+						</span>
+						<span>
+							<SkeletonLineWidget
+								width="94%"
+								box={16}
+							/>
+							<SkeletonLineWidget
+								width={device.text}
+								box={16}
+							/>
+						</span>
+						<SkeletonLineWidget
+							width={device.used}
+							box={16}
+						/>
+					</span>
+					<span className={devicesStyles.device__actions}>
+						{[76, 111, 85].map(width => (
+							<SkeletonWidget
+								key={width}
+								width={width}
+								height={36}
+								rounded="12px"
+							/>
+						))}
+					</span>
+				</div>
+			))}
 		</div>
-	</div>
+	</CardWidget>
 );
 
 Skeleton.displayName = "Devices.Skeleton";

@@ -34,7 +34,7 @@ import { IS_AI_READY } from "@/constants/features.constant";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
 	AutoHeightWidget, BadgeKind, BadgeWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
-	SkeletonHeadingWidget, SkeletonRevealWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, ToggleSwitchWidget
+	SkeletonHeadingWidget, SkeletonLineWidget, SkeletonRevealWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, ToggleSwitchWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatDays, formatRelative } from "@/utils/format.util";
@@ -411,12 +411,7 @@ const Server: React.FC<{
 							settingsStyles.rows,
 							settingsStyles.rows__group
 						)}
-						skeleton={(
-							<SkeletonRowsWidget
-								rows={3}
-								lines={2}
-							/>
-						)}
+						skeleton={<SkeletonRows rows={4} />}
 					>
 						<Row
 							title={t("settings.server.address")}
@@ -877,9 +872,9 @@ const Access: React.FC<{ current: string }> = ({ current }) => {
 			<SkeletonRevealWidget
 				ready={!!access}
 				skeleton={(
-					<SkeletonRowsWidget
-						rows={2}
-						lines={2}
+					<SkeletonRows
+						rows={5}
+						side={118}
 					/>
 				)}
 			>
@@ -2128,66 +2123,140 @@ App.displayName = "Settings.App";
 
 interface SkeletonCard {
 	heading: number;
-	rows: number;
-	isForm?: boolean;
-	hasIntro?: boolean;
+	action?: number;
+	head?: number;
+	intro?: number;
+	formIntro?: number;
+	fields?: number;
+	button?: number;
+	rows?: number;
+	rowHeight?: number;
+	firstRowHeight?: number;
+	side?: number;
+	sideHeight?: number;
+	after?: number;
+	note?: number;
 }
 
-export const SKELETON_ROW_GAP = 32;
+const SKELETON_ROW_GAP = 24;
+const SKELETON_ROW_HEIGHT = 40;
 
-export const SkeletonIntro: React.FC = () => (
+const INTRO_WIDTHS = ["92%", "86%", "48%"];
+
+export const SkeletonIntro: React.FC<{ lines?: number }> = ({ lines = 2 }) => (
 	<span className={settingsStyles.skeleton__intro}>
-		<SkeletonWidget
-			width="92%"
-			height={10}
-		/>
-		<SkeletonWidget
-			width="48%"
-			height={10}
-		/>
+		{Array.from({ length: lines }, (_, index) => (
+			<SkeletonWidget
+				key={index}
+				width={index === lines - 1 ? "48%" : INTRO_WIDTHS[index]}
+				height={10}
+			/>
+		))}
 	</span>
 );
 
 SkeletonIntro.displayName = "Settings.SkeletonIntro";
 
+export const SkeletonRows: React.FC<{ rows: number; side?: number; sideHeight?: number; rowHeight?: number }> = ({ rows, side = 130, sideHeight = 36, rowHeight = SKELETON_ROW_HEIGHT }) => (
+	<SkeletonRowsWidget
+		rows={rows}
+		side={side}
+		sideHeight={sideHeight}
+		rowHeight={rowHeight}
+		gap={SKELETON_ROW_GAP}
+	/>
+);
+
+SkeletonRows.displayName = "Settings.SkeletonRows";
+
 const SKELETON_CARDS: Record<SettingsSection, SkeletonCard[]> = {
-	security: [{ heading: 90, rows: 4, isForm: true }, { heading: 160, rows: 1 }],
-	sessions: [{ heading: 100, rows: 3 }],
-	server: [{ heading: 90, rows: 6 }, { heading: 150, rows: 2 }, { heading: 130, rows: 2 }, { heading: 120, rows: 2 }],
-	gpu: [{ heading: 120, rows: 3, hasIntro: true }, ...(IS_AI_READY ? [{ heading: 170, rows: 2, hasIntro: true }] : [])],
+	security: [
+		{ heading: 70, head: 24, formIntro: 1, fields: 4, button: 184 },
+		{ heading: 140, rows: 1, rowHeight: 67, side: 142 }
+	],
+	sessions: [{ heading: 180, action: 192, head: 36, rows: 2, side: 120, note: 1 }],
+	server: [
+		{ heading: 70, rows: 6, firstRowHeight: 48 },
+		{ heading: 150, intro: 2, rows: 5, side: 118, after: 1 },
+		{ heading: 160, action: 112, formIntro: 3, fields: 1, button: 360 },
+		{ heading: 150, head: 24, rows: 3, rowHeight: 56 }
+	],
+	gpu: [{ heading: 120, intro: 2, rows: 3 }, ...(IS_AI_READY ? [{ heading: 170, intro: 2, rows: 2 }] : [])],
 	ai: [{ heading: 60, rows: 2 }],
-	github: [{ heading: 80, rows: 2 }],
-	notifications: [{ heading: 130, rows: 6 }],
-	app: [{ heading: 110, rows: 4 }]
+	github: [{ heading: 70, action: 112, head: 24, formIntro: 3, button: 208 }],
+	notifications: [{ heading: 160, rows: 6, firstRowHeight: 56, side: 40, sideHeight: 24, note: 2 }],
+	app: [{ heading: 110, rows: 3, side: 220 }]
 }
 
-const Skeleton: React.FC<{ section: SettingsSection }> = ({ section }) => (
+const Skeleton: React.FC<{ section: SettingsSection; sections: number }> = ({ section, sections }) => (
 	<div className={settingsStyles.settings__grid}>
 		<CardWidget>
-			<SkeletonRowsWidget
-				rows={6}
-				lines={1}
-				gap={22}
-			/>
+			<div className={settingsStyles.sections}>
+				{Array.from({ length: sections }, (_, index) => (
+					<span
+						key={index}
+						className={settingsStyles.skeleton__section}
+					>
+						<SkeletonLineWidget
+							width={[92, 64, 60, 96, 56, 104, 92, 80][index % 8]}
+							height={12}
+							box={17}
+						/>
+					</span>
+				))}
+			</div>
 		</CardWidget>
 		<div className={settingsStyles.settings__content}>
 			{SKELETON_CARDS[section].map((card, index) => (
 				<CardWidget key={index}>
-					<SkeletonHeadingWidget width={card.heading} />
-					{card.hasIntro && <SkeletonIntro />}
-					{card.isForm ? Array.from({ length: card.rows }, (_, field) => (
-						<SkeletonWidget
-							key={field}
-							width={420}
-							height={46}
-							rounded="12px"
-						/>
-					)) : (
-						<SkeletonRowsWidget
-							rows={card.rows}
-							side={130}
-							gap={card.hasIntro ? SKELETON_ROW_GAP : undefined}
-						/>
+					<SkeletonHeadingWidget
+						width={card.heading}
+						action={card.action}
+						actionHeight={card.head ?? 22}
+					/>
+					{!!card.intro && <SkeletonIntro lines={card.intro} />}
+					{(!!card.formIntro || !!card.fields || !!card.button) && (
+						<div className={settingsStyles.form}>
+							{!!card.formIntro && <SkeletonIntro lines={card.formIntro} />}
+							{Array.from({ length: card.fields ?? 0 }, (_, field) => (
+								<SkeletonWidget
+									key={field}
+									height={48}
+									rounded="12px"
+								/>
+							))}
+							{!!card.button && (
+								<SkeletonWidget
+									width={card.button}
+									height={46}
+									rounded="12px"
+								/>
+							)}
+						</div>
+					)}
+					{!!card.rows && (
+						<span className={settingsStyles.skeleton__rows}>
+							{!!card.firstRowHeight && (
+								<SkeletonRows
+									rows={1}
+									side={card.side}
+									sideHeight={card.sideHeight}
+									rowHeight={card.firstRowHeight}
+								/>
+							)}
+							<SkeletonRows
+								rows={card.firstRowHeight ? card.rows - 1 : card.rows}
+								side={card.side}
+								sideHeight={card.sideHeight}
+								rowHeight={card.rowHeight}
+							/>
+						</span>
+					)}
+					{!!card.after && <SkeletonIntro lines={card.after} />}
+					{!!card.note && (
+						<span className={settingsStyles.skeleton__note}>
+							<SkeletonIntro lines={card.note} />
+						</span>
 					)}
 				</CardWidget>
 			))}

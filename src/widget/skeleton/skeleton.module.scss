@@ -38,12 +38,17 @@
 	}
 }
 
+.skeleton-line-widget {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
 .skeleton-heading-widget {
 	display: flex;
 	gap: var(--spacing-medium);
 	align-items: center;
 	justify-content: space-between;
-	min-height: 32px;
 }
 
 .skeleton-rows-widget {

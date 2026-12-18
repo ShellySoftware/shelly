@@ -29,6 +29,13 @@
 		color: var(--base-color-text-muted);
 	}
 
+	&__skeleton {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+
 	&__foot {
 		display: block;
 		padding: 10px var(--spacing-large) var(--spacing-medium);

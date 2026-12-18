@@ -10,8 +10,8 @@ import {
 	StorageVolume
 } from "@/interfaces/storage.interface";
 import {
-	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget,
-	SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, TooltipWidget
+	ButtonWidget, CardWidget, InputFloatingWidget, ListItemWidget, ListSkeletonWidget, ListWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SelectOptionWidget, SkeletonHeadingWidget,
+	SkeletonLineWidget, SkeletonWidget, StyledTextWidget, SwapWidget, TagWidget, TooltipWidget
 } from "@/widget";
 import { formatBytes, formatPercent, formatRelative, pickLocalized } from "@/utils/format.util";
 
@@ -633,52 +633,133 @@ const Remotes: React.FC<{ remotes: RemoteStorage[]; onConnect: () => void; onDis
 
 Remotes.displayName = "Storage.Remotes";
 
+const SkeletonNote: React.FC<{ lines: string[] }> = ({ lines }) => (
+	<span className={storageStyles.note}>
+		{lines.map((width, index) => (
+			<SkeletonLineWidget
+				key={index}
+				width={width}
+				box={16}
+			/>
+		))}
+	</span>
+);
+
+SkeletonNote.displayName = "Storage.SkeletonNote";
+
 const Skeleton: React.FC = () => (
-	<>
-		<div className={storageStyles.storage__grid}>
-			<CardWidget>
-				<SkeletonHeadingWidget action={150} />
-				<div className={storageStyles.facts}>
-					{[0, 1, 2].map(index => (
+	<div className={storageStyles.storage__grid}>
+		<CardWidget>
+			<SkeletonHeadingWidget
+				width={80}
+				action={420}
+				actionHeight={36}
+			/>
+			<div className={storageStyles.facts}>
+				{[0, 1, 2].map(index => (
+					<SkeletonWidget
+						key={index}
+						height={65}
+						rounded="12px"
+					/>
+				))}
+			</div>
+			<div className={storageStyles.disks}>
+				<div className={storageStyles.disk}>
+					<SkeletonWidget
+						width={48}
+						height={48}
+						rounded="12px"
+					/>
+					<span>
+						<SkeletonLineWidget
+							width="54%"
+							height={12}
+							box={26}
+						/>
+						{["70%", "40%", "44%", "58%"].map((width, index) => (
+							<SkeletonLineWidget
+								key={index}
+								width={width}
+								box={21}
+							/>
+						))}
+					</span>
+					<span className={storageStyles.disk__actions}>
 						<SkeletonWidget
-							key={index}
-							height={62}
+							width={80}
+							height={36}
 							rounded="12px"
 						/>
-					))}
+						<SkeletonWidget
+							width={90}
+							height={36}
+							rounded="12px"
+						/>
+					</span>
 				</div>
-				<SkeletonRowsWidget
-					rows={2}
-					icon={48}
-					side={104}
-					isBordered
-				/>
-			</CardWidget>
-			<CardWidget>
-				<SkeletonHeadingWidget
-					width={90}
-					action={150}
-				/>
-				<SkeletonRowsWidget
-					rows={4}
-					icon={34}
-					side={120}
-					gap={14}
-				/>
-			</CardWidget>
-			<CardWidget className={storageStyles.remotes}>
-				<SkeletonHeadingWidget
-					width={170}
-					action={130}
-				/>
-				<SkeletonRowsWidget
-					rows={1}
-					icon={34}
-					side={104}
-				/>
-			</CardWidget>
-		</div>
-	</>
+				<div className={clsx(
+					storageStyles.disk,
+					storageStyles["disk--empty"]
+				)}>
+					<SkeletonWidget
+						width={48}
+						height={48}
+						rounded="12px"
+					/>
+					<span>
+						<SkeletonLineWidget
+							width="40%"
+							height={12}
+							box={20}
+						/>
+						<SkeletonLineWidget
+							width="76%"
+							box={18}
+						/>
+					</span>
+				</div>
+			</div>
+		</CardWidget>
+		<CardWidget>
+			<SkeletonHeadingWidget
+				width={60}
+				actionHeight={22}
+			/>
+			<ListSkeletonWidget
+				rows={4}
+				side={80}
+				sideHeight={36}
+			/>
+			<SkeletonNote lines={["96%", "52%"]} />
+		</CardWidget>
+		<CardWidget>
+			<SkeletonHeadingWidget
+				width={180}
+				action={162}
+				actionHeight={36}
+			/>
+			<ListSkeletonWidget
+				rows={4}
+				side={132}
+				sideHeight={36}
+			/>
+			<SkeletonNote lines={["92%", "60%"]} />
+		</CardWidget>
+		<CardWidget className={storageStyles.remotes}>
+			<SkeletonHeadingWidget
+				width={170}
+				action={150}
+				actionHeight={36}
+			/>
+			<ListSkeletonWidget
+				rows={1}
+				side={114}
+				sideHeight={36}
+			/>
+			<SkeletonNote lines={["48%"]} />
+		</CardWidget>
+	</div>
 );
 
 Skeleton.displayName = "Storage.Skeleton";

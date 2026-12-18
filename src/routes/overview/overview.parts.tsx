@@ -7,8 +7,8 @@ import { CloudIcon } from "@/assets/icons/custom";
 import overviewStyles from "./overview.module.scss";
 import { FileCategory, Overview as OverviewData, ProjectIcon } from "@/interfaces/overview.interface";
 import {
-	BarChartWidget, CardWidget, ChipWidget, CrossfadeWidget, ListItemWidget, ListWidget, RevealWidget, SegmentedControlWidget, SegmentsWidget, SkeletonHeadingWidget,
-	SkeletonRowsWidget, SkeletonWidget, StatWidget, StyledTextWidget, SwapWidget, TagWidget
+	BarChartWidget, CardWidget, ChipWidget, CrossfadeWidget, ListItemWidget, ListSkeletonWidget, ListWidget, RevealWidget, SegmentedControlWidget, SegmentsWidget,
+	SkeletonHeadingWidget, SkeletonLineWidget, SkeletonWidget, StatSkeletonWidget, StatWidget, StyledTextWidget, SwapWidget, TagWidget
 } from "@/widget";
 import { formatBytes, formatDays, formatPercent, formatRelative, formatWeekday, pickLocalized } from "@/utils/format.util";
 import { fileLink } from "@/utils/file-link.util";
@@ -423,38 +423,96 @@ const Files: React.FC<{ data: OverviewData }> = ({ data }) => {
 
 Files.displayName = "Overview.Files";
 
+const SKELETON_BARS = [52, 70, 36, 58, 64, 46, 90];
+
+const SkeletonListCard: React.FC<{ heading: number; side: number }> = ({ heading, side }) => (
+	<CardWidget>
+		<SkeletonHeadingWidget
+			width={heading}
+			action={44}
+			actionHeight={26}
+		/>
+		<ListSkeletonWidget
+			rows={5}
+			side={side}
+		/>
+	</CardWidget>
+);
+
+SkeletonListCard.displayName = "Overview.SkeletonListCard";
+
 const Skeleton: React.FC = () => (
 	<>
 		<div className={overviewStyles.overview__stats}>
-			{[0, 1, 2, 3].map(index => (
-				<CardWidget key={index}>
-					<SkeletonWidget
-						width={110}
-						height={12}
-					/>
-					<SkeletonWidget
-						width={90}
-						height={30}
-					/>
-					<SkeletonWidget
-						width="70%"
-						height={10}
-					/>
-				</CardWidget>
-			))}
+			{[0, 1, 2, 3].map(index => <StatSkeletonWidget key={index} />)}
 		</div>
 		<div className={overviewStyles.overview__grid}>
-			{[0, 1, 2].map(index => (
-				<CardWidget key={index}>
-					<SkeletonHeadingWidget action={index === 1 ? 0 : 90} />
-					<SkeletonRowsWidget
-						rows={4}
-						icon={34}
-						side={index === 2 ? 0 : 70}
-						gap={14}
+			<SkeletonListCard
+				heading={80}
+				side={64}
+			/>
+			<SkeletonListCard
+				heading={70}
+				side={84}
+			/>
+			<CardWidget>
+				<SkeletonHeadingWidget
+					width={100}
+					action={150}
+					actionHeight={22}
+				/>
+				<SkeletonWidget
+					height={76}
+					rounded="12px"
+				/>
+				<span className={overviewStyles.overview__skeleton}>
+					<SkeletonWidget height={12} />
+					<SkeletonWidget
+						height={8}
+						rounded="pill"
 					/>
-				</CardWidget>
-			))}
+					<SkeletonWidget
+						width="80%"
+						height={10}
+					/>
+				</span>
+			</CardWidget>
+		</div>
+		<div className={overviewStyles.overview__grid}>
+			<CardWidget>
+				<SkeletonHeadingWidget
+					width={140}
+					actionHeight={22}
+				/>
+				<SkeletonWidget
+					height={95}
+					rounded="12px"
+					className={overviewStyles["overview__skeleton-terminal"]}
+				/>
+			</CardWidget>
+			<CardWidget>
+				<SkeletonHeadingWidget
+					width={150}
+					action={160}
+					actionHeight={36}
+				/>
+				<span className={overviewStyles["overview__skeleton-chart"]}>
+					{SKELETON_BARS.map((height, index) => (
+						<SkeletonWidget
+							key={index}
+							height={Math.round(height * 1.8)}
+						/>
+					))}
+				</span>
+				<SkeletonLineWidget
+					width="54%"
+					box={16}
+				/>
+			</CardWidget>
+			<SkeletonListCard
+				heading={130}
+				side={84}
+			/>
 		</div>
 	</>
 );

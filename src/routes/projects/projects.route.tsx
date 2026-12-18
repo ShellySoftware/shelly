@@ -349,7 +349,7 @@ export const ProjectsRoute: React.FC = () => {
 					</div>
 				</CardWidget>
 			</RevealWidget>
-			{!isPageRevealed && status !== "error" && <Projects.Skeleton />}
+			{!isPageRevealed && status !== "error" && <Projects.Skeleton tab={tab} />}
 			{isPageRevealed && data && listed && (
 				<div className={projectsStyles.projects__tabs}>
 					<SegmentedControlWidget
@@ -375,7 +375,7 @@ export const ProjectsRoute: React.FC = () => {
 						scope="project"
 						id={listed.id}
 						isLoaded={!!project}
-						skeleton={<Projects.DetailSkeleton />}
+						skeleton={<Projects.DetailSkeleton tab={tab} />}
 						className={projectsStyles.projects__detail}
 						slotClassName={projectsStyles["projects__detail-slot"]}
 					>

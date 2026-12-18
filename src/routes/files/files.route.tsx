@@ -607,7 +607,7 @@ export const FilesRoute: React.FC = () => {
 								{...(isTrash ? {} : dropProps(path))}
 							>
 								<CrossfadeWidget swapKey={`${volume}:${path}:${isTrash ? "trash" : "files"}:${(isTrash ? !shownTrash : !shownEntries) ? "loading" : (isTrash ? shownTrash?.length : shown.length) ? "list" : "empty"}`}>
-									{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows />}
+									{(isTrash ? !shownTrash : !shownEntries) && !error && <Files.Rows isTrash={isTrash} />}
 									{isTrash && shownTrash && (shownTrash.length > 0 ? (
 										<Files.Trash
 											items={shownTrash}

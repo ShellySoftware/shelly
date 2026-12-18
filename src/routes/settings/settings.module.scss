@@ -168,8 +168,23 @@
 .skeleton__intro {
 	display: flex;
 	flex-direction: column;
-	gap: 7px;
-	padding-block: 4px;
+	gap: 6px;
+	padding-block: 3px;
+}
+
+.skeleton__rows {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.skeleton__section {
+	padding: var(--spacing-small) var(--spacing-medium);
+}
+
+.skeleton__note {
+	display: block;
+	margin-top: var(--spacing-large);
 }
 
 .gpu__section {

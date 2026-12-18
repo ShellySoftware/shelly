@@ -27,10 +27,33 @@ export const SkeletonWidget = React.memo<{
 
 SkeletonWidget.displayName = "SkeletonWidget";
 
+export const SkeletonLineWidget: React.FC<{
+	width?: number | string;
+	height?: number;
+	box: number;
+	className?: string;
+}> = ({ width, height = 10, box, className }) => (
+	<span
+		className={clsx(
+			skeletonStyles["skeleton-line-widget"],
+			className
+		)}
+		style={{ height: box }}
+	>
+		<SkeletonWidget
+			width={width}
+			height={height}
+		/>
+	</span>
+);
+
 const LINE_WIDTHS = ["46%", "62%", "38%", "54%", "70%", "42%"];
 
-export const SkeletonHeadingWidget: React.FC<{ width?: number; action?: number }> = ({ width = 140, action = 0 }) => (
-	<span className={skeletonStyles["skeleton-heading-widget"]}>
+export const SkeletonHeadingWidget: React.FC<{ width?: number; action?: number; actionHeight?: number }> = ({ width = 140, action = 0, actionHeight = 32 }) => (
+	<span
+		className={skeletonStyles["skeleton-heading-widget"]}
+		style={{ minHeight: actionHeight }}
+	>
 		<SkeletonWidget
 			width={width}
 			height={18}
@@ -38,7 +61,7 @@ export const SkeletonHeadingWidget: React.FC<{ width?: number; action?: number }
 		{action > 0 && (
 			<SkeletonWidget
 				width={action}
-				height={32}
+				height={actionHeight}
 				rounded="12px"
 			/>
 		)}
@@ -50,9 +73,11 @@ export const SkeletonRowsWidget: React.FC<{
 	icon?: number;
 	side?: number;
 	lines?: 1 | 2;
+	sideHeight?: number;
+	rowHeight?: number;
 	gap?: number;
 	isBordered?: boolean;
-}> = ({ rows, icon = 0, side = 0, lines = 2, gap = 10, isBordered = false }) => (
+}> = ({ rows, icon = 0, side = 0, sideHeight = 28, rowHeight, lines = 2, gap = 10, isBordered = false }) => (
 	<span
 		className={skeletonStyles["skeleton-rows-widget"]}
 		style={{ gap }}
@@ -66,6 +91,7 @@ export const SkeletonRowsWidget: React.FC<{
 						[skeletonStyles["skeleton-rows-widget__row--bordered"]]: isBordered
 					}
 				)}
+				style={rowHeight ? { minHeight: rowHeight } : undefined}
 			>
 				{icon > 0 && (
 					<SkeletonWidget
@@ -89,8 +115,8 @@ export const SkeletonRowsWidget: React.FC<{
 				{side > 0 && (
 					<SkeletonWidget
 						width={side}
-						height={28}
-						rounded="12px"
+						height={sideHeight}
+						rounded={sideHeight < 28 ? "pill" : "12px"}
 					/>
 				)}
 			</span>

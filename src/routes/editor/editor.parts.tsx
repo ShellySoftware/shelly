@@ -18,7 +18,7 @@ import { SdkDoc } from "@/interfaces/sdk.interface";
 import { TerminalLine, TerminalOutput } from "@/interfaces/terminal.interface";
 import { diffOfTab } from "@/routes/editor/editor-diff.part";
 import {
-	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonRowsWidget, SkeletonWidget,
+	ButtonWidget, CrossfadeWidget, DropdownMenuWidget, InputSearchWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget, SkeletonLineWidget, SkeletonRowsWidget, SkeletonWidget,
 	StyledTextWidget, TagWidget, TextAreaWidget, ToggleSwitchWidget, TooltipWidget
 } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
@@ -1250,17 +1250,34 @@ const Skeleton: React.FC = () => (
 		<div className={editorStyles.body}>
 			<div className={editorStyles.files}>
 				<div className={editorStyles.files__header}>
-					<SkeletonWidget
-						width={110}
-						height={14}
-					/>
+					<span className={editorStyles.panel__title}>
+						<SkeletonLineWidget
+							width={90}
+							height={12}
+							box={24}
+						/>
+					</span>
+					{[0, 1, 2, 3].map(index => (
+						<span
+							key={index}
+							className={editorStyles["files__skeleton-action"]}
+						>
+							<SkeletonWidget
+								width={14}
+								height={14}
+							/>
+						</span>
+					))}
 				</div>
-				<SkeletonRowsWidget
-					rows={9}
-					icon={14}
-					lines={1}
-					gap={18}
-				/>
+				<span className={editorStyles["files__skeleton-rows"]}>
+					<SkeletonRowsWidget
+						rows={6}
+						icon={14}
+						lines={1}
+						rowHeight={34}
+						gap={0}
+					/>
+				</span>
 			</div>
 			<div className={editorStyles.center}>
 				<div className={editorStyles.center__editor}>
@@ -1277,7 +1294,7 @@ const Skeleton: React.FC = () => (
 				</div>
 				<div className={editorStyles.logs}>
 					<SkeletonWidget
-						width={150}
+						width={254}
 						height={36}
 						rounded="12px"
 					/>

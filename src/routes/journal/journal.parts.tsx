@@ -8,7 +8,7 @@ import { IS_AI_READY } from "@/constants/features.constant";
 import { journalApi } from "@/api/journal.api";
 import { JournalEntry, JournalFacet, JournalFilter } from "@/interfaces/journal.interface";
 import { JournalIcon } from "@/routes/journal/journal-icon.part";
-import { ButtonWidget, NoticeWidget, RevealWidget, SkeletonRowsWidget, StyledTextWidget, TagWidget } from "@/widget";
+import { ButtonWidget, NoticeWidget, RevealWidget, SkeletonRowsWidget, SkeletonWidget, StyledTextWidget, TagWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatBytes, formatRelative, pickLocalized } from "@/utils/format.util";
 import { fileLink } from "@/utils/file-link.util";
@@ -728,13 +728,55 @@ const List: React.FC<{
 
 List.displayName = "Journal.List";
 
+const SKELETON_TITLES = ["46%", "62%", "38%", "54%", "70%", "42%", "58%", "50%"];
+const SKELETON_DETAILS = ["28%", "36%", "22%", "30%", "18%", "34%", "26%", "24%"];
+
 const Skeleton: React.FC = () => (
-	<SkeletonRowsWidget
-		rows={8}
-		icon={28}
-		side={84}
-		gap={22}
-	/>
+	<div className={journalStyles.entries}>
+		<span className={journalStyles.day}>
+			<SkeletonWidget
+				width={56}
+				height={10}
+				className={journalStyles["skeleton__day"]}
+			/>
+		</span>
+		{SKELETON_TITLES.map((title, index) => (
+			<div
+				key={index}
+				className={journalStyles.skeleton}
+			>
+				<SkeletonWidget
+					width={36}
+					height={10}
+				/>
+				<SkeletonWidget
+					width={28}
+					height={28}
+					rounded="12px"
+				/>
+				<span className={journalStyles.entry__body}>
+					<span className={journalStyles.skeleton__line}>
+						<SkeletonWidget
+							width={title}
+							height={12}
+						/>
+					</span>
+					<span className={journalStyles["skeleton__line--small"]}>
+						<SkeletonWidget
+							width={SKELETON_DETAILS[index]}
+							height={10}
+						/>
+					</span>
+				</span>
+				<SkeletonWidget
+					width={index % 3 === 0 ? 72 : 56}
+					height={22}
+					rounded="pill"
+				/>
+				<span />
+			</div>
+		))}
+	</div>
 );
 
 Skeleton.displayName = "Journal.Skeleton";

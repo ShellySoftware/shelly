@@ -2,6 +2,7 @@ import clsx from "clsx";
 import React from "react";
 import statStyles from "./stat.module.scss";
 import { StyledTextWidget } from "@/widget/primitive/styled-text.widget";
+import { SkeletonLineWidget, SkeletonWidget } from "@/widget/skeleton/skeleton.widget";
 
 export const BarsWidget: React.FC<{ values: number[] }> = ({ values }) => {
 	const max = Math.max(...values, 1);
@@ -70,5 +71,36 @@ export const StatWidget: React.FC<{
 		>
 			{foot}
 		</StyledTextWidget>
+	</div>
+);
+
+export const StatSkeletonWidget: React.FC = () => (
+	<div className={statStyles["stat-widget"]}>
+		<div className={statStyles["stat-widget__top"]}>
+			<span className={statStyles["stat-widget__skeleton"]}>
+				<span className={statStyles["stat-widget__label"]}>
+					<SkeletonLineWidget
+						width={96}
+						height={12}
+						box={20}
+					/>
+				</span>
+				<SkeletonLineWidget
+					width={120}
+					height={20}
+					box={26}
+				/>
+			</span>
+			<SkeletonWidget
+				width={44}
+				height={34}
+			/>
+		</div>
+		<span className={statStyles["stat-widget__foot"]}>
+			<SkeletonLineWidget
+				width="62%"
+				box={16}
+			/>
+		</span>
 	</div>
 );

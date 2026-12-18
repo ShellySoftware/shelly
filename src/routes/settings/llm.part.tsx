@@ -4,8 +4,8 @@ import settingsStyles from "./settings.module.scss";
 import { gpuApi } from "@/api/gpu.api";
 import { toApiError } from "@/api/http.api";
 import { LlmCheck, LlmInstall, LlmModel, LlmState } from "@/interfaces/gpu.interface";
-import { Settings, SKELETON_ROW_GAP } from "@/routes/settings/settings.parts";
-import { ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, LinearProgressWidget, LoaderSpinnerWidget, RevealWidget, SkeletonRevealWidget, SkeletonRowsWidget, StyledTextWidget, SwapWidget } from "@/widget";
+import { Settings, SkeletonRows } from "@/routes/settings/settings.parts";
+import { ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, LinearProgressWidget, LoaderSpinnerWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget, SwapWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatMemory, formatPercent } from "@/utils/format.util";
 
@@ -197,13 +197,7 @@ export const Llm: React.FC = () => {
 			<SkeletonRevealWidget
 				ready={state !== null || error !== null}
 				className={settingsStyles.rows}
-				skeleton={(
-					<SkeletonRowsWidget
-						rows={2}
-						side={130}
-						gap={SKELETON_ROW_GAP}
-					/>
-				)}
+				skeleton={<SkeletonRows rows={2} />}
 			>
 				{state !== null && (
 					<CrossfadeWidget swapKey={state.models.length === 0 && installs.length === 0 ? "empty" : "models"}>

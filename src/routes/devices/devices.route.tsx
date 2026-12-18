@@ -116,39 +116,41 @@ export const DevicesRoute: React.FC = () => {
 					{t("devices.failed")}
 				</NoticeWidget>
 			</RevealWidget>
-			<SkeletonRevealWidget
-				ready={isRevealed && !!devices}
-				skeleton={status === "error" ? null : <Devices.Skeleton />}
-			>
-				{devices && (
-					<div className={devicesStyles.devices__grid}>
-						<Devices.List
-							devices={devices}
-							checks={checks}
-							checking={checking}
-							onCheck={device => void check(device)}
-							onRemote={setRemote}
-							onForget={setForgetting}
-						/>
-						<div className={devicesStyles.devices__side}>
-							<Devices.Found
-								found={found}
-								isScanning={isScanning}
-								onScan={() => void scan()}
-								onAdd={device => {
-									setAddError(null);
-									setName(device.kind === "tv" && !devices.some(item => item.name === "tv") ? "tv" : "");
-									setAdding(device);
-								}}
+			{(devices || status !== "error") && (
+				<div className={devicesStyles.devices__grid}>
+					<SkeletonRevealWidget
+						ready={isRevealed && !!devices}
+						skeleton={<Devices.Skeleton />}
+					>
+						{devices && (
+							<Devices.List
+								devices={devices}
+								checks={checks}
+								checking={checking}
+								onCheck={device => void check(device)}
+								onRemote={setRemote}
+								onForget={setForgetting}
 							/>
-							<RevealWidget isOpen={!!scanError}>
-								<NoticeWidget>{scanError}</NoticeWidget>
-							</RevealWidget>
-							<Devices.Usage />
-						</div>
+						)}
+					</SkeletonRevealWidget>
+					<div className={devicesStyles.devices__side}>
+						<Devices.Found
+							found={found}
+							isScanning={isScanning}
+							onScan={() => void scan()}
+							onAdd={device => {
+								setAddError(null);
+								setName(device.kind === "tv" && !devices?.some(item => item.name === "tv") ? "tv" : "");
+								setAdding(device);
+							}}
+						/>
+						<RevealWidget isOpen={!!scanError}>
+							<NoticeWidget>{scanError}</NoticeWidget>
+						</RevealWidget>
+						<Devices.Usage />
 					</div>
-				)}
-			</SkeletonRevealWidget>
+				</div>
+			)}
 			<PopupWidget
 				isOpen={!!adding}
 				title={t("devices.add.title")}
