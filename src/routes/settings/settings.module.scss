@@ -143,8 +143,15 @@
 	color: var(--base-color-text-secondary);
 }
 
+@keyframes gpu-line-in {
+	from {
+		opacity: 0;
+	}
+}
+
 .gpu__issue {
 	display: block;
+	animation: gpu-line-in var(--ease-out-02s);
 	margin-top: 2px;
 	line-height: 1.45;
 	color: var(--base-color-warning);
@@ -152,9 +159,37 @@
 
 .gpu__status {
 	display: block;
+	animation: gpu-line-in var(--ease-out-02s);
 	margin-top: 2px;
 	line-height: 1.45;
 	color: var(--base-color-text-secondary);
+}
+
+.gpu__section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-large);
+}
+
+.llm__form {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--spacing-small);
+	margin-top: var(--spacing-large);
+}
+
+.llm__field {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.llm__progress {
+	display: block;
+	max-width: 320px;
+	margin-top: 6px;
 }
 
 .note {

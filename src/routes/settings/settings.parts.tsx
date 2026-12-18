@@ -30,6 +30,7 @@ import { githubApi } from "@/api/github.api";
 import { GithubAccount, GithubLogin } from "@/interfaces/github.interface";
 import { AiConnection, AiConnectionKind, AiProvider } from "@/interfaces/ai.interface";
 import { BackupCopy, BackupEvery, BackupState } from "@/interfaces/backup.interface";
+import { IS_AI_READY } from "@/constants/features.constant";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
 import {
 	AutoHeightWidget, BadgeKind, BadgeWidget, ButtonWidget, CardWidget, CrossfadeWidget, InputFloatingWidget, InputSimpleWidget, LoaderSpinnerWidget, NoticeWidget, PopupWidget, RevealWidget, SecretFieldWidget, SegmentedControlWidget,
@@ -2125,7 +2126,24 @@ const App: React.FC = () => {
 
 App.displayName = "Settings.App";
 
-const Skeleton: React.FC = () => (
+interface SkeletonCard {
+	heading: number;
+	rows: number;
+	isForm?: boolean;
+}
+
+const SKELETON_CARDS: Record<SettingsSection, SkeletonCard[]> = {
+	security: [{ heading: 90, rows: 4, isForm: true }, { heading: 160, rows: 1 }],
+	sessions: [{ heading: 100, rows: 3 }],
+	server: [{ heading: 90, rows: 6 }, { heading: 150, rows: 2 }, { heading: 130, rows: 2 }, { heading: 120, rows: 2 }],
+	gpu: [{ heading: 120, rows: 3 }, ...(IS_AI_READY ? [{ heading: 170, rows: 2 }] : [])],
+	ai: [{ heading: 60, rows: 2 }],
+	github: [{ heading: 80, rows: 2 }],
+	notifications: [{ heading: 130, rows: 6 }],
+	app: [{ heading: 110, rows: 4 }]
+}
+
+const Skeleton: React.FC<{ section: SettingsSection }> = ({ section }) => (
 	<div className={settingsStyles.settings__grid}>
 		<CardWidget>
 			<SkeletonRowsWidget
@@ -2135,24 +2153,24 @@ const Skeleton: React.FC = () => (
 			/>
 		</CardWidget>
 		<div className={settingsStyles.settings__content}>
-			<CardWidget>
-				<SkeletonHeadingWidget width={90} />
-				{[0, 1, 2, 3].map(index => (
-					<SkeletonWidget
-						key={index}
-						width={420}
-						height={46}
-						rounded="12px"
-					/>
-				))}
-			</CardWidget>
-			<CardWidget>
-				<SkeletonHeadingWidget width={160} />
-				<SkeletonRowsWidget
-					rows={1}
-					side={130}
-				/>
-			</CardWidget>
+			{SKELETON_CARDS[section].map((card, index) => (
+				<CardWidget key={index}>
+					<SkeletonHeadingWidget width={card.heading} />
+					{card.isForm ? Array.from({ length: card.rows }, (_, field) => (
+						<SkeletonWidget
+							key={field}
+							width={420}
+							height={46}
+							rounded="12px"
+						/>
+					)) : (
+						<SkeletonRowsWidget
+							rows={card.rows}
+							side={130}
+						/>
+					)}
+				</CardWidget>
+			))}
 		</div>
 	</div>
 );

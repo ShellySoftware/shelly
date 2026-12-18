@@ -110,6 +110,14 @@ export const PYTHON_DOCS: Record<string, PythonDoc> = {
 		signature: "gpu.transcribe(source: dict, language: str = \"auto\", translate_to: str | None = None, subtitles: str | None = None, card: str | None = None, on_progress: Callable[[float], None] | None = None) -> dict",
 		example: "text = gpu.transcribe({\"volume\": inbox, \"path\": \"voice.ogg\"})[\"text\"]\ngpu.transcribe({\"volume\": movies, \"path\": \"Holiday.mp4\"}, subtitles=\"Holiday.srt\")"
 	},
+	"gpu.chat": {
+		signature: "gpu.chat(messages: list[dict], model: str | None = None, max_tokens: int | None = None, on_token: Callable[[str], None] | None = None) -> str",
+		example: "answer = gpu.chat([\n    {\"role\": \"system\", \"text\": \"Отвечай коротко.\"},\n    {\"role\": \"user\", \"text\": question},\n])"
+	},
+	"gpu.models": {
+		signature: "gpu.models() -> list[dict]",
+		example: "if not gpu.models():\n    log.warn(\"Попросите владельца установить языковую модель\")"
+	},
 	"gpu.embed": {
 		signature: "gpu.embed(value: str | dict | list) -> list[float] | list[list[float] | None]",
 		example: "query = gpu.embed(\"собака на пляже\")\nfound = [photo for photo in saved if gpu.similarity(photo[\"vector\"], query) > 0.05]"

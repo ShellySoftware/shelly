@@ -8,7 +8,7 @@ import { useRealtimeNode } from "@/hooks/realtime/realtime-node.use";
 import { useRevealOnce } from "@/hooks/reveal.use";
 import { settingsApi } from "@/api/settings.api";
 import { NotificationKey, Session, Settings as SettingsData, SettingsSection } from "@/interfaces/settings.interface";
-import { Gpu } from "@/routes/settings/gpu.part";
+import { GpuSection } from "@/routes/settings/gpu.part";
 import { Settings } from "@/routes/settings/settings.parts";
 import { ButtonWidget, CrossfadeWidget, NoticeWidget, PopupWidget, RevealWidget, SkeletonRevealWidget, StyledTextWidget } from "@/widget";
 import { downloadRecoveryCodes } from "@/utils/recovery-codes.util";
@@ -117,7 +117,7 @@ export const SettingsRoute: React.FC = () => {
 			</RevealWidget>
 			<SkeletonRevealWidget
 				ready={isRevealed && !!data}
-				skeleton={status === "error" ? null : <Settings.Skeleton />}
+				skeleton={status === "error" ? null : <Settings.Skeleton section={section} />}
 			>
 				{data && (
 					<div className={settingsStyles.settings__grid}>
@@ -155,7 +155,7 @@ export const SettingsRoute: React.FC = () => {
 								/>
 							)}
 							{section === "server" && <Settings.Backup />}
-							{section === "gpu" && <Gpu />}
+							{section === "gpu" && <GpuSection />}
 							{IS_AI_READY && section === "ai" && <Settings.Ai />}
 							{section === "github" && <Settings.Github />}
 							{section === "notifications" && (

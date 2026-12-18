@@ -77,3 +77,41 @@ export interface GpuHelperStatus {
 	done: number;
 	error: string | null;
 }
+
+export type LlmServerState = "off" | "starting" | "ready" | "failed";
+
+export type LlmVerdict = "gpu" | "ram" | "no";
+
+export interface LlmModel {
+	name: string;
+	sizeBytes: number;
+	parameters: string | null;
+	quantization: string | null;
+	family: string | null;
+	tokensPerSecond: number | null;
+	isDefault: boolean;
+}
+
+export interface LlmInstall {
+	name: string;
+	state: "starting" | "downloading" | "measuring" | "failed";
+	progress: number | null;
+	error: string | null;
+}
+
+export interface LlmState {
+	server: LlmServerState;
+	error: string | null;
+	models: LlmModel[];
+	installs: LlmInstall[];
+	defaultModel: string | null;
+}
+
+export interface LlmCheck {
+	name: string;
+	weightsBytes: number;
+	needBytes: number;
+	videoBytes: number;
+	memoryBytes: number;
+	verdict: LlmVerdict;
+}

@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import settingsStyles from "./settings.module.scss";
 import { gpuApi } from "@/api/gpu.api";
+import { IS_AI_READY } from "@/constants/features.constant";
 import { GpuCard, GpuImageState, GpuJob, GpuState } from "@/interfaces/gpu.interface";
+import { Llm } from "@/routes/settings/llm.part";
 import { Settings } from "@/routes/settings/settings.parts";
-import { ButtonWidget, CardWidget, CrossfadeWidget, LoaderSpinnerWidget, StyledTextWidget, ToggleSwitchWidget } from "@/widget";
+import { AutoHeightWidget, ButtonWidget, CardWidget, SkeletonRevealWidget, SkeletonRowsWidget, StyledTextWidget, SwapWidget, ToggleSwitchWidget } from "@/widget";
 import { errorMessage } from "@/utils/api-error.util";
 import { formatMemory, formatPercent, formatRelative } from "@/utils/format.util";
 
@@ -42,15 +44,19 @@ const Card: React.FC<{ card: GpuCard; jobs: GpuJob[]; image: GpuImageState; onSh
 			text={(
 				<>
 					{facts}
-					{card.issue && (
-						<span className={settingsStyles.gpu__issue}>{t(`settings.gpu.issues.${card.issue}`)}</span>
-					)}
-					{busy && (
-						<span className={settingsStyles.gpu__status}>{t("settings.gpu.busy", { task: busy.label, project: busy.projectId ?? "Shelly" })}</span>
-					)}
-					{status && (
-						<span className={card.check && !card.check.isWorking && !isChecking ? settingsStyles.gpu__issue : settingsStyles.gpu__status}>{status}</span>
-					)}
+					<AutoHeightWidget>
+						{card.issue && (
+							<span className={settingsStyles.gpu__issue}>{t(`settings.gpu.issues.${card.issue}`)}</span>
+						)}
+						{busy && (
+							<span className={settingsStyles.gpu__status}>{t("settings.gpu.busy", { task: busy.label, project: busy.projectId ?? "Shelly" })}</span>
+						)}
+						{status && (
+							<span className={card.check && !card.check.isWorking && !isChecking ? settingsStyles.gpu__issue : settingsStyles.gpu__status}>
+								<SwapWidget swapKey={status}>{status}</SwapWidget>
+							</span>
+						)}
+					</AutoHeightWidget>
 				</>
 			)}
 		>
@@ -74,7 +80,7 @@ const Card: React.FC<{ card: GpuCard; jobs: GpuJob[]; image: GpuImageState; onSh
 
 Card.displayName = "Settings.GpuCard";
 
-export const Gpu: React.FC = () => {
+const Gpu: React.FC = () => {
 	const { t } = useTranslation();
 	const [state, setState] = useState<GpuState | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -135,13 +141,16 @@ export const Gpu: React.FC = () => {
 			>
 				{t("settings.gpu.intro")}
 			</StyledTextWidget>
-			<CrossfadeWidget swapKey={state === null ? (error ? "error" : "loading") : state.cards.length === 0 ? "empty" : "cards"}>
-				{state === null && !error && (
-					<LoaderSpinnerWidget
-						size={20}
-						borderWidth={2}
+			<SkeletonRevealWidget
+				ready={state !== null || error !== null}
+				className={settingsStyles.rows}
+				skeleton={(
+					<SkeletonRowsWidget
+						rows={3}
+						side={130}
 					/>
 				)}
+			>
 				{state !== null && state.cards.length === 0 && (
 					<StyledTextWidget
 						size="s14"
@@ -161,31 +170,31 @@ export const Gpu: React.FC = () => {
 						onCheck={() => void check(card).catch(() => undefined)}
 					/>
 				))}
-			</CrossfadeWidget>
-			{state !== null && state.cards.length > 0 && state.helpers && (
-				<Settings.Row
-					title={t("settings.gpu.helpers")}
-					text={(
-						<>
-							{t("settings.gpu.helpers-text")}
-							{state.helpers.active.map(helper => (
-								<span
-									key={`${helper.name}-${helper.piece}`}
-									className={settingsStyles.gpu__status}
-								>
-									{t("settings.gpu.helper-active", { name: helper.name, project: helper.projectId, piece: helper.piece, pieces: helper.pieces })}
-								</span>
-							))}
-						</>
-					)}
-				>
-					<ToggleSwitchWidget
-						label={t("settings.gpu.helpers")}
-						isChecked={state.helpers.isAllowed}
-						onChange={isAllowed => void allowHelpers(isAllowed).catch(() => undefined)}
-					/>
-				</Settings.Row>
-			)}
+				{state !== null && state.cards.length > 0 && state.helpers && (
+					<Settings.Row
+						title={t("settings.gpu.helpers")}
+						text={(
+							<>
+								{t("settings.gpu.helpers-text")}
+								{state.helpers.active.map(helper => (
+									<span
+										key={`${helper.name}-${helper.piece}`}
+										className={settingsStyles.gpu__status}
+									>
+										{t("settings.gpu.helper-active", { name: helper.name, project: helper.projectId, piece: helper.piece, pieces: helper.pieces })}
+									</span>
+								))}
+							</>
+						)}
+					>
+						<ToggleSwitchWidget
+							label={t("settings.gpu.helpers")}
+							isChecked={state.helpers.isAllowed}
+							onChange={isAllowed => void allowHelpers(isAllowed).catch(() => undefined)}
+						/>
+					</Settings.Row>
+				)}
+			</SkeletonRevealWidget>
 			{error && (
 				<StyledTextWidget
 					size="s12"
@@ -200,3 +209,12 @@ export const Gpu: React.FC = () => {
 }
 
 Gpu.displayName = "Settings.Gpu";
+
+export const GpuSection: React.FC = () => (
+	<div className={settingsStyles.gpu__section}>
+		<Gpu />
+		{IS_AI_READY && <Llm />}
+	</div>
+);
+
+GpuSection.displayName = "Settings.GpuSection";

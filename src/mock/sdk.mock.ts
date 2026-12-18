@@ -605,18 +605,30 @@ const DOCS: Doc[] = [
 	},
 	{
 		name: "gpu.chat",
-		signature: "gpu.chat(messages: { role: \"system\" | \"user\" | \"assistant\"; text: string }[], options?: { model?: string; onToken?: (text: string) => void }): Promise<string>",
+		signature: "gpu.chat(messages: { role: \"system\" | \"user\" | \"assistant\"; text: string }[], options?: { model?: string; maxTokens?: number; onToken?: (text: string) => void }): Promise<string>",
 		summary: {
-			en: "Asks a language model that runs on the server's own graphics cards (through Ollama or llama.cpp), so nothing leaves the home. Any open model works — from the Ollama library or a GGUF file from Hugging Face — if the server has the memory for it: before installing, Shelly estimates what the model needs and says whether it fits the video memory, fits only with RAM (slow) or does not fit. A big model can be spread over several cards. Models that exist only behind a provider's API are not run here. The owner installs the models; a project gets the answer word by word through onToken.",
-			ru: "Спрашивает языковую модель, которая работает на видеокартах самого сервера (через Ollama или llama.cpp), поэтому ничего не уходит из дома. Подходит любая открытая модель — из каталога Ollama или GGUF-файл с Hugging Face, — если серверу хватит памяти: перед установкой Shelly оценивает, сколько нужно модели, и говорит, влезет ли она в видеопамять, влезет только с оперативной памятью (медленно) или не влезет. Большую модель можно разложить на несколько карт. Модели, доступные только через API провайдера, здесь не запускаются. Модели ставит владелец; ответ можно получать по словам через onToken."
+			en: "Asks a language model that runs on the server's own graphics cards (through Ollama, on NVIDIA, AMD and Intel), so nothing leaves the home. Any open model works — from the Ollama library or a GGUF file from Hugging Face — if the server has the memory for it: before installing, Shelly estimates what the model needs and says whether it fits the video memory, fits only with RAM (slow) or does not fit. A big model can be spread over several cards. Models that exist only behind a provider's API are not run here. The owner installs the models; a project gets the answer word by word through onToken.",
+			ru: "Спрашивает языковую модель, которая работает на видеокартах самого сервера (через Ollama, на NVIDIA, AMD и Intel), поэтому ничего не уходит из дома. Подходит любая открытая модель — из каталога Ollama или GGUF-файл с Hugging Face, — если серверу хватит памяти: перед установкой Shelly оценивает, сколько нужно модели, и говорит, влезет ли она в видеопамять, влезет только с оперативной памятью (медленно) или не влезет. Большую модель можно разложить на несколько карт. Модели, доступные только через API провайдера, здесь не запускаются. Модели ставит владелец; ответ можно получать по словам через onToken."
 		},
 		parameters: [
 			{ name: "messages", text: { en: "The conversation so far.", ru: "Переписка до этого момента." } },
 			{ name: "options.model", text: { en: "A model the owner installed, like qwen3:14b or a GGUF from Hugging Face; the owner's default by default.", ru: "Модель, которую установил владелец, например qwen3:14b или GGUF с Hugging Face; по умолчанию — выбранная владельцем." } },
+			{ name: "options.maxTokens", text: { en: "Stop after this many tokens; up to the model by default.", ru: "Остановиться после стольких токенов; по умолчанию — когда модель закончит сама." } },
 			{ name: "options.onToken", text: { en: "Gets the answer piece by piece while it is written.", ru: "Получает ответ по кусочкам, пока он пишется." } }
 		],
 		permission: "gpu",
-		example: "const answer = await gpu.chat([\n\t{ role: \"system\", text: \"Отвечай коротко.\" },\n\t{ role: \"user\", text: question }\n]);"
+		example: "const answer = await gpu.chat([\n\t{ role: \"system\", text: \"Отвечай коротко.\" },\n\t{ role: \"user\", text: question }\n], { onToken: part => live.send(\"answer\", part) });"
+	},
+	{
+		name: "gpu.models",
+		signature: "gpu.models(): Promise<{ name: string; sizeBytes: number; isDefault: boolean }[]>",
+		summary: {
+			en: "The language models the owner installed on the server, with the main one marked. Empty when there are none yet or the project may not use graphics cards.",
+			ru: "Языковые модели, которые владелец установил на сервер; основная отмечена. Пусто, если моделей ещё нет или проекту нельзя пользоваться видеокартами."
+		},
+		parameters: [],
+		permission: "gpu",
+		example: "if ((await gpu.models()).length === 0) log.warn(\"Попросите владельца установить языковую модель\");"
 	},
 	{
 		name: "gpu.run",
@@ -1122,7 +1134,7 @@ const DOCS: Doc[] = [
 	log("error", { en: "Writes an error to the project's logs.", ru: "Пишет ошибку в логи проекта." })
 ];
 
-const PLANNED = new Set(["@shelly/sdk:gpu.chat", "@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
+const PLANNED = new Set(["@shelly/sdk:gpu.run", "@shelly/sdk:jobs.history", "@shelly/sdk:notifications.ask", "@shelly/sdk:journal.record", "@shelly/sdk/react:useSocket", "@shelly/sdk/vue:useSocket",
 	"shelly.toml:permissions.projects", "@shelly/sdk:media.thumbnail", "@shelly/sdk:media.info", "@shelly/sdk:volume.share", "@shelly/sdk:jobs.task", "@shelly/sdk:jobs.run",
 	"@shelly/sdk:store.remember", "@shelly/sdk:request.user", "@shelly/sdk:server.status", "@shelly/sdk:server.on(\"backup\")", "@shelly/sdk:projects.call", "@shelly/sdk/ui:media.protect",
 	"shelly.toml:ui.tv", "@shelly/sdk:device.show", "@shelly/sdk/ui:app.on(\"key\")", "@shelly/sdk/ui:app.native.isAvailable", "@shelly/sdk/ui:app.native.tray",

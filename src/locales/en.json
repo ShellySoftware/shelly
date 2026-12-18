@@ -1897,6 +1897,37 @@
 			"channel-stable-text": "Checked versions only.",
 			"channel-alpha-text": "Alpha versions come before stable ones and may have bugs. You can go back to stable once a version newer than the current one comes out."
 		},
+		"llm": {
+			"title": "Language models",
+			"intro": "Models run on this server's graphics cards through Ollama: questions and answers go nowhere else. Projects with the Graphics card permission ask them through gpu.chat. The first install also downloads Ollama itself — a few gigabytes.",
+			"empty": "No models yet. Start with a small one, like qwen3:8b.",
+			"speed": "{{speed}} tokens a second",
+			"default": "main",
+			"make-default": "Make main",
+			"remove": "Remove",
+			"remove-confirm": "Really remove",
+			"name": "Model",
+			"hint": "A name from the Ollama catalog or a GGUF from Hugging Face: qwen3:8b, gemma3:12b, hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M",
+			"check": "Check",
+			"install": "Install",
+			"verdict": {
+				"gpu": "Fits the graphics cards: it needs about {{need}}, the cards have {{video}}.",
+				"ram": "Fits only together with the memory and will be slow: it needs about {{need}}, the cards have {{video}}. A smaller model or a Q4 quantization will be faster.",
+				"cpu": "No graphics cards are shared with projects, so the model will run on the processor — slowly. It needs about {{need}} of memory.",
+				"no": "Does not fit: it needs about {{need}}, and the server has {{video}} of video memory and {{memory}} of memory. Take a smaller model or a Q4 quantization."
+			},
+			"installing": {
+				"starting": "Starting Ollama…",
+				"downloading": "Downloading · {{percent}}",
+				"measuring": "Measuring the speed…",
+				"failed": "Did not install: {{reason}}",
+				"close": "Dismiss"
+			},
+			"server": {
+				"starting": "Ollama is starting. The first time it downloads itself, which can take a few minutes.",
+				"failed": "Ollama did not start: {{reason}}"
+			}
+		},
 		"gpu": {
 			"title": "Graphics cards",
 			"intro": "The server's graphics cards speed up photo and video upscaling, transcoding and neural networks. Cards turned on here can take this work from projects with the Graphics card permission.",
@@ -2194,6 +2225,10 @@
 		"tunnel-rejected": "Cloudflare did not accept the token. It needs the permission Account → Cloudflare Tunnel → Edit.",
 		"project-config": "The project description has a problem: {{text}}. Nothing was deployed.",
 		"project-not-running": "The project is stopped. Start it first.",
+		"gpu-model-failed": "The model did not download or is not in the catalog: {{reason}}",
+		"gpu-no-model": "The server has no such model: {{reason}}",
+		"gpu-llm-failed": "Ollama did not answer: {{reason}}",
+		"gpu-bad-request": "Check the model name: {{reason}}",
 		"project-unavailable": "The project is not answering. Look at its logs.",
 		"project-timeout": "The project did not answer within a minute. Run long work in the background and send the result through live.",
 		"already-exists": "A project with this id already exists.",
