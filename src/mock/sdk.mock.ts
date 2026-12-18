@@ -567,8 +567,8 @@ const DOCS: Doc[] = [
 		name: "gpu.transcribe",
 		signature: "gpu.transcribe(source: { volume: Volume | string; path: string }, options?: { language?: string; subtitles?: string; translateTo?: \"en\"; card?: string; onProgress?: (part: number) => void }): Promise<{ text: string; language: string; segments: { start: number; end: number; text: string }[]; volume: string | null; path: string | null; card: string }>",
 		summary: {
-			en: "Turns speech in an audio or a video into text with Whisper on a graphics card, without sending anything outside: subtitles for films and home videos, text of voice messages, search by words inside recordings. Works on NVIDIA, AMD and Intel cards. The first call downloads the model once, about 570 MB.",
-			ru: "Превращает речь в аудио или видео в текст с помощью Whisper на видеокарте, ничего не отправляя наружу: субтитры для фильмов и домашних видео, текст голосовых сообщений, поиск по словам внутри записей. Работает на картах NVIDIA, AMD и Intel. Первый вызов один раз скачивает модель, около 570 МБ."
+			en: "Turns speech in an audio or a video into text with Whisper on a graphics card, without sending anything outside: subtitles for films and home videos, text of voice messages, search by words inside recordings. Works on NVIDIA, AMD and Intel cards. Parts without speech — music, noise, silence — are skipped, so Whisper does not invent phrases there; a video without speech gives an empty text. The first call downloads the model once, about 570 MB.",
+			ru: "Превращает речь в аудио или видео в текст с помощью Whisper на видеокарте, ничего не отправляя наружу: субтитры для фильмов и домашних видео, текст голосовых сообщений, поиск по словам внутри записей. Работает на картах NVIDIA, AMD и Intel. Куски без речи — музыка, шум, тишина — пропускаются, поэтому Whisper не придумывает там фраз; видео без речи даёт пустой текст. Первый вызов один раз скачивает модель, около 570 МБ."
 		},
 		parameters: [
 			{ name: "source", text: { en: "An audio or a video file.", ru: "Аудио- или видеофайл." } },
